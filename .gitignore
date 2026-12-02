@@ -1,0 +1,18 @@
+# Build output
+build/
+*.apk
+*.aab
+*.dex
+*.class
+
+# Signing keys — never commit (kept in ../keys or GitHub Actions secrets)
+*.keystore
+*.jks
+keystore.properties
+
+# Gradle / IDE (for the upcoming Gradle build)
+.gradle/
+local.properties
+.idea/
+*.iml
+captures/

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Working name; final public name to be decided before the first release. -->
+    <string name="app_name">KEY2 툴킷</string>
+    <string name="service_label">한/영 표시</string>
+    <string name="a11y_desc">키보드가 열려 있을 때만 상단바에 현재 입력 언어(KR 또는 EN)를 표시합니다. 화면 내용은 읽지 않고, 키보드 창이 떠 있는지만 확인합니다.</string>
+</resources>
