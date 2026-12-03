@@ -1,0 +1,12 @@
+// AGP 8.7.x works with Gradle 8.11 and build-tools 34.0.0, which are already on this PC
+// (bundled with Unity), so no extra SDK components need to be downloaded.
+plugins {
+    id 'com.android.application' version '8.7.3' apply false
+    id 'com.android.library' version '8.7.3' apply false
+}
+
+ext {
+    compileSdk = 35
+    minSdk = 30 // Android 11: window insets API used by the launcher; the KEY2 runs Android 15
+    targetSdk = 35
+}

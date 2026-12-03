@@ -1,0 +1,27 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'io.github.moooooomin.key2toolkit'
+    compileSdk rootProject.ext.compileSdk
+    buildToolsVersion '34.0.0'
+
+    defaultConfig {
+        applicationId 'io.github.moooooomin.key2toolkit'
+        minSdk rootProject.ext.minSdk
+        targetSdk rootProject.ext.targetSdk
+        versionCode 1
+        versionName '0.1.0'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+apply from: rootProject.file('signing.gradle')
+
+dependencies {
+    implementation project(':common')
+}

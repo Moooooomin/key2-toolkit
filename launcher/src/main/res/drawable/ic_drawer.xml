@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App drawer button: white circle with 3x3 dots, like the BlackBerry dock -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path android:fillColor="#F5F5F5" android:pathData="M24,3a21,21 0,1 1,0 42a21,21 0,1 1,0 -42z" />
+    <path android:fillColor="#202124"
+        android:pathData="M16,14.5a2.5,2.5 0,1 1,0 5a2.5,2.5 0,1 1,0 -5z M24,14.5a2.5,2.5 0,1 1,0 5a2.5,2.5 0,1 1,0 -5z M32,14.5a2.5,2.5 0,1 1,0 5a2.5,2.5 0,1 1,0 -5z M16,21.5a2.5,2.5 0,1 1,0 5a2.5,2.5 0,1 1,0 -5z M24,21.5a2.5,2.5 0,1 1,0 5a2.5,2.5 0,1 1,0 -5z M32,21.5a2.5,2.5 0,1 1,0 5a2.5,2.5 0,1 1,0 -5z M16,28.5a2.5,2.5 0,1 1,0 5a2.5,2.5 0,1 1,0 -5z M24,28.5a2.5,2.5 0,1 1,0 5a2.5,2.5 0,1 1,0 -5z M32,28.5a2.5,2.5 0,1 1,0 5a2.5,2.5 0,1 1,0 -5z" />
+</vector>

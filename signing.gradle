@@ -1,0 +1,41 @@
+// Shared signing setup for the two apps.
+//
+// Debug builds use a local key kept OUTSIDE the repository (../keys/key2-toolkit-debug.keystore)
+// so that re-installs keep working across machines that have that file; if it's missing,
+// Gradle's default debug key is used.
+//
+// Release builds read their key from environment variables (set as GitHub Actions secrets):
+//   KEY2_RELEASE_KEYSTORE, KEY2_RELEASE_STORE_PASSWORD, KEY2_RELEASE_KEY_ALIAS, KEY2_RELEASE_KEY_PASSWORD
+android {
+    signingConfigs {
+        def localDebug = rootProject.file('../keys/key2-toolkit-debug.keystore')
+        if (localDebug.exists()) {
+            debug {
+                storeFile localDebug
+                storePassword 'android'
+                keyAlias 'indicator'
+                keyPassword 'android'
+            }
+        }
+        def releaseStore = System.getenv('KEY2_RELEASE_KEYSTORE')
+        if (releaseStore) {
+            release {
+                storeFile file(releaseStore)
+                storePassword System.getenv('KEY2_RELEASE_STORE_PASSWORD')
+                keyAlias System.getenv('KEY2_RELEASE_KEY_ALIAS')
+                keyPassword System.getenv('KEY2_RELEASE_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
+        release {
+            minifyEnabled false
+            if (System.getenv('KEY2_RELEASE_KEYSTORE')) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+}

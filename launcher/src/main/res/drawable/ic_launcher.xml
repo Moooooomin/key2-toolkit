@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher icon: dark tile with a sun behind a cloud over a keyboard row -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path android:fillColor="#1D2B44" android:pathData="M24,2a22,22 0,1 1,0 44a22,22 0,1 1,0 -44z" />
+    <path android:fillColor="#FFC94A" android:pathData="M30,11a6,6 0,1 1,0 12a6,6 0,1 1,0 -12z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M15,26a5,5 0,0 1,4.6 -5a6.5,6.5 0,0 1,12.4 1.4a4.3,4.3 0,0 1,1 8.6h-13.5a4.5,4.5 0,0 1,-4.5 -5z" />
+    <path android:fillColor="#9FB3D1" android:pathData="M12,34h4v3h-4z M18,34h4v3h-4z M24,34h4v3h-4z M30,34h4v3h-4z M36,34h0.01v3h-0.01z M14,38.5h20v1.5h-20z" />
+</vector>

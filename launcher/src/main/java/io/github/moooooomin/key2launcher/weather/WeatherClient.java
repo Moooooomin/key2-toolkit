@@ -1,0 +1,130 @@
+package io.github.moooooomin.key2launcher.weather;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
+
+/**
+ * Open-Meteo client (free, no API key). Coordinates are rounded to two decimals (~1 km)
+ * before they leave the phone. Call from a background thread.
+ */
+public final class WeatherClient {
+
+    /** A place found by name. */
+    public static final class Place {
+        public final String name;
+        public final double lat;
+        public final double lon;
+
+        Place(String name, double lat, double lon) {
+            this.name = name;
+            this.lat = lat;
+            this.lon = lon;
+        }
+    }
+
+    private static final int TIMEOUT_MS = 10_000;
+
+    private WeatherClient() {
+    }
+
+    public static WeatherState fetch(double lat, double lon, String place) throws IOException, JSONException {
+        String url = String.format(Locale.US,
+                "https://api.open-meteo.com/v1/forecast?latitude=%.2f&longitude=%.2f"
+                        + "&current=temperature_2m,weather_code,is_day"
+                        + "&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1",
+                lat, lon);
+        JSONObject root = new JSONObject(get(url));
+        JSONObject current = root.getJSONObject("current");
+        JSONObject daily = root.getJSONObject("daily");
+        return new WeatherState(
+                current.getDouble("temperature_2m"),
+                firstDouble(daily.getJSONArray("temperature_2m_max")),
+                firstDouble(daily.getJSONArray("temperature_2m_min")),
+                current.getInt("weather_code"),
+                current.optInt("is_day", 1) == 1,
+                place,
+                System.currentTimeMillis());
+    }
+
+    /**
+     * Looks up a city by name. Major Korean cities come from {@link KoreanCities} (works offline);
+     * anything else goes to Open-Meteo's geocoder, preferring capitals and big cities over villages
+     * or mountains with the same name. Returns null when nothing is found.
+     */
+    public static Place geocode(String name) throws IOException, JSONException {
+        Object[] local = KoreanCities.find(name);
+        if (local != null) {
+            return new Place((String) local[0], (double) local[1], (double) local[2]);
+        }
+        String url = "https://geocoding-api.open-meteo.com/v1/search?count=10&language=ko&format=json&name="
+                + URLEncoder.encode(name.trim(), "UTF-8");
+        JSONArray results = new JSONObject(get(url)).optJSONArray("results");
+        if (results == null || results.length() == 0) {
+            return null;
+        }
+        JSONObject best = null;
+        int bestRank = Integer.MAX_VALUE;
+        long bestPopulation = -1;
+        for (int i = 0; i < results.length(); i++) {
+            JSONObject r = results.getJSONObject(i);
+            int rank = featureRank(r.optString("feature_code"));
+            long population = r.optLong("population", 0);
+            if (rank < bestRank || (rank == bestRank && population > bestPopulation)) {
+                best = r;
+                bestRank = rank;
+                bestPopulation = population;
+            }
+        }
+        return new Place(best.optString("name", name), best.getDouble("latitude"), best.getDouble("longitude"));
+    }
+
+    /** GeoNames feature codes: capital, then first/second-level admin seats, then other towns; mountains etc. last. */
+    private static int featureRank(String code) {
+        if (code == null) return 9;
+        switch (code) {
+            case "PPLC": return 0;
+            case "PPLA": return 1;
+            case "PPLA2": return 2;
+            case "PPLA3": case "PPLA4": return 3;
+            default: return code.startsWith("PPL") ? 4 : 9;
+        }
+    }
+
+    private static double firstDouble(JSONArray array) throws JSONException {
+        return array.length() > 0 ? array.getDouble(0) : Double.NaN;
+    }
+
+    private static String get(String url) throws IOException {
+        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
+        connection.setConnectTimeout(TIMEOUT_MS);
+        connection.setReadTimeout(TIMEOUT_MS);
+        connection.setRequestProperty("Accept", "application/json");
+        try {
+            int status = connection.getResponseCode();
+            if (status != HttpURLConnection.HTTP_OK) {
+                throw new IOException("HTTP " + status);
+            }
+            try (InputStream in = connection.getInputStream()) {
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                byte[] buffer = new byte[8192];
+                int n;
+                while ((n = in.read(buffer)) > 0) {
+                    out.write(buffer, 0, n);
+                }
+                return out.toString(StandardCharsets.UTF_8.name());
+            }
+        } finally {
+            connection.disconnect();
+        }
+    }
+}

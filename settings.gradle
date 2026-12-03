@@ -1,0 +1,22 @@
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = 'key2-toolkit'
+
+// common   : code shared by both apps (shortcuts, search, device illustration)
+// toolkit  : KEY2 Toolkit app (accessibility-based features)
+// launcher : KEY2 Launcher app (home screen) — separate APK so a toolkit problem never takes down the home screen
+include ':common', ':toolkit', ':launcher'
