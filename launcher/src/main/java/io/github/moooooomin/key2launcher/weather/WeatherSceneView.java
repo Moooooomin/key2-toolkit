@@ -40,6 +40,13 @@ public class WeatherSceneView extends View {
     private static final long CALM_FRAME_MS = 66; // a calm sky (no rain, snow or wiper): ~15 fps
     /** Rain on the glass: a wiper sweeps it this long after the intro starts; the drops are back after WIPER_MS. */
     private static final long WIPER_DELAY_MS = 600, WIPER_SWEEP_MS = 2200, WIPER_MS = 7000;
+    /**
+     * Over the wallpaper the rain keeps falling, so the wiper comes back now and then, at uneven
+     * gaps like a car's intermittent wiper (counted from when the drops are back, WIPER_MS after a
+     * sweep). The first sweep after the sky has faded comes soon, so it is seen.
+     */
+    private static final long WIPE_AGAIN_FIRST_MS = 1000, WIPE_AGAIN_FIRST_SPREAD_MS = 1500,
+            WIPE_AGAIN_MS = 4000, WIPE_AGAIN_SPREAD_MS = 8000;
 
     private final Random rnd = new Random(7);
     private final float dp;
@@ -66,6 +73,10 @@ public class WeatherSceneView extends View {
     private float overrideNight = Float.NaN, overrideTwilight = Float.NaN;
     /** When the current wiper sweep starts; -1 = none. */
     private long wiperStartMs = -1;
+    /** When the wiper comes back over the wallpaper; -1 = not planned yet. */
+    private long nextWipeMs = -1;
+    /** The last sweep was over the wallpaper (not over the weather sky). */
+    private boolean lastWipeOverWallpaper;
     private float time;
 
     private final Paint skyPaint = new Paint();
@@ -192,9 +203,34 @@ public class WeatherSceneView extends View {
         if (!enabled) wiperStartMs = -1;
     }
 
+    private boolean wet() {
+        return scene == WeatherState.Scene.RAIN || scene == WeatherState.Scene.DRIZZLE || scene == WeatherState.Scene.THUNDER;
+    }
+
     private void startWiper(long at) {
-        boolean wet = scene == WeatherState.Scene.RAIN || scene == WeatherState.Scene.DRIZZLE || scene == WeatherState.Scene.THUNDER;
-        wiperStartMs = wiperEnabled && wet && shaderRenderer != null ? at : -1;
+        wiperStartMs = wiperEnabled && wet() && shaderRenderer != null ? at : -1;
+        lastWipeOverWallpaper = mode == MODE_EFFECTS;
+        nextWipeMs = -1;
+    }
+
+    /** Rain over the wallpaper: plans the next sweep once the glass is wet again, and starts it when due. */
+    private void wipeAgainIfDue(long now, boolean overWallpaper) {
+        if (!overWallpaper || !wiperEnabled || !wet() || !animate) {
+            nextWipeMs = -1;
+            return;
+        }
+        if (wiperStartMs >= 0) {
+            return;   // a sweep is running, or its glass is still drying
+        }
+        if (nextWipeMs < 0) {
+            nextWipeMs = now + (lastWipeOverWallpaper
+                    ? WIPE_AGAIN_MS + (long) (rnd.nextFloat() * WIPE_AGAIN_SPREAD_MS)
+                    : WIPE_AGAIN_FIRST_MS + (long) (rnd.nextFloat() * WIPE_AGAIN_FIRST_SPREAD_MS));
+        } else if (now >= nextWipeMs) {
+            wiperStartMs = now;
+            lastWipeOverWallpaper = true;
+            nextWipeMs = -1;
+        }
     }
 
     /** Seconds into the wiper sweep for the shader, or -1. */
@@ -484,6 +520,7 @@ public class WeatherSceneView extends View {
             }
             boolean storm = scene == WeatherState.Scene.THUNDER;
             float[] light = sky();
+            wipeAgainIfDue(now, sky <= 0f && effects);
             shaderRenderer.draw(canvas, w, h, scene, light[0], light[1], haze, hazeTint, time % 600f, k,
                     storm ? flash * k : 0f, storm ? boltAlpha * k : 0f, flashX, flashY, sky, effects, wiperTime(now));
             drawScrims(canvas, w, h);
