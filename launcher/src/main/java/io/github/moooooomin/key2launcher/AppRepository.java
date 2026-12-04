@@ -30,14 +30,18 @@ public final class AppRepository {
     /** One launchable activity. */
     public static final class App {
         public final ComponentName component;
+        /** The name shown: the one set by hand (설정한 이름) or the app's own. */
         public final String label;
+        /** The app's own name (search finds both). */
+        public final String originalLabel;
         final LauncherActivityInfo info;
         Drawable icon;
 
-        App(LauncherActivityInfo info) {
+        App(LauncherActivityInfo info, String customLabel) {
             this.info = info;
             this.component = info.getComponentName();
-            this.label = String.valueOf(info.getLabel());
+            this.originalLabel = String.valueOf(info.getLabel());
+            this.label = customLabel != null ? customLabel : originalLabel;
         }
     }
 
@@ -53,6 +57,9 @@ public final class AppRepository {
     private final Map<String, App> byComponent = new HashMap<>();
     private List<App> apps = new ArrayList<>();
     private Listener listener;
+    private IconPack iconPack;
+    private final AppOverrides overrides;
+    private int iconShape;
 
     private final LauncherApps.Callback callback = new LauncherApps.Callback() {
         @Override public void onPackageRemoved(String packageName, UserHandle user) { reload(); }
@@ -60,11 +67,15 @@ public final class AppRepository {
         @Override public void onPackageChanged(String packageName, UserHandle user) { reload(); }
         @Override public void onPackagesAvailable(String[] packageNames, UserHandle user, boolean replacing) { reload(); }
         @Override public void onPackagesUnavailable(String[] packageNames, UserHandle user, boolean replacing) { reload(); }
+        @Override public void onShortcutsChanged(String packageName, java.util.List<android.content.pm.ShortcutInfo> shortcuts, UserHandle user) {
+            if (listener != null) listener.onAppsChanged();   // pinned shortcuts on the home screen may have changed
+        }
     };
 
     public AppRepository(Context context) {
         this.context = context.getApplicationContext();
         this.launcherApps = context.getSystemService(LauncherApps.class);
+        this.overrides = new AppOverrides(context);
         reloadQuietly();
     }
 
@@ -77,7 +88,8 @@ public final class AppRepository {
         }
     }
 
-    private void reload() {
+    /** Reads the apps again (also after a name or icon was changed by hand). */
+    public void reload() {
         reloadQuietly();
         if (listener != null) {
             listener.onAppsChanged();
@@ -92,7 +104,7 @@ public final class AppRepository {
             if (self.equals(info.getComponentName().getPackageName())) {
                 continue;
             }
-            App app = new App(info);
+            App app = new App(info, overrides.label(info.getComponentName().flattenToString()));
             list.add(app);
             byComponent.put(app.component.flattenToString(), app);
         }
@@ -114,6 +126,62 @@ public final class AppRepository {
             app.icon = app.info.getIcon(context.getResources().getDisplayMetrics().densityDpi);
         }
         return app.icon;
+    }
+
+    /**
+     * Icon for the current theme: with {@code themed}, apps that ship a monochrome layer (Android 13+)
+     * get it tinted on a circle in the theme colors; other apps keep their own icon.
+     */
+    /** Icon pack to use (package name), or null/empty for the apps' own icons. */
+    public void setIconPack(String packageName) {
+        if (packageName == null || packageName.isEmpty()) {
+            iconPack = null;
+        } else if (iconPack == null || !iconPack.packageName.equals(packageName)) {
+            iconPack = IconPack.load(context, packageName);
+        }
+    }
+
+    /** Icon shape for apps' own icons (IconShapes.*); icon pack and hand-picked icons keep theirs. */
+    public void setIconShape(int shape) {
+        iconShape = shape;
+    }
+
+    /** An icon chosen by hand for an app ({@code pack:…} / {@code app:…}), or null. */
+    Drawable customIcon(App app) {
+        String spec = overrides.icon(app.component.flattenToString());
+        if (spec == null) return null;
+        if (spec.startsWith("pack:")) {
+            int slash = spec.indexOf('/');
+            return slash < 0 ? null : IconPack.single(context, spec.substring(5, slash), spec.substring(slash + 1));
+        }
+        if (spec.startsWith("app:")) {
+            App other = find(spec.substring(4));
+            return other == null ? null : IconShapes.apply(icon(other), iconShape);
+        }
+        return null;
+    }
+
+    public Drawable icon(App app, boolean themed, int background, int foreground) {
+        Drawable custom = customIcon(app);
+        if (custom != null) {
+            return custom;
+        }
+        Drawable base = icon(app);
+        if (iconPack != null) {
+            Drawable packed = iconPack.icon(app.component, base, 192);
+            if (packed != null) {
+                return packed;
+            }
+        }
+        if (themed && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU
+                && base instanceof android.graphics.drawable.AdaptiveIconDrawable) {
+            Drawable mono = ((android.graphics.drawable.AdaptiveIconDrawable) base).getMonochrome();
+            if (mono != null) {
+                Drawable.ConstantState state = mono.getConstantState();
+                return new ThemedIconDrawable(state != null ? state.newDrawable() : mono, background, foreground);
+            }
+        }
+        return IconShapes.apply(base, iconShape);
     }
 
     public void launch(App app, View source) {

@@ -3,6 +3,5 @@
     <!-- Working name; final public name to be decided before the first release. -->
     <string name="app_name">KEY2 런처</string>
     <string name="settings">런처 설정</string>
-    <string name="search_hint">앱 검색 (초성 검색 가능: ㅋㅋㅇ)</string>
-    <string name="home_empty_hint">앱 서랍에서 앱을 길게 눌러 홈 화면에 추가하세요</string>
+    <string name="search_hint">앱 검색 · 초성도 돼요 (ㅋㅋㅇ)</string>
 </resources>

@@ -7,6 +7,21 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- Swipe down on an empty spot of the home screen opens the notification shade. -->
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
+    <!-- Protected apps: fingerprint or screen lock before they open (as in Trebuchet). -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- Asked only when turned on: the next event under the clock and the productivity tab's week / favourite contacts. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+
+    <!-- Shared between the KEY2 launcher and toolkit (same signing key only). Both apps declare it,
+         so they can be installed in any order. The toolkit reads the letter shortcuts (Speed key +
+         letter) and gives the launcher its notification dots.
+         No notification listener or accessibility service lives in the launcher: Play Protect blocks
+         sideloaded apps that declare one ("App blocked to protect your device"). -->
+    <permission
+        android:name="io.github.moooooomin.key2.permission.KEY2_APPS"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="io.github.moooooomin.key2.permission.KEY2_APPS" />
 
     <!-- Lets the launcher see every app that has a launcher icon (Android 11+ package visibility). -->
     <queries>
@@ -14,9 +29,24 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
+        <!-- Icon packs (ADW / Nova / Apex / GO formats). -->
+        <intent><action android:name="org.adw.launcher.THEMES" /></intent>
+        <intent><action android:name="com.novalauncher.THEME" /></intent>
+        <intent><action android:name="com.teslacoilsw.launcher.THEME" /></intent>
+        <intent><action android:name="com.gau.go.launcherex.theme" /></intent>
+        <intent><action android:name="org.adw.launcher.icons.ACTION_PICK_ICON" /></intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="com.anddoes.launcher.THEME" />
+        </intent>
+        <!-- Swipe right on the first page: open the Google app if it is installed. -->
+        <package android:name="com.google.android.googlequicksearchbox" />
+        <!-- Notification dots come from the KEY2 toolkit. -->
+        <package android:name="io.github.moooooomin.key2toolkit" />
     </queries>
 
     <application
+        android:name=".LauncherApp"
         android:label="@string/app_name"
         android:icon="@drawable/ic_launcher"
         android:theme="@style/Theme.Key2Launcher"
@@ -44,6 +74,68 @@
             android:name=".SettingsActivity"
             android:exported="false"
             android:label="@string/settings"
-            android:theme="@android:style/Theme.DeviceDefault.DayNight" />
+            android:theme="@style/Theme.Key2Launcher.Settings" />
+
+
+        <provider
+            android:name=".ShortcutProvider"
+            android:authorities="io.github.moooooomin.key2launcher.shortcuts"
+            android:exported="true"
+            android:readPermission="io.github.moooooomin.key2.permission.KEY2_APPS" />
+
+        <!-- Exported for the toolkit only (signature permission), so it can open the shortcut list. -->
+        <activity
+            android:name=".ShortcutSettingsActivity"
+            android:exported="true"
+            android:permission="io.github.moooooomin.key2.permission.KEY2_APPS"
+            android:label="글자 단축키"
+            android:theme="@style/Theme.Key2Launcher.Settings" />
+
+        <activity
+            android:name=".HiddenAppsActivity"
+            android:exported="false"
+            android:label="숨긴 앱 · 보호된 앱"
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.Key2Launcher.Settings" />
+
+        <!-- Other apps' "홈 화면에 추가" (shortcuts and widgets): Android asks the default home app to confirm. -->
+        <activity
+            android:name=".AddItemActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Key2Launcher.Translucent">
+            <intent-filter>
+                <action android:name="android.content.pm.action.CONFIRM_PIN_SHORTCUT" />
+                <action android:name="android.content.pm.action.CONFIRM_PIN_APPWIDGET" />
+            </intent-filter>
+        </activity>
+
+        <!-- "날씨 보기": the home screen's weather effect on its own, full screen, with its own icon. -->
+        <activity
+            android:name=".weather.WeatherViewerActivity"
+            android:exported="false"
+            android:label="날씨 보기"
+            android:taskAffinity="io.github.moooooomin.key2launcher.weather"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|density"
+            android:theme="@style/Theme.Key2Launcher.Viewer" />
+        <activity-alias
+            android:name=".WeatherViewer"
+            android:targetActivity=".weather.WeatherViewerActivity"
+            android:exported="true"
+            android:label="날씨 보기"
+            android:icon="@drawable/ic_weather_viewer">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity
+            android:name=".onboarding.OnboardingActivity"
+            android:exported="false"
+            android:label="사용법"
+            android:theme="@style/Theme.Key2Launcher.Settings" />
     </application>
 </manifest>

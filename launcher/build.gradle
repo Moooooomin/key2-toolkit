@@ -11,12 +11,21 @@ android {
         applicationId 'io.github.moooooomin.key2launcher'
         minSdk rootProject.ext.minSdk
         targetSdk rootProject.ext.targetSdk
-        versionCode 1
-        versionName '0.1.0'
+        versionCode 14
+        versionName '0.6.2'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
+    }
+    // Robolectric (tests only) renders the settings previews and the home edit mode to PNGs on the PC.
+    buildFeatures {
+        aidl true   // the Google app's feed connection (feed/FeedOverlay)
+    }
+    testOptions {
+        unitTests {
+            includeAndroidResources = true
+        }
     }
 }
 
@@ -25,4 +34,5 @@ apply from: rootProject.file('signing.gradle')
 dependencies {
     implementation project(':common')
     testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
 }
