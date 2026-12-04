@@ -485,18 +485,25 @@ float3 lensFlare(float2 uv, float aspect) {
 
 // ----- rain -----
 
+// One layer of falling streaks. Each column falls at its own speed and from its own height, each
+// streak sits at its own place in its column, the slant drifts with the wind and the rain comes in
+// slow gusts: without the sky behind it (over the wallpaper) a regular grid of streaks would show
+// its beat.
 float rainLayer(float2 uv, float aspect, float scale, float speed, float amount, float widthPx, float seed) {
-    float2 p = float2((uv.x + uv.y * 0.10) * aspect * scale, uv.y * scale * 0.09);
-    p.y -= uTime * speed;
+    float slant = 0.10 + 0.03 * sin(uTime * 0.21 + seed);
+    float2 p = float2((uv.x + uv.y * slant) * aspect * scale, uv.y * scale * 0.09);
+    float hc = hash21(float2(floor(p.x), seed + 7.0));
+    p.y -= uTime * speed * mix(0.78, 1.22, hc) + hc * 17.0;
     float2 cell = floor(p);
     float2 f = fract(p);
-    float h = hash21(float2(cell.x, seed));
+    float h = hash21(cell + float2(seed, 5.0));
     float h2 = hash21(cell + float2(seed, 0.0));
     float w = widthPx * aspect * scale / uResolution.x;
     float x = abs(f.x - 0.5 - (h - 0.5) * 0.7);
     float len = mix(0.3, 0.75, hash21(cell + float2(seed + 3.0, 1.0)));
     float s = smoothstep(w, 0.0, x) * smoothstep(0.0, 0.12, f.y) * smoothstep(len, len * 0.5, f.y);
-    return s * step(1.0 - amount, h2);
+    float gust = 0.72 + 0.28 * sin(uTime * 0.53 + uv.x * 2.3 + seed) * sin(uTime * 0.31 + seed * 1.7);
+    return s * step(1.0 - amount, h2) * mix(0.55, 1.0, fract(h2 * 7.31)) * gust;
 }
 
 // ----- water on the glass -----

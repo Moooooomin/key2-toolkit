@@ -471,6 +471,14 @@ public class WeatherSceneView extends View {
             return;
         }
         if (shaderRenderer != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (!shaderWarm && !armed) {
+                // The GPU compiles the weather program on its first draw, which takes seconds on the
+                // KEY2 after an update (no cached copy yet). Wait until the window has focus, so the
+                // freeze can't hold up the focus event (that is what raised "앱이 응답하지 않음").
+                drawScrims(canvas, w, h);
+                arm();
+                return;
+            }
             if (scene == WeatherState.Scene.THUNDER) {
                 updateLightning(dt, w, h);
             }
@@ -479,6 +487,8 @@ public class WeatherSceneView extends View {
             shaderRenderer.draw(canvas, w, h, scene, light[0], light[1], haze, hazeTint, time % 600f, k,
                     storm ? flash * k : 0f, storm ? boltAlpha * k : 0f, flashX, flashY, sky, effects, wiperTime(now));
             drawScrims(canvas, w, h);
+            shaderWarm = true;
+            if (warming) return;   // first shader frame: no new frames until it is on screen (see armNow)
             scheduleNext();
             return;
         }
@@ -547,7 +557,41 @@ public class WeatherSceneView extends View {
                 || scene == WeatherState.Scene.THUNDER || scene == WeatherState.Scene.SNOW;
     }
 
+    /** The weather program has been drawn once in this process (the GPU compiled it). */
+    private static boolean shaderWarm;
+    private boolean armed, armPosted, warming;
+    private final Runnable armNow = () -> {
+        armed = true;
+        // The next frame is the first with the shader. Ask for no further frames until that one is on
+        // screen, so the main thread isn't left waiting on the compiling GPU thread. Registered here,
+        // before the frame, because a frame picks up its commit callbacks before it draws.
+        warming = true;
+        getViewTreeObserver().registerFrameCommitCallback(() -> {
+            warming = false;
+            lastFrameMs = 0;
+            invalidate();
+        });
+        invalidate();
+    };
+
+    /** Starts the shader shortly after the window has focus (or after a while, whatever comes first). */
+    private void arm() {
+        if (armed || armPosted) return;
+        armPosted = true;
+        postDelayed(armNow, hasWindowFocus() ? 350 : 1200);
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasWindowFocus) {
+        super.onWindowFocusChanged(hasWindowFocus);
+        if (hasWindowFocus && !armed && armPosted) {
+            removeCallbacks(armNow);
+            postDelayed(armNow, 350);
+        }
+    }
+
     private void scheduleNext() {
+        if (warming) return;
         if (shown && animate) {
             long now = SystemClock.uptimeMillis();
             boolean sweeping = wiperStartMs >= 0 && now - wiperStartMs < WIPER_SWEEP_MS;

@@ -340,6 +340,10 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        if (intent.hasExtra("dbg_scene")) {
+            readDebugScene(intent);
+            return;
+        }
         // Home pressed while already on the home screen: close what is open, or go to the default page.
         if (feed.isReady() && feed.progress() > 0f) {
             feed.close();
@@ -2302,9 +2306,33 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
     public void onWeather(WeatherState state) {
         lastWeather = state;
         showWeatherLine(state);
-        sceneView.setWeather(state.scene(), !state.isDay);
+        sceneView.setWeather(debugScene != null ? debugScene : state.scene(), !state.isDay);
         sceneView.setSunTimes(state.sunrise, state.sunset);
         applyAir();
+    }
+
+    /** Debug builds only: a weather scene forced from adb, for screen recordings; null = the real weather. */
+    private WeatherState.Scene debugScene;
+
+    /**
+     * Debug builds: {@code am start -n …/.LauncherActivity --ei dbg_scene 7} shows that scene
+     * (WeatherState.Scene order: 0 맑음 … 5 비, 6 눈, 7 뇌우) and plays the intro; -1 goes back to the
+     * real weather.
+     */
+    private void readDebugScene(Intent intent) {
+        if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) == 0
+                || intent == null || !intent.hasExtra("dbg_scene")) {
+            return;
+        }
+        int i = intent.getIntExtra("dbg_scene", -1);
+        WeatherState.Scene[] all = WeatherState.Scene.values();
+        debugScene = i >= 0 && i < all.length ? all[i] : null;
+        if (lastWeather != null) {
+            onWeather(lastWeather);
+        } else if (debugScene != null) {
+            sceneView.setWeather(debugScene, false);
+        }
+        sceneView.playIntro();
     }
 
     /** Hazy sky when the air is bad (setting "대기질 반영"). */
@@ -2314,6 +2342,13 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
     }
 
     private void showWeatherLine(WeatherState state) {
+        if (debugScene != null) {
+            String[] names = {"맑음", "구름 조금", "흐림", "안개", "이슬비", "비", "눈", "뇌우"};
+            if (weatherLine != null) weatherLine.setText(String.format(java.util.Locale.KOREA, "%s %d° %s · %d° / %d°", state.place,
+                    WeatherState.round(state.temperature), names[debugScene.ordinal()], WeatherState.round(state.max), WeatherState.round(state.min)));
+            if (weatherIcon != null) weatherIcon.setImageResource(io.github.moooooomin.key2.common.R.drawable.ic_m3_rain);
+            return;
+        }
         if (weatherLine != null) weatherLine.setText(state.glance(LauncherPrefs.weatherAir(this)));
         if (weatherIcon != null) weatherIcon.setImageResource(iconFor(state));
     }
