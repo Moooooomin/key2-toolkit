@@ -1,0 +1,1357 @@
+// KEY2 Launcher — realistic weather scene (AGSL, Android 13+).
+//
+// One full-screen pass, computed in linear light and tone-mapped like a camera (ACES):
+//  - sky with Rayleigh-style gradient, glow around the sun, city light under the night sky
+//  - clouds on a perspective plane (big overhead, small towards the horizon) with billowy edges,
+//    self-shadowing toward the sun, silver linings, darker thick cores; plus high cirrus streaks
+//    and fast low scud under rain clouds
+//  - sun with bloom and faint aperture spikes, light shafts through cloud gaps, lens ghosts;
+//    moon with seas and craters; stars that twinkle and hide behind clouds
+//  - wet glass: an out-of-focus world behind, condensation mist, still drops that show an inverted
+//    wide-angle view, drops that slide down stop-and-go and wipe a trail; rain streaks in depth
+//  - snow in four depth layers (near flakes are soft bokeh), frost growing in from the corners
+//  - drifting fog banks, lightning that lights the clouds from inside and a jagged channel
+//
+// Written for this project (no third-party shader code). The same source is converted to WebGL
+// for PC previews (design/preview/weather.html), so keep to the GLSL/AGSL common subset:
+// float2/3/4, constant loop bounds, no arrays, no matrices, explicit float literals.
+
+uniform float2 uResolution;
+uniform float uTime;
+uniform float uNight;      // 0 day .. 1 night (in between during the blue hour)
+uniform float uCloud;      // cloud coverage 0..1
+uniform float uDark;       // storm darkness 0..1
+uniform float uRain;       // rain streak amount 0..1
+uniform float uGlass;      // drops on the glass 0..1
+uniform float uSnow;       // snow amount 0..1
+uniform float uFog;        // fog amount 0..1
+uniform float uFlash;      // lightning light 0..1 (flickers)
+uniform float uBolt;       // visible lightning channel 0..1
+uniform float2 uFlashPos;  // strike x and the light inside the cloud (uv); new value per strike
+uniform float uStrength;   // 1 during the intro, ~0.6 when idle
+uniform float uDetail;     // 0 low .. 1 high (noise octaves)
+uniform float2 uSun;       // sun/moon position in uv (0..1, y down)
+uniform float uSkyAlpha;   // 1 = full weather sky, 0 = transparent (the user's wallpaper shows)
+uniform float uEffects;    // 1 = draw rain/snow/fog/lightning over the wallpaper where the sky is transparent
+uniform float uWiper;      // seconds since the wiper started its sweep; -1 = no wiper
+uniform float uTwilight;   // 0..1: golden / blue hour around sunrise and sunset
+uniform float uHaze;       // 0..1: fine dust or smog in the air (air quality)
+uniform float uHazeTint;   // 0 grey smog .. 1 yellow desert dust (황사)
+uniform float uPass;       // 0 = everything at once; 1 = the slow part only (sky, clouds, fog, frost),
+                           // redrawn a few times a second; 2 = the fast part only (rain streaks, water
+                           // on the glass, wiper, falling snow, lightning), transparent, over pass 1
+
+const float HORIZON = 2.0;      // horizon line below the screen, in uv
+const float CLOUD_SCALE = 5.5;
+const float TAU = 6.2831853;
+
+// ----- noise -----
+
+float hash21(float2 p) {
+    p = fract(p * float2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+}
+
+float2 hash22(float2 p) {
+    float n = hash21(p);
+    return float2(n, hash21(p + n + 17.17));
+}
+
+// Gradient noise, roughly 0..1. The gradients come straight from the hash (no sin/cos: those are
+// slow on mobile GPUs and this runs dozens of times per pixel).
+float2 grad2(float2 i) {
+    float h = hash21(i);
+    return float2(h, fract(h * 37.13)) * 2.0 - 1.0;
+}
+
+float gnoise(float2 p) {
+    float2 i = floor(p);
+    float2 f = fract(p);
+    float2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    float a = dot(grad2(i), f);
+    float b = dot(grad2(i + float2(1.0, 0.0)), f - float2(1.0, 0.0));
+    float c = dot(grad2(i + float2(0.0, 1.0)), f - float2(0.0, 1.0));
+    float d = dot(grad2(i + float2(1.0, 1.0)), f - float2(1.0, 1.0));
+    return 0.5 + 0.95 * mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
+float fbm(float2 p, float oct) {
+    float v = 0.0;
+    float a = 0.5;
+    float norm = 0.0;
+    for (int i = 0; i < 6; i++) {
+        if (float(i) >= oct) { break; }
+        v += a * gnoise(p);
+        norm += a;
+        p = float2(p.x * 1.6 + p.y * 1.2, p.y * 1.6 - p.x * 1.2) + float2(7.3, 1.9);
+        a *= 0.5;
+    }
+    return v / norm;
+}
+
+// Puffy noise (1 - |n|): rounded bumps, used for cauliflower cloud edges and frost.
+float billow(float2 p, float oct) {
+    float v = 0.0;
+    float a = 0.5;
+    float norm = 0.0;
+    for (int i = 0; i < 6; i++) {
+        if (float(i) >= oct) { break; }
+        v += a * (1.0 - abs(gnoise(p) * 2.0 - 1.0));
+        norm += a;
+        p = float2(p.x * 1.6 + p.y * 1.2, p.y * 1.6 - p.x * 1.2) + float2(3.1, 8.7);
+        a *= 0.5;
+    }
+    return v / norm;
+}
+
+// Piecewise linear noise for jagged lines: .x value (-0.5..0.5), .y slope per unit.
+float2 zigzag(float x) {
+    float i = floor(x);
+    float a = hash21(float2(i, 4.1));
+    float b = hash21(float2(i + 1.0, 4.1));
+    return float2(mix(a, b, fract(x)) - 0.5, b - a);
+}
+
+float remap01(float v, float lo, float hi) {
+    return clamp((v - lo) / (hi - lo), 0.0, 1.0);
+}
+
+float3 lin(float3 c) {
+    return c * c;
+}
+
+float detailOctaves() {
+    return 3.0 + floor(uDetail * 2.0 + 0.5);
+}
+
+// ----- sky -----
+
+float3 skyColor(float2 uv, float rS) {
+    float3 zen = lin(float3(0.14, 0.37, 0.80));
+    float3 hor = lin(float3(0.70, 0.84, 0.97));
+    float3 day = mix(zen, hor, pow(uv.y, 1.4));
+    day += lin(float3(1.0, 0.95, 0.85)) * (exp(-rS * 5.0) * 0.26 + exp(-rS * 1.5) * 0.05);
+    float3 night = mix(lin(float3(0.028, 0.045, 0.10)), lin(float3(0.07, 0.09, 0.16)), uv.y);
+    night += lin(float3(0.30, 0.25, 0.23)) * pow(uv.y, 4.0) * 0.5;   // city light on the horizon
+    float3 c = mix(day, night, uNight);
+    // Golden hour, then the blue hour: warm light low down (the horizon is below the screen),
+    // a pink band above it, dusky violet overhead; after sunset only the last glow stays low.
+    float lowY = pow(uv.y, 1.3);
+    float3 golden = mix(lin(float3(0.36, 0.40, 0.66)), lin(float3(1.0, 0.64, 0.42)), lowY);
+    golden = mix(golden, lin(float3(0.95, 0.58, 0.64)), 0.35 * smoothstep(0.25, 0.6, uv.y) * (1.0 - smoothstep(0.65, 1.0, uv.y)));
+    golden += lin(float3(1.0, 0.80, 0.55)) * exp(-rS * 3.0) * 0.25;
+    float3 blue = mix(lin(float3(0.07, 0.09, 0.22)), lin(float3(0.58, 0.34, 0.30)), pow(uv.y, 2.2));
+    c = mix(c, mix(golden, blue, uNight), uTwilight);
+    // Under a full overcast, thin spots are paler cloud, not blue sky.
+    float3 grey = mix(lin(float3(0.80, 0.82, 0.85)), lin(float3(0.19, 0.18, 0.19)), uNight);
+    grey *= mix(float3(1.0), float3(1.12, 0.92, 0.86), uTwilight * (1.0 - uNight));
+    c = mix(c, grey, smoothstep(0.5, 0.9, uCloud));
+    return c * (1.0 - 0.7 * uDark);
+}
+
+// Light from the sun or moon on the clouds: white by day, orange then pink at dawn and dusk.
+float3 lightColor() {
+    float3 c = mix(float3(1.50, 1.42, 1.28), float3(0.06, 0.065, 0.09), uNight);
+    float dusk = (1.0 - uNight) * (1.0 - uNight);   // after sunset the light fades fast ...
+    float3 warm = float3(1.65, 0.80, 0.52) * dusk + float3(0.30, 0.14, 0.18) * uNight * (1.0 - uNight);   // ... leaving a pink afterglow
+    return mix(c, warm, uTwilight);
+}
+
+// The colour of the haze in the air: pale grey smog or yellow 황사, lit by the sun or the city.
+float3 hazeColor(float2 uv, float rS) {
+    float3 dayC = mix(lin(float3(0.76, 0.75, 0.72)), lin(float3(0.86, 0.74, 0.50)), uHazeTint);
+    dayC = mix(dayC, lin(float3(0.92, 0.66, 0.50)), uTwilight * 0.6);
+    dayC += lin(float3(1.0, 0.86, 0.66)) * exp(-rS * 2.2) * 0.35;   // the sun turns the haze into a bright glow
+    float3 nightC = mix(lin(float3(0.20, 0.17, 0.15)), lin(float3(0.23, 0.18, 0.11)), uHazeTint)
+            * (0.7 + 0.6 * uv.y);                                    // city light scattered in it
+    return mix(dayC, nightC, uNight) * (1.0 - 0.5 * uDark);
+}
+
+// A falling star now and then on clear nights.
+float3 shootingStar(float2 uv, float aspect) {
+    float period = 16.0;
+    float k = floor(uTime / period);
+    if (hash21(float2(k, 7.0)) < 0.5) {
+        return float3(0.0);
+    }
+    float2 h = hash22(float2(k, 41.0));
+    float t = uTime - k * period - h.x * (period - 1.0);
+    if (t < 0.0 || t > 0.8) {
+        return float3(0.0);
+    }
+    float2 g = float2(uv.x * aspect, uv.y);
+    float2 p0 = float2((0.15 + 0.7 * h.y) * aspect, 0.06 + 0.25 * hash21(float2(k, 3.0)));
+    float2 dir = normalize(float2(h.y > 0.5 ? -1.0 : 1.0, 0.42 + 0.3 * hash21(float2(k, 5.0))));
+    float travel = 0.42 * pow(t / 0.8, 0.7);
+    float2 head = p0 + dir * travel;
+    float tail = min(0.13, travel);
+    float2 d = g - head;
+    float s = clamp(-dot(d, dir), 0.0, tail);              // distance back along the trail
+    float dist = length(d + dir * s);
+    float w = 1.3 / uResolution.y;
+    float glow = exp(-dist * dist / (w * w)) * (1.0 - s / max(tail, 0.0001));
+    float life = sin(3.14159 * t / 0.8);
+    return float3(0.85, 0.92, 1.0) * glow * life * 1.6;
+}
+
+// A plane crossing high up on clear days, leaving a contrail that spreads and fades.
+float contrail(float2 uv, float aspect) {
+    float period = 70.0, dur = 40.0;
+    float k = floor(uTime / period);
+    if (hash21(float2(k, 13.0)) < 0.55) {
+        return 0.0;
+    }
+    float t = uTime - k * period;
+    float2 h = hash22(float2(k, 17.0));
+    float2 g = float2(uv.x * aspect, uv.y);
+    float2 a0 = float2(h.x > 0.5 ? -0.1 : aspect + 0.1, 0.10 + 0.25 * h.y);
+    float2 a1 = float2(h.x > 0.5 ? aspect + 0.1 : -0.1, 0.05 + 0.30 * hash21(float2(k, 19.0)));
+    float total = length(a1 - a0);
+    float2 dir = (a1 - a0) / total;
+    float len = total * clamp(t / dur, 0.0, 1.0);
+    float2 d = g - a0;
+    float s = dot(d, dir);
+    if (s < 0.0 || s > len) {
+        return 0.0;
+    }
+    float dist = abs(dot(d, float2(-dir.y, dir.x)));
+    float age = (len - s) / total * dur + max(t - dur, 0.0);   // seconds since this part was drawn
+    float width = 0.0011 + age * 0.00032;
+    float form = smoothstep(0.0, 0.6, age);                     // it forms a little behind the engines
+    float trail = smoothstep(width * 1.6, 0.0, dist) * form * exp(-age * 0.055)
+            * (0.75 + 0.25 * gnoise(float2(s * 90.0, k))) * 0.0011 / width * 2.2;
+    float plane = smoothstep(2.2 / uResolution.y, 0.0, length(g - (a0 + dir * len))) * step(t, dur);
+    return min(trail, 0.9) + plane;
+}
+
+// Specks of dust drifting in the air (황사).
+float dustMotes(float2 uv, float aspect) {
+    float acc = 0.0;
+    for (int i = 0; i < 2; i++) {
+        float fi = float(i);
+        float scale = mix(20.0, 10.0, fi);
+        float2 p = float2(uv.x * aspect, uv.y) * scale + float2(uTime * (0.12 + 0.07 * fi), uTime * 0.02);
+        float2 cell = floor(p);
+        float2 h = hash22(cell + 11.0 + fi * 5.0);
+        float2 ctr = cell + 0.2 + 0.6 * h + 0.15 * float2(sin(uTime * 0.7 + h.x * TAU), cos(uTime * 0.5 + h.y * TAU));
+        float r = mix(1.3, 2.6, fi) * scale / uResolution.y;
+        float on = step(0.55, hash21(cell + 2.0 + fi));
+        float2 q = p - ctr;
+        acc += exp(-dot(q, q) / (r * r)) * on * mix(0.35, 0.6, fi);
+    }
+    return acc;
+}
+
+float3 sunDisc(float r) {
+    return float3(1.0, 0.96, 0.88) * (smoothstep(0.031, 0.027, r) * 14.0 + exp(-r * 60.0) * 1.2);
+}
+
+// Bloom and aperture spikes: light scattered in the air and the lens, drawn over the clouds.
+float3 sunGlare(float2 d, float r) {
+    float3 c = float3(1.0, 0.90, 0.74) * (exp(-r * 40.0) * 1.6 + exp(-r * 12.0) * 0.40 + exp(-r * 4.0) * 0.06);
+    if (r > 0.45) {
+        return c;
+    }
+    float spikes = pow(abs(cos(atan(d.y, d.x) * 3.0 + 0.3)), 400.0);
+    return c + float3(1.0, 0.95, 0.86) * spikes * exp(-r * 13.0) * 0.35 * uStrength;
+}
+
+float3 moonDisc(float2 d, float r) {
+    float radius = 0.030;
+    float3 c = float3(0.55, 0.65, 0.88) * (exp(-r * 28.0) * 0.45 + exp(-r * 6.0) * 0.07);
+    if (r < radius * 1.05) {
+        float2 m = d / radius;
+        float l2 = dot(m, m);
+        float z = sqrt(max(0.0, 1.0 - l2));
+        float seas = smoothstep(0.47, 0.64, fbm(m * 1.6 + float2(2.0, 5.0), 4.0));
+        float craters = fbm(m * 7.0 + 1.0, 3.0);
+        float albedo = mix(1.0, 0.58, seas) * (0.82 + 0.36 * craters);
+        float limb = 0.55 + 0.45 * z;
+        float edge = smoothstep(1.0, 0.94, sqrt(l2));
+        c += float3(1.0, 0.97, 0.92) * albedo * limb * edge * 2.4;
+    }
+    return c;
+}
+
+float3 starField(float2 uv, float aspect) {
+    float3 c = float3(0.0);
+    for (int i = 0; i < 2; i++) {
+        float fi = float(i);
+        float scale = mix(85.0, 30.0, fi);
+        float2 p = float2(uv.x * aspect, uv.y) * scale + fi * 17.0;
+        float2 cell = floor(p);
+        float2 h = hash22(cell + 3.0);
+        float on = step(mix(0.88, 0.93, fi), hash21(cell + 7.7 + fi));
+        float2 ctr = cell + 0.2 + 0.6 * h;
+        float s = mix(0.75, 1.3, fi) * scale / uResolution.y;   // ~1 px stars at any resolution
+        float dist = length(p - ctr);
+        float core = exp(-dist * dist / (s * s));
+        float twinkle = 0.65 + 0.35 * sin(uTime * (1.5 + 3.0 * h.x) + h.y * TAU);
+        float3 tint = mix(float3(0.80, 0.88, 1.0), float3(1.0, 0.88, 0.74), h.y);
+        c += tint * core * on * twinkle * mix(0.35, 1.6, fi);
+    }
+    return c * (1.0 - smoothstep(0.30, 0.95, uv.y));
+}
+
+// ----- clouds -----
+
+// Screen uv -> point on the cloud plane; features shrink toward the horizon.
+float2 cloudPlane(float2 uv, float aspect) {
+    float e = HORIZON - uv.y;
+    // Same scale both ways at the top of the screen; flatter toward the horizon, like real cloud decks.
+    return float2((uv.x - 0.5) * aspect, HORIZON) / e * CLOUD_SCALE + float2(0.030, 0.008) * uTime;
+}
+
+float coverLo() {
+    return mix(0.70, 0.27, uCloud);
+}
+
+// Large shape after coverage (0..1).
+float overcastFloor() {
+    return smoothstep(0.7, 0.95, uCloud);
+}
+
+float cloudBase(float2 q, float oct) {
+    float lo = coverLo();
+    return max(remap01(fbm(q, oct), lo, lo + 0.12), overcastFloor());
+}
+
+// .x density, .y raw large-scale thickness, .z small billows (for the lumpy shading).
+// The billows are added to the noise before the coverage threshold, so the edges come out crisp
+// and cauliflower-shaped instead of a blurred blob outline.
+float3 cloudDensity(float2 q, float detailOct) {
+    float raw = fbm(q, 3.0);
+    float lo = coverLo();
+    float floorV = overcastFloor();
+    if (raw < lo - 0.05 && floorV <= 0.0) {
+        return float3(0.0, raw, 0.5);
+    }
+    float2 w = float2(gnoise(q * 1.7 + uTime * 0.03), gnoise(q * 1.7 + 9.1 - uTime * 0.025)) - 0.5;
+    float det = billow(q * 3.3 + w * 0.9 + float2(uTime * 0.012, 0.0), detailOct);
+    float n = raw + (det - 0.62) * 0.11 * (1.0 - 0.5 * uCloud);
+    float dens = max(remap01(n, lo, lo + mix(0.09, 0.30, floorV)), floorV * (0.75 + 0.25 * det));
+    return float3(dens, raw, det);
+}
+
+// Lit main cloud layer: rgb (linear) and alpha.
+float4 cloudLayer(float2 uv, float aspect, float oct, float rS) {
+    float3 dd = cloudDensity(cloudPlane(uv, aspect), oct);
+    float d = dd.x;
+    if (d <= 0.002) {
+        return float4(0.0);
+    }
+    // Light from the sun (or moon): how much cloud lies between this point and the light. The
+    // samples never go past the light, or the cloud around it would get a dark, odd-shaped hole.
+    float2 toL = (uSun - uv) * float2(aspect, 1.0);
+    float distL = length(toL);
+    float2 sdir = toL / max(distL, 0.0001);
+    float2 suv = float2(sdir.x / aspect, sdir.y);
+    float d1 = cloudBase(cloudPlane(uv + suv * min(0.035, distL * 0.5), aspect), 2.0);
+    float d2 = cloudBase(cloudPlane(uv + suv * min(0.10, distL * 0.8), aspect), 2.0);
+    // Cloud above this point means we are looking at the lower, shadowed part of it.
+    float dUp = cloudBase(cloudPlane(uv - float2(0.0, 0.06), aspect), 2.0);
+    float transmit = exp(-(d1 + 0.8 * d2) * mix(2.6, 4.8, uDark));
+    float powder = 1.0 - exp(-d * 3.0);
+    float toward = exp(-rS * 3.5);
+    float3 sunC = lightColor() * (1.0 - 0.85 * uDark);
+    float3 ambHi = mix(lin(float3(0.80, 0.85, 0.93)), lin(float3(0.11, 0.12, 0.17)), uNight);
+    ambHi = mix(ambHi, lin(float3(0.66, 0.56, 0.68)) * pow(1.0 - uNight, 1.5), uTwilight * 0.6);   // lavender dusk
+    // Overcast city nights glow: the cloud base reflects the street lights.
+    float3 ambLo = mix(lin(float3(0.50, 0.54, 0.60)), lin(float3(0.20, 0.19, 0.21)) * (1.0 + 1.8 * uCloud * uCloud), uNight);  // night: faint city glow from below
+    float thick = smoothstep(coverLo(), coverLo() + 0.5, dd.y);
+    float3 amb = mix(ambLo, ambHi, (0.25 + 0.75 * (1.0 - d2)) * (1.0 - 0.55 * dUp * (1.0 - overcastFloor())))
+            * mix(1.15, 0.62, thick) * (1.0 - 0.75 * uDark);
+    float3 c = sunC * transmit * (0.5 + 0.5 * powder) * (1.0 - 0.45 * dUp) * (1.0 + 2.2 * toward) + amb;
+    c += sunC * toward * d * (1.0 - d) * 3.5;   // silver lining on thin edges near the sun
+    c *= 0.80 + 0.32 * dd.z;                     // light and shade on the small billows
+    c += sunC * exp(-rS * 14.0) * 2.5 * (1.0 - 0.6 * d) * (1.0 - smoothstep(0.6, 0.85, uCloud));   // sun glowing through
+    // At dawn and dusk the sun is below the clouds: their undersides (lower on the screen) glow.
+    c += lightColor() * uTwilight * powder * (0.25 + 0.75 * uv.y) * (1.0 - dUp * 0.5) * 0.45
+            * (1.0 - 0.8 * uDark);
+    return float4(c, clamp(d * 1.3, 0.0, 1.0));
+}
+
+// High, thin streaks (clear and partly cloudy skies).
+float4 cirrus(float2 uv, float aspect, float rS) {
+    float2 q = cloudPlane(uv, aspect) * 0.7;
+    float2 s = float2(q.x * 0.6 + q.y * 0.25, q.y * 3.2 - q.x * 0.4);
+    float n = fbm(s + float2(uTime * 0.004, 0.0), 4.0);
+    float m = remap01(n, 0.60, 0.84) * (1.0 - smoothstep(0.55, 0.85, uCloud)) * (1.0 - 0.6 * uv.y);
+    float3 c = mix(float3(1.25, 1.22, 1.15), float3(0.10, 0.11, 0.15), uNight) * (1.0 + 1.5 * exp(-rS * 3.0));
+    c = mix(c, float3(1.55, 0.85, 0.80) * (1.0 - 0.7 * uNight), uTwilight);   // high streaks catch the pink light first
+    return float4(c, m * 0.32);
+}
+
+// Low ragged clouds racing under rain clouds.
+float4 scud(float2 uv, float aspect) {
+    float e = 1.25 - uv.y;
+    float2 q = float2((uv.x - 0.5) * aspect, 1.0) / e * 3.4 + float2(0.06, 0.012) * uTime;
+    float m = remap01(fbm(q, 4.0), 0.50, 0.72) * smoothstep(0.2, 0.6, uDark);
+    float3 c = mix(lin(float3(0.42, 0.44, 0.47)), lin(float3(0.10, 0.09, 0.09)), uNight) * (1.0 - 0.4 * uDark);
+    return float4(c, m * 0.75);
+}
+
+// The world behind the glass (also seen, flipped, through each drop).
+float3 scene(float2 uv, float aspect, float oct) {
+    float2 dS = (uv - uSun) * float2(aspect, 1.0);
+    float rS = length(dS);
+    float3 col = skyColor(uv, rS);
+    float clear = 1.0 - smoothstep(0.6, 0.85, uCloud);   // full overcast hides sun, moon and stars
+    // The disc itself is only crisp in open sky; behind cloud it turns into the glow added in cloudLayer().
+    float3 disc = float3(0.0);
+    float sunUp = 1.0 - smoothstep(0.0, 0.35, uNight);   // gone soon after sunset
+    float starsOut = smoothstep(0.5, 1.0, uNight);       // stars come out in the blue hour
+    if (starsOut > 0.0) {
+        col += (starField(uv, aspect) + shootingStar(uv, aspect)) * clear * starsOut * (1.0 - 0.85 * uHaze);
+        disc = moonDisc(dS, rS) * clear * starsOut;
+        // Thin high cloud or haze puts a faint coloured corona round the moon.
+        float veil = smoothstep(0.25, 0.55, uCloud) * (1.0 - smoothstep(0.75, 0.9, uCloud)) + uHaze * 0.6;
+        float corona = smoothstep(0.03, 0.0, abs(rS - 0.075)) * 0.55 + smoothstep(0.035, 0.0, abs(rS - 0.115)) * 0.6;
+        col += mix(float3(0.45, 0.55, 0.85), float3(0.75, 0.55, 0.45), smoothstep(0.08, 0.12, rS)) * corona * veil * starsOut * 0.05;
+    }
+    if (sunUp > 0.0) {
+        disc += sunDisc(rS) * clear * (1.0 - 0.8 * uDark) * sunUp
+                * mix(float3(1.0), float3(0.45, 0.20, 0.08), uTwilight)     // a low sun is dimmer and orange
+                * (1.0 - 0.75 * uHaze);                                     // and dim through smog
+        if (clear > 0.3) {
+            col = mix(col, lin(float3(1.05)), contrail(uv, aspect) * sunUp * clear * (1.0 - uHaze * 0.7));
+        }
+    }
+    if (uCloud < 0.85) {
+        float4 ci = cirrus(uv, aspect, rS);
+        col = mix(col, ci.rgb, ci.a);
+    }
+    float4 cl = cloudLayer(uv, aspect, oct, rS);
+    col = mix(col, cl.rgb, cl.a);
+    col += disc * smoothstep(0.4, 0.0, cl.a);
+    if (uDark > 0.2) {
+        float4 sc = scud(uv, aspect);
+        col = mix(col, sc.rgb, sc.a);
+    }
+    if (uHaze > 0.0) {
+        // Dust and smog wash the colours out and veil everything, thicker toward the horizon,
+        // drifting a little. A full overcast hides most of it.
+        float amt = uHaze * (0.30 + 0.55 * pow(uv.y, 1.3))
+                * (0.85 + 0.3 * fbm(uv * float2(2.0, 4.0) + float2(uTime * 0.006, 0.0), 3.0))
+                * (1.0 - 0.5 * smoothstep(0.7, 0.95, uCloud));
+        float lum = dot(col, float3(0.3, 0.55, 0.15));
+        col = mix(col, float3(lum), 0.45 * uHaze);
+        col = mix(col, hazeColor(uv, rS), clamp(amt, 0.0, 0.92));
+    }
+    if (uFlash > 0.0 && uPass < 0.5) {
+        // Lightning lights the cloud around the strike from inside: the cloud's own texture brightens,
+        // so its billows show up for a moment, plus a little light in the air everywhere.
+        float near = exp(-length((uv - uFlashPos) * float2(aspect, 1.0)) * 4.0);
+        col += cl.rgb * cl.a * uFlash * near * 5.0;
+        col += float3(0.62, 0.68, 0.95) * uFlash * (0.05 + 0.5 * near);
+    }
+    return col;
+}
+
+// Light shafts: fraction of the way to the sun that is open sky.
+float godRays(float2 uv, float aspect) {
+    float2 toSun = uSun - uv;
+    // A little jitter per pixel hides the steps between the few samples; more shows up as grain.
+    float jitter = 0.5 + (hash21(floor(uv * uResolution)) - 0.5) * 0.35;
+    float acc = 0.0;
+    float wsum = 0.0;
+    for (int i = 0; i < 6; i++) {
+        float s = (float(i) + jitter) / 6.0;
+        float occ = cloudBase(cloudPlane(uv + toSun * s, aspect), 1.0);
+        float w = 1.0 - 0.5 * s;
+        acc += (1.0 - occ) * w;
+        wsum += w;
+    }
+    return acc / wsum;
+}
+
+float3 lensFlare(float2 uv, float aspect) {
+    float2 axis = float2(0.5) - uSun;
+    float3 c = float3(0.0);
+    for (int i = 0; i < 4; i++) {
+        float fi = float(i);
+        float k = 0.55 + fi * 0.45;
+        float size = 0.022 + 0.036 * fract(fi * 0.618 + 0.3);
+        float2 g = (uv - (uSun + axis * k)) * float2(aspect, 1.0);
+        float hex = max(abs(g.x) * 0.866 + abs(g.y) * 0.5, abs(g.y));   // aperture-shaped ghost
+        float ghost = smoothstep(size, size * 0.9, hex) * (0.35 + 0.65 * smoothstep(size * 0.4, size, hex));
+        float3 tint = mix(float3(0.45, 0.75, 1.0), float3(1.0, 0.65, 0.45), fract(fi * 0.43 + 0.1));
+        c += tint * ghost * 0.045;
+    }
+    float ring = smoothstep(0.025, 0.0, abs(length((uv - uSun) * float2(aspect, 1.0)) - 0.42));
+    return c + float3(0.55, 0.70, 1.0) * ring * 0.03;
+}
+
+// ----- rain -----
+
+float rainLayer(float2 uv, float aspect, float scale, float speed, float amount, float widthPx, float seed) {
+    float2 p = float2((uv.x + uv.y * 0.10) * aspect * scale, uv.y * scale * 0.09);
+    p.y -= uTime * speed;
+    float2 cell = floor(p);
+    float2 f = fract(p);
+    float h = hash21(float2(cell.x, seed));
+    float h2 = hash21(cell + float2(seed, 0.0));
+    float w = widthPx * aspect * scale / uResolution.x;
+    float x = abs(f.x - 0.5 - (h - 0.5) * 0.7);
+    float len = mix(0.3, 0.75, hash21(cell + float2(seed + 3.0, 1.0)));
+    float s = smoothstep(w, 0.0, x) * smoothstep(0.0, 0.12, f.y) * smoothstep(len, len * 0.5, f.y);
+    return s * step(1.0 - amount, h2);
+}
+
+// ----- water on the glass -----
+// Water is a height field made of smooth domes, one per drop. Domes that come close add up, so
+// neighbouring drops merge into one blob with a neck between them, the way real drops join.
+
+// ----- wiper -----
+// A windscreen wiper pivots just below the bottom centre, sweeps a half circle up and back, and
+// clears the drops it passes; they form again over a few seconds, each at its own time.
+const float WIPER_UP = 1.0;        // seconds for one sweep
+const float WIPER_PAUSE = 0.15;    // rest at the far side
+const float WIPER_A0 = -0.07;      // rest angle (radians; 0 = pointing right, counter-clockwise), below the edge
+const float WIPER_A1 = 3.2116;     // pi + 0.07
+const float WIPER_PIVOT = 1.05;    // pivot height in uv, below the screen
+const float WIPER_R0 = 0.16;       // the blade runs from this distance from the pivot ...
+const float WIPER_R1 = 1.30;       // ... to this one, past the top corners
+const float WIPER_ATTACH = 0.74;   // blade centre, where the arm holds it
+const float WIPER_BW = 0.0095;     // half width of the blade body
+
+float2 wiperPivot(float aspect) {
+    return float2(0.5 * aspect, WIPER_PIVOT);
+}
+
+// Seconds since the blade last passed over p (g space); 99 = not wiped, or no wiper running.
+float wipeAge(float2 p, float aspect) {
+    if (uWiper < 0.0) {
+        return 99.0;
+    }
+    float2 d = p - wiperPivot(aspect);
+    float r = length(d);
+    if (r < WIPER_R0 || r > WIPER_R1) {
+        return 99.0;
+    }
+    float s = clamp((atan(-d.y, d.x) - WIPER_A0) / (WIPER_A1 - WIPER_A0), 0.0, 1.0);
+    float tUp = WIPER_UP / (0.5 * TAU) * acos(1.0 - 2.0 * s);                          // sweep up passes here
+    float tDown = WIPER_UP + WIPER_PAUSE + WIPER_UP / (0.5 * TAU) * acos(2.0 * s - 1.0); // and back
+    if (uWiper < tUp) {
+        return 99.0;
+    }
+    return uWiper < tDown ? uWiper - tUp : uWiper - tDown;
+}
+
+// Drops come back after a wipe, each at its own time (h 0..1), over about four seconds.
+float regrow(float age, float h) {
+    return smoothstep(0.35 + 3.4 * h, 0.85 + 3.4 * h, age);
+}
+
+// Blade angle at time t (eased like a real wiper motor) and its angular speed in rad/s.
+float2 wiperMotion(float t) {
+    float k = WIPER_A1 - WIPER_A0;
+    float w = 0.5 * TAU / WIPER_UP;
+    if (t < WIPER_UP) {
+        return float2(WIPER_A0 + k * (0.5 - 0.5 * cos(w * t)), 0.5 * k * w * sin(w * t));
+    }
+    float t2 = t - WIPER_UP - WIPER_PAUSE;
+    if (t2 < 0.0) {
+        return float2(WIPER_A1, 0.0);
+    }
+    if (t2 < WIPER_UP) {
+        return float2(WIPER_A1 - k * (0.5 - 0.5 * cos(w * t2)), -0.5 * k * w * sin(w * t2));
+    }
+    return float2(WIPER_A0, 0.0);
+}
+
+// Where p sits relative to the wiper now: .x along the arm from the pivot, .y across it, .z signed
+// speed (-1..1), .w blade angle. .z = 9 when no wiper is moving.
+float4 wiperFrame(float2 p, float aspect) {
+    if (uWiper < 0.0 || uWiper > 2.0 * WIPER_UP + WIPER_PAUSE) {
+        return float4(0.0, 1.0, 9.0, 0.0);
+    }
+    float2 m = wiperMotion(uWiper);
+    float speed = m.y / (0.25 * (WIPER_A1 - WIPER_A0) * TAU / WIPER_UP);
+    float a = m.x + 0.0025 * sin(uWiper * 85.0) * abs(speed);   // the rubber chatters a little
+    float2 dir = float2(cos(a), -sin(a));                        // g space has y down
+    float2 d = p - wiperPivot(aspect);
+    return float4(dot(d, dir), dot(d, float2(-dir.y, dir.x)), speed, a);
+}
+
+// Blade centre line offset at a point along it: drag bends both ends back a little.
+float wiperBend(float along, float speed) {
+    float b = (along - WIPER_ATTACH) / 0.57;
+    return sign(speed) * 0.010 * abs(speed) * b * b;
+}
+
+// Motion blur width at a distance along the wiper.
+float wiperBlur(float along, float speed) {
+    return abs(speed) * 0.25 * (WIPER_A1 - WIPER_A0) * TAU / WIPER_UP * max(along, 0.0) * 0.003;
+}
+
+// Coverage of a strip of half width w at distance x from its centre line, smeared by motion blur.
+float strip(float x, float w, float blur, float px) {
+    return smoothstep(w + blur + px, max(w + blur - px, 0.0), abs(x)) * w / (w + 0.6 * blur);
+}
+
+// The thin smear a blade leaves for a moment: fine arcs around the pivot.
+float wiperSmear(float2 p, float aspect, float age) {
+    if (age > 0.7) {
+        return 0.0;
+    }
+    float2 d = p - wiperPivot(aspect);
+    float n = gnoise(float2(length(d) * 230.0, atan(-d.y, d.x) * 3.0));
+    return (1.0 - smoothstep(0.05, 0.6, age)) * smoothstep(0.55, 0.85, n);
+}
+
+// One drop: .x water height, .yz gradient.
+float3 dome(float2 d, float r) {
+    float q = dot(d, d) / (r * r);
+    float k = max(1.0 - q, 0.0);
+    return float3(r * k * k, -4.0 * k * d / r);
+}
+
+// Drops resting on the glass. Each cell holds one drop that never reaches past the middle of the
+// next cell (centre at most 0.4 cell from the middle, radius x squash under 0.4 cell), so only the
+// 2x2 cells nearest this point can touch it. They form, grow and slowly dry up.
+float3 stillWater(float2 g, float cells, float seed, float rMin, float rMax, float wipedAge) {
+    float2 gc = g * cells;
+    float invCells = 1.0 / cells;
+    float2 base = floor(gc - 0.5);
+    float3 acc = float3(0.0);
+    for (int j = 0; j <= 1; j++) {
+        for (int i = 0; i <= 1; i++) {
+            float2 cell = base + float2(float(i), float(j));
+            float2 h = hash22(cell + seed);
+            float life = fract(uTime * 0.03 * (0.5 + h.x) + h.y);
+            float grow = smoothstep(0.0, 0.2, life) * smoothstep(1.0, 0.75, life) * step(0.2, h.x)
+                    * regrow(wipedAge, hash21(cell + seed + 9.0));
+            if (grow <= 0.0) {
+                continue;
+            }
+            float hr = hash21(cell + seed + 5.0);
+            float r = mix(rMin, rMax, hr * (0.4 + 0.6 * hr)) * (0.6 + 0.4 * grow);
+            float2 d = (gc - cell - 0.5 - 0.8 * (h - 0.5)) * invCells;
+            // Slightly oval, in a random direction: drops are never perfect circles. (An axis on
+            // the unit diamond instead of cos/sin of an angle: same look, much cheaper.)
+            float c = hash21(cell + seed + 2.0) * 2.0 - 1.0;
+            float2 ax = float2(c, 1.0 - abs(c));
+            float hs = hash21(cell + seed + 3.0);
+            float squash = -0.4 * hs * (1.0 - 0.33 * hs);
+            float2 dd = d + ax * dot(d, ax) * squash;
+            float q = dot(dd, dd);
+            if (q >= r * r) {
+                continue;
+            }
+            float invR = 1.0 / r;
+            float k = 1.0 - q * invR * invR;
+            float2 grad = -4.0 * k * dd * invR * grow;
+            acc += float3(r * k * k * grow, grad + ax * dot(grad, ax) * squash);
+        }
+    }
+    return acc;
+}
+
+float slidePathX(float yy, float base, float h, float h2) {
+    return base + 0.012 * sin(yy * 19.0 + h * 40.0) + 0.006 * sin(yy * 47.0 + h2 * 13.0);
+}
+
+// A drop running down the glass: it grows and speeds up as it swallows water, moves stop-and-go,
+// and leaves a thin wet track with beads behind it. .xyz water, .w area it has wiped clean.
+float4 slidingWater(float2 g, float aspect, float columns, float seed) {
+    float colW = aspect / columns;
+    float ci = floor(g.x / colW);
+    float h = hash21(float2(ci, seed));
+    float h2 = hash21(float2(ci, seed + 7.0));
+    float prog = fract(uTime / (8.0 + 8.0 * h2) + h);
+    float s = prog * (0.45 + 0.55 * prog);
+    float y = (s - 0.8 * sin(s * TAU * 5.0) / (TAU * 5.0)) * 1.5 - 0.25;
+    float base = (ci + 0.5 + (h - 0.5) * 0.5) * colW;
+    float r = mix(0.013, 0.019, h2) * (0.75 + 0.6 * prog);
+    float2 d = g - float2(slidePathX(y, base, h, h2), y);
+    float sy = d.y < 0.0 ? 0.6 : 1.1;   // round heavy bottom, top drawn out into the track
+    float3 head = dome(float2(d.x, d.y * sy), r);
+    head.z *= sy;
+    float above = y - g.y;
+    float dx = g.x - slidePathX(g.y, base, h, h2);
+    float len = 0.30 + 0.25 * h;
+    float fade = smoothstep(0.0, r, above) * smoothstep(len, 0.0, above);
+    float w = r * 0.28;
+    float tk = max(1.0 - dx * dx / (w * w), 0.0);
+    float trackH = 0.0022 * tk * tk * fade;
+    float trackG = -0.0088 * tk * dx / (w * w) * fade;
+    float by = g.y * 30.0;
+    float bh = hash21(float2(ci + seed * 3.0, floor(by)));
+    float br = r * mix(0.25, 0.5, bh) * step(0.4, bh);
+    float3 bead = dome(float2(dx + (bh - 0.5) * r * 0.5, (fract(by) - 0.5) / 30.0), max(br, 0.0001)) * fade;
+    float wipe = smoothstep(r * 1.4, r * 0.9, abs(dx)) * smoothstep(0.0, r * 0.5, above) * smoothstep(len * 1.3, len, above);
+    return float4(head.x + trackH + bead.x, head.yz + float2(trackG, 0.0) + bead.yz, wipe);
+}
+
+// What a drop shows of the world behind it: the sky's colour from top to bottom and the cloud
+// cover's tone. A drop is a tiny out-of-focus lens, so the cloud shapes don't matter; recomputing
+// the scene here used to double the cost of every wet pixel.
+float3 backdrop(float2 uv, float aspect) {
+    float3 zen = mix(lin(float3(0.14, 0.37, 0.80)), lin(float3(0.028, 0.045, 0.10)), uNight);
+    float3 hor = mix(lin(float3(0.70, 0.84, 0.97)), lin(float3(0.07, 0.09, 0.16)), uNight);
+    float3 sky = mix(zen, hor, uv.y);
+    float3 cl = mix(mix(lin(float3(0.62, 0.66, 0.72)), lin(float3(0.12, 0.12, 0.15)), uNight), lin(float3(0.66, 0.56, 0.68)) * (1.0 - uNight), uTwilight * 0.4)
+            * (1.0 - 0.7 * uDark) * (0.85 + 0.3 * uv.y);
+    return mix(sky, cl, smoothstep(0.3, 0.9, uCloud));
+}
+
+const float WATER_EDGE = 0.0012;   // water height where the drop outline is
+
+// Sharp highlights of two lights in a drop (pow(x, 90) and pow(x, 200) without the pow: the
+// curve is only visible in its last few percent, where a smoothstep matches it).
+float dropSpec(float3 nrm) {
+    float a = dot(nrm, float3(-0.3263, -0.6527, 0.6838));
+    float b = dot(nrm, float3(0.4767, 0.2860, 0.8580));
+    float sa = smoothstep(0.955, 1.0, a);
+    float sb = smoothstep(0.978, 1.0, b);
+    return sa * sa * sa + sb * sb * sb * 0.4;
+}
+
+// Water on the glass seen against the world behind it.
+float3 shadeWater(float3 col, float2 uv, float aspect, float oct, float3 water, float amount) {
+    float cov = smoothstep(WATER_EDGE, WATER_EDGE * 1.7, water.x) * amount;
+    if (cov <= 0.001) {
+        return col;
+    }
+    float2 n = -water.yz * 0.75;
+    float nl = length(n);
+    n = nl > 1.0 ? n / nl : n;
+    nl = min(nl, 1.0);
+    float3 nrm = normalize(float3(n, 1.0 - 0.6 * nl));
+    // A drop is a tiny fisheye lens: it shows the world around it, upside down; thicker = stronger.
+    float3 through = backdrop(uv - float2(n.x / aspect, n.y) * (0.035 + 2.2 * water.x), aspect) * 1.06;
+    float rim = smoothstep(0.45, 1.0, nl);
+    through *= 1.0 - 0.55 * rim;
+    float3 skyTop = mix(lin(float3(0.75, 0.80, 0.86)), lin(float3(0.12, 0.13, 0.17)), uNight) * (1.0 - 0.5 * uDark);
+    through += skyTop * rim * max(-n.y, 0.0) * 0.55;                       // sky caught on the upper edge
+    through += through * smoothstep(0.1, 0.8, n.y) * (1.0 - rim) * 0.4;    // light gathered at the bottom
+    through += float3(1.7) * dropSpec(nrm) * (1.0 - 0.6 * uNight) * (1.0 + 3.0 * uFlash);
+    return mix(col, through, cov);
+}
+
+// Water the blade pushes ahead of it: a ridge along its leading edge with beads in it.
+float3 wiperWave(float2 p, float aspect) {
+    float4 f = wiperFrame(p, aspect);
+    if (f.z > 8.0 || abs(f.z) < 0.04) {
+        return float3(0.0);
+    }
+    float along = f.x;
+    float endT = min(along - WIPER_R0, WIPER_R1 - along);
+    float lead = -sign(f.z) * (f.y - wiperBend(along, f.z));   // distance ahead of the blade centre
+    if (endT < 0.0 || lead < WIPER_BW * 0.5 || lead > WIPER_BW + 0.03) {
+        return float3(0.0);
+    }
+    bool back = uWiper > WIPER_UP;
+    float t = back ? (uWiper - WIPER_UP - WIPER_PAUSE) / WIPER_UP : uWiper / WIPER_UP;
+    float gather = smoothstep(0.0, 0.3, t) * (back ? 0.5 : 1.0);   // less water left on the way back
+    float pass = back ? 1.0 : 0.0;
+    float A = 0.0032 * gather * (0.55 + 0.45 * gnoise(float2(along * 34.0, pass * 7.0))) * smoothstep(0.0, 0.02, endT);
+    float x = (lead - WIPER_BW - 0.009) / 0.009;
+    float k = max(1.0 - x * x, 0.0);
+    float h = A * k * k;
+    float dh = A * 2.0 * k * (-2.0 * x) / 0.009;
+    float2 dir = float2(cos(f.w), -sin(f.w));
+    float2 leadDir = -sign(f.z) * float2(-dir.y, dir.x);
+    float cells = 75.0;
+    float ci = floor(along * cells);
+    float2 hb = hash22(float2(ci, pass + 3.0));
+    float br = mix(0.0035, 0.0065, hb.x) * gather * step(0.25, hb.y);
+    float2 ld = float2(along - (ci + 0.3 + 0.4 * hb.y) / cells, lead - WIPER_BW - 0.006 - 0.012 * hb.x);
+    float3 bead = dome(ld, max(br, 0.0001)) * step(0.0001, br);
+    return float3(h + bead.x, dh * leadDir + bead.y * dir + bead.z * leadDir);
+}
+
+// Thin lines of tiny drops that a worn rubber leaves behind, along arcs round the pivot; they dry up.
+float3 wiperStreaks(float2 p, float aspect, float age) {
+    if (age > 6.0) {
+        return float3(0.0);
+    }
+    float2 d = p - wiperPivot(aspect);
+    float r = length(d);
+    float band = floor(r * 140.0);
+    if (hash21(float2(band, 4.0)) < 0.93) {
+        return float3(0.0);
+    }
+    float w = 0.16;
+    float x = (fract(r * 140.0) - 0.5) / w;
+    float k = max(1.0 - x * x, 0.0);
+    float beads = smoothstep(0.45, 0.6, gnoise(float2(atan(-d.y, d.x) * 60.0 * r, band)));
+    float A = 0.0019 * beads * (1.0 - smoothstep(2.5, 6.0, age));
+    float dh = A * 2.0 * k * (-2.0 * x) / (w / 140.0);
+    return float3(A * k * k, dh * d / max(r, 0.0001));
+}
+
+// The wiper seen through the glass, premultiplied (.a = coverage): a satin black arm with its
+// spring housing, a beam blade with end caps and a rubber lip, the adapter where they meet.
+float4 wiperColor(float2 p, float aspect) {
+    float4 f = wiperFrame(p, aspect);
+    if (f.z > 8.0 || f.x < -0.08 || f.x > WIPER_R1 + 0.03) {
+        return float4(0.0);
+    }
+    float along = f.x, across = f.y;
+    float blur = wiperBlur(along, f.z);
+    float px = 1.2 / uResolution.y;
+    float light = (1.0 - 0.7 * uNight) + 2.5 * uFlash;
+    // The edge that faces the light (from above, a little from the left) gets the highlight.
+    float facing = dot(float2(sin(f.w), cos(f.w)), normalize(float2(-0.35, -1.0)));
+    float hi = facing >= 0.0 ? 1.0 : -1.0;
+    float4 col = float4(0.0);
+
+    // Blade.
+    float xb = across - wiperBend(along, f.z);
+    float endT = min(along - WIPER_R0, WIPER_R1 - along);
+    float bw = WIPER_BW * mix(0.55, 1.0, smoothstep(0.0, 0.05, endT));   // tapered end caps
+    float blade = strip(xb, bw, blur, px) * smoothstep(-0.002, 0.004, endT);
+    if (blade > 0.0) {
+        float t = clamp(xb / bw, -1.0, 1.0);
+        float3 c = lin(float3(0.075, 0.077, 0.085));
+        c *= 0.7 + 0.3 * (1.0 - t * t);
+        c += lin(float3(0.55)) * smoothstep(0.45, 0.0, abs(t - 0.4 * hi)) * 0.10 * light;     // spoiler ridge
+        c += lin(float3(0.45)) * (1.0 - smoothstep(0.0, 0.025, endT)) * 0.06 * light;          // end cap
+        float lip = smoothstep(0.24, 0.10, abs(t + 0.62 * hi));                                // rubber on the glass
+        c = mix(c, lin(float3(0.02)), lip);
+        c += lin(float3(0.8)) * smoothstep(0.07, 0.0, abs(t + 0.62 * hi - 0.14 * hi)) * 0.10 * light;   // its wet edge
+        col = float4(c, 1.0) * blade + col * (1.0 - blade);
+    }
+
+    // Adapter clip where the arm holds the blade.
+    float2 q = float2(along - WIPER_ATTACH, xb);
+    float2 e = abs(q) - float2(0.030, 0.0105);
+    float box = length(max(e, 0.0)) + min(max(e.x, e.y), 0.0) - 0.003;
+    float adapter = smoothstep(px + blur, -px, box) * 0.0135 / (0.0135 + 0.6 * blur);
+    if (adapter > 0.0) {
+        float3 c = lin(float3(0.11, 0.112, 0.12));
+        c += lin(float3(0.6)) * smoothstep(0.004, 0.0, abs(q.y - 0.008 * hi)) * 0.10 * light;
+        c += lin(float3(0.5)) * smoothstep(0.005, 0.002, length(q)) * 0.25 * light;   // pin
+        col = float4(c, 1.0) * adapter + col * (1.0 - adapter);
+    }
+
+    // Arm: angles in to the adapter; wider U-channel with the spring near the pivot.
+    float u = clamp(along / WIPER_ATTACH, 0.0, 1.0);
+    float xa = across - 0.020 * (1.0 - u);
+    float housing = 1.0 - smoothstep(0.26, 0.30, along);
+    float aw = mix(mix(0.0085, 0.0048, u), 0.0115, housing);
+    float arm = strip(xa, aw, blur, px) * smoothstep(-0.08, -0.05, along)
+            * smoothstep(WIPER_ATTACH + 0.04, WIPER_ATTACH + 0.03, along);
+    if (arm > 0.0) {
+        float t = clamp(xa / aw, -1.0, 1.0);
+        float3 c = lin(float3(0.085, 0.087, 0.095));
+        c *= 0.65 + 0.35 * (1.0 - t * t);
+        c += lin(float3(0.6)) * smoothstep(0.35, 0.0, abs(t - 0.6 * hi)) * 0.12 * light;     // satin highlight
+        float coil = housing * smoothstep(0.6, 0.35, abs(t)) * (0.5 + 0.5 * sin(along * 520.0));
+        c = mix(c, lin(float3(0.03)), housing * smoothstep(0.7, 0.5, abs(t)) * 0.6);         // inside the channel
+        c += lin(float3(0.5)) * coil * 0.12 * light;                                           // spring coils
+        c += lin(float3(0.6)) * smoothstep(0.004, 0.0, abs(along - 0.29)) * 0.15 * light;      // rivet line
+        col = float4(c, 1.0) * arm + col * (1.0 - arm);
+    }
+    return col;
+}
+
+// Soft darkening just below the wiper (light from above).
+float wiperShadow(float2 p, float aspect) {
+    float4 f = wiperFrame(p - float2(0.004, -0.009), aspect);
+    if (f.z > 8.0) {
+        return 0.0;
+    }
+    float blur = wiperBlur(f.x, f.z) + 0.006;
+    float px = 1.2 / uResolution.y;
+    float endT = min(f.x - WIPER_R0, WIPER_R1 - f.x);
+    float blade = strip(f.y - wiperBend(f.x, f.z), WIPER_BW + 0.003, blur, px) * smoothstep(-0.01, 0.01, endT);
+    float u = clamp(f.x / WIPER_ATTACH, 0.0, 1.0);
+    float arm = strip(f.y - 0.020 * (1.0 - u), mix(0.009, 0.005, u), blur, px) * smoothstep(-0.08, -0.05, f.x)
+            * smoothstep(WIPER_ATTACH + 0.04, WIPER_ATTACH, f.x);
+    return max(blade, arm) * 0.22 * (1.0 - 0.5 * uNight);
+}
+
+// All the water on a rainy window. .xyz water field, .w wiped (no mist) amount.
+// wipedAge: seconds since the wiper blade passed here (99 = not wiped), see wipeAge().
+// slowOnly: just the drops resting on the glass (pass 1 keeps them while the wiper is still); the
+// running drops and the wiper's water are left to pass 2.
+float4 windowWater(float2 g, float aspect, float wipedAge, bool slowOnly) {
+    float4 s1 = slidingWater(g, aspect, 4.0, 1.0);
+    float4 s2 = slidingWater(g + float2(0.21, 0.0), aspect, 7.0, 9.0);
+    float wipe = max(s1.w, s2.w);
+    float3 still = stillWater(g, 8.0, 3.0, 0.006, 0.034, wipedAge) + stillWater(g, 12.0, 7.0, 0.004, 0.016, wipedAge);
+    if (uDetail > 0.25) {
+        still += stillWater(g, 19.0, 11.0, 0.002, 0.009, wipedAge);   // the finest drops: a few pixels each at low quality
+    }
+    float slideBack = smoothstep(2.4, 5.0, wipedAge);   // running drops come back last
+    float clear = 1.0 - smoothstep(1.0, 6.0, wipedAge); // the wiped glass mists over again slowly
+    float3 water = still * (1.0 - wipe);
+    if (!slowOnly) {
+        water += (s1.xyz + s2.xyz) * slideBack;
+        if (uWiper >= 0.0) {
+            water += wiperWave(g, aspect) + wiperStreaks(g, aspect, wipedAge);
+        }
+    }
+    return float4(water, max(wipe, clear));
+}
+
+// Only the running drops (pass 2 while the wiper is still): .xyz water.
+float3 runningWater(float2 g, float aspect) {
+    return slidingWater(g, aspect, 4.0, 1.0).xyz + slidingWater(g + float2(0.21, 0.0), aspect, 7.0, 9.0).xyz;
+}
+
+// ----- snow, frost, fog -----
+
+// Gusty breeze for the snow, and how far it has carried the flakes after t seconds (its exact
+// integral), so the flakes never jump when the wind changes, however long the screen has been on.
+float snowWind(float t) {
+    return 0.02 + 0.03 * sin(0.37 * t) + 0.015 * sin(0.91 * t + 1.3);
+}
+
+float snowDrift(float t) {
+    return 0.02 * t - 0.03 / 0.37 * cos(0.37 * t) - 0.015 / 0.91 * cos(0.91 * t + 1.3);
+}
+
+// Falling snow seen like a photo: six depth layers, from a rare big out-of-focus flake right in
+// front of the lens to a dense haze of specks far away. Flakes are smeared into short streaks by the
+// shutter. Each layer moves as a whole (no warping of the picture); every flake flutters on its own.
+float snowFall(float2 uv, float aspect) {
+    float total = 0.0;
+    float2 g = float2(uv.x * aspect, uv.y);
+    float wind = snowWind(uTime);
+    float drift = snowDrift(uTime);
+    for (int i = 0; i < 6; i++) {
+        float z = float(i) / 5.0;                     // 0 near .. 1 far
+        float scale = 2.0 + 40.0 * z;                 // cells per screen height
+        float fall = mix(0.30, 0.035, sqrt(z));       // screen heights per second
+        float windK = mix(1.6, 0.4, z);               // near flakes cross the frame faster (parallax)
+        float2 p = (g - float2(drift * windK, fall * uTime)) * scale;
+        float2 cell = floor(p);
+        float2 h = hash22(cell + float(i) * 31.0);
+        float flutter = mix(0.5, 1.0, z);
+        float2 wob = float2(0.12 * sin(uTime * (0.6 + 0.8 * h.x) + h.y * TAU),
+                            0.06 * sin(uTime * (0.9 + 0.5 * h.y) + h.x * TAU)) * flutter;
+        float2 d = p - (cell + 0.3 + 0.4 * h + wob);
+        float rnd = 0.5 + hash21(cell + 2.0 + float(i));
+        float s = (0.0016 + 0.058 * pow(1.0 - z, 10.0) + 0.007 * (1.0 - z) * (1.0 - z)) * scale * rnd;   // radius (cells)
+        // Shutter streak: distance to a short segment along the flake's motion.
+        float2 vel = float2(wind * windK, fall);
+        float2 vdir = normalize(vel);
+        float halfLen = length(vel) * (1.0 / 45.0) * scale * 0.5;
+        float dist = length(d - vdir * clamp(dot(d, vdir), -halfLen, halfLen));
+        float spread = s / (s + halfLen);
+        float a;
+        if (i == 0) {
+            a = smoothstep(s, s * 0.55, dist) * (0.7 + 0.3 * smoothstep(s * 0.3, s * 0.95, dist)) * 0.13;
+        } else if (i == 1) {
+            a = smoothstep(s, s * 0.2, dist) * 0.6;
+        } else {
+            a = exp(-dist * dist / (s * s) * 2.5) * mix(0.9, 0.55, z);
+        }
+        float tumble = i == 0 ? 1.0 : 0.75 + 0.25 * sin(uTime * (2.0 + 3.0 * h.x) + h.y * TAU);
+        total += a * spread * tumble * step(h.y, mix(0.35, 0.85, z));
+    }
+    return clamp(total, 0.0, 1.0);
+}
+
+// A real dendrite is never perfect: each arm grows to its own length with its own side branches.
+float crystal(float2 d, float size, float rot, float seed) {
+    float r = length(d) / size;
+    if (r >= 1.0) {
+        return 0.0;
+    }
+    float ang = atan(d.y, d.x) + rot;
+    float sector = floor(ang / (TAU / 6.0) + 0.5);
+    float a = ang - sector * (TAU / 6.0);
+    float armLen = 0.55 + 0.45 * hash21(float2(sector, seed));
+    float2 p = float2(cos(a), abs(sin(a))) * r;
+    float px = 1.2 / (size * uResolution.y);
+    float wArm = 0.035 * (1.0 - 0.5 * p.x / armLen) + px * 0.5;
+    float arm = smoothstep(wArm + px, wArm, p.y) * smoothstep(armLen, armLen - 0.08, p.x);
+    float x0 = floor(p.x / 0.18) * 0.18;
+    float2 q = p - float2(x0, 0.0);
+    float along = dot(q, float2(0.5, 0.866));
+    float perp = abs(dot(q, float2(-0.866, 0.5)));
+    float blen = (armLen - x0) * (0.25 + 0.3 * hash21(float2(sector * 7.0 + x0 * 13.0, seed)));
+    float branch = smoothstep(0.022 + px, 0.022, perp) * step(0.0, along) * smoothstep(blen, blen - 0.03, along)
+            * step(0.12, x0) * step(x0, armLen - 0.1);
+    return max(max(arm, branch), smoothstep(0.16, 0.12, r));
+}
+
+// Most flakes land as fuzzy clumps of crystals.
+float clump(float2 d, float size, float seed) {
+    float2 m = d / size;
+    float rr = length(m) * (1.0 + 0.35 * (gnoise(m * 2.5 + seed) - 0.5));
+    return smoothstep(1.0, 0.45, rr) * (0.55 + 0.45 * gnoise(m * 7.0 + seed * 1.7));
+}
+
+// Flakes that landed on the glass: they sit for a while, then melt into a drop.
+// .x snow coverage, .yzw melt water (height, gradient).
+float4 stuckFlakes(float2 g) {
+    float2 cell = floor(g * 7.0);
+    float2 h = hash22(cell + 41.0);
+    float life = fract(uTime * 0.022 * (0.7 + 0.6 * h.x) + h.y);
+    float present = step(0.6, hash21(cell + 43.0));
+    float2 d = g - (cell + 0.3 + 0.4 * h) / 7.0;
+    float size = mix(0.010, 0.022, hash21(cell + 44.0));
+    float melt = smoothstep(0.55, 0.85, life);
+    float shape = 0.0;
+    if (present > 0.0 && length(d) < size * 1.4) {
+        float seed = hash21(cell + 46.0) * 100.0;
+        shape = hash21(cell + 47.0) < 0.35
+                ? crystal(d, size * (1.0 - 0.4 * melt), hash21(cell + 45.0) * TAU, seed)
+                : clump(d, size * 0.8 * (1.0 - 0.4 * melt), seed) * 0.85;
+    }
+    float cover = shape * (1.0 - melt) * smoothstep(0.0, 0.02, life);
+    // A thin film of melt water: flat, so it barely bends the view behind it.
+    float3 w = dome(d, size * 0.55 * (0.3 + 0.7 * melt)) * 0.45 * smoothstep(0.5, 0.75, life) * smoothstep(1.0, 0.92, life) * present;
+    return float4(cover, w);
+}
+
+float frostAmount(float2 uv, float aspect) {
+    float2 c = abs(uv - 0.5) * 2.0;
+    float corner = length(max(c - float2(0.45), float2(0.0))) / 0.78;
+    float mask = smoothstep(0.3, 1.0, corner);
+    if (mask <= 0.0) {
+        return 0.0;
+    }
+    // Ridged noise: thin bright veins like ice crystals; more of them nearer the corner.
+    float2 p = float2(uv.x * aspect, uv.y) * 16.0;
+    float v = 0.0;
+    float a = 0.6;
+    for (int i = 0; i < 3; i++) {
+        float r = 1.0 - abs(gnoise(p) * 2.0 - 1.0);
+        v += a * pow(r, 8.0);
+        p = float2(p.x * 1.7 + p.y * 1.1, p.y * 1.7 - p.x * 1.1) * 1.15 + 4.7;
+        a *= 0.7;
+    }
+    float haze = smoothstep(0.45, 1.0, corner) * 0.75;
+    return clamp(v * mask * 0.45 + haze, 0.0, 1.0);
+}
+
+float fogAmount(float2 uv, float aspect) {
+    float2 p = float2(uv.x * aspect, uv.y);
+    float n1 = fbm(p * float2(1.1, 2.6) + float2(uTime * 0.014, 0.0), 4.0);
+    float n2 = fbm(p * float2(2.4, 4.5) + float2(-uTime * 0.022, uTime * 0.004) + 3.3, 3.0);
+    float banks = smoothstep(0.38, 0.72, n1 * 0.75 + n2 * 0.35);
+    float height = smoothstep(0.0, 1.0, uv.y);   // denser lower down
+    return clamp(0.48 + 0.30 * height + 0.45 * banks - 0.15, 0.0, 0.97) * uFog;
+}
+
+// ----- lightning channel -----
+
+float boltOffset(float y, float seed) {
+    return zigzag(y * 9.0 + seed).x * 0.10 + zigzag(y * 31.0 + seed * 1.3).x * 0.03 + zigzag(y * 97.0 + seed * 1.7).x * 0.009;
+}
+
+float boltSlope(float y, float seed) {
+    return zigzag(y * 9.0 + seed).y * 0.9 + zigzag(y * 31.0 + seed * 1.3).y * 0.93 + zigzag(y * 97.0 + seed * 1.7).y * 0.873;
+}
+
+// One jagged channel from (xStart, y0) down to y1, drifting sideways by `drift` per unit of height.
+float channel(float2 uv, float aspect, float xStart, float y0, float y1, float drift, float seed, float widthK, float px) {
+    float y = uv.y;
+    if (y < y0 - 0.02 || y > y1 + 0.02) {
+        return 0.0;
+    }
+    float x = xStart + drift * (y - y0) + boltOffset(y, seed) - boltOffset(y0, seed);
+    float slope = (drift + boltSlope(y, seed)) * aspect;
+    float dx = (uv.x - x) * aspect / sqrt(1.0 + slope * slope);
+    float along = smoothstep(y0 - 0.005, y0 + 0.02, y) * smoothstep(y1, y1 - 0.06, y);
+    float core = smoothstep(px * 1.5 * widthK, px * 0.3 * widthK, abs(dx));
+    float glow = exp(-abs(dx) * 40.0 / widthK) * 0.3 + exp(-abs(dx) * 8.0) * 0.05 * widthK;
+    return (core * 3.5 + glow) * along;
+}
+
+float boltLight(float2 uv, float aspect) {
+    float seed = floor(uFlashPos.x * 1000.0);
+    if (hash21(float2(seed, 9.0)) < 0.3) {
+        return 0.0;   // sheet lightning: only the clouds light up
+    }
+    float px = 1.0 / uResolution.y;
+    float x0 = uFlashPos.x;
+    float top = 0.04;
+    float end = 0.6 + 0.3 * hash21(float2(seed, 1.0));
+    float drift = (hash21(float2(seed, 5.0)) - 0.5) * 0.25;
+    float light = channel(uv, aspect, x0, top, end, drift, seed, 1.0, px);
+    for (int i = 0; i < 4; i++) {
+        float fi = float(i);
+        float by = mix(top + 0.05, end - 0.12, hash21(float2(seed, 20.0 + fi)));
+        float bx = x0 + drift * (by - top) + boltOffset(by, seed) - boltOffset(top, seed);
+        float side = hash21(float2(seed, 10.0 + fi)) > 0.5 ? 1.0 : -1.0;
+        float blen = mix(0.06, 0.22, hash21(float2(seed, 30.0 + fi))) * (1.0 - fi * 0.15);
+        float bdrift = side * mix(0.35, 0.9, hash21(float2(seed, 40.0 + fi)));
+        light += channel(uv, aspect, bx, by, by + blen, bdrift, seed + 17.0 * (fi + 1.0), 0.55, px) * mix(0.7, 0.35, fi / 3.0);
+    }
+    light *= 0.75 + 0.25 * hash21(float2(seed, floor(uv.y * 24.0)));   // uneven brightness along the channel
+    // Where it leaves the cloud base, its light spreads inside the cloud.
+    light += exp(-length((uv - float2(x0, top + 0.03)) * float2(aspect, 1.0)) * 7.0) * 0.6;
+    return light;
+}
+
+float3 aces(float3 x) {
+    return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+}
+
+// Premultiplied colour helpers for the over-the-wallpaper mode.
+float4 tint(float3 c, float a) {
+    return float4(c * a, a);
+}
+
+float4 over(float4 top, float4 under) {
+    return top + under * (1.0 - top.a);
+}
+
+// Water drawn over the wallpaper: the shader can't see the wallpaper to refract it, so the drop is
+// suggested the way the eye reads it: a dark rim, a soft bright lens and a sharp highlight.
+float4 waterOverlay(float3 water, float amount) {
+    float cov = smoothstep(WATER_EDGE, WATER_EDGE * 1.7, water.x) * amount;
+    if (cov <= 0.001) {
+        return float4(0.0);
+    }
+    float2 n = -water.yz * 0.75;
+    float nl = length(n);
+    n = nl > 1.0 ? n / nl : n;
+    nl = min(nl, 1.0);
+    float3 nrm = normalize(float3(n, 1.0 - 0.6 * nl));
+    float rim = smoothstep(0.45, 1.0, nl);
+    float sa = smoothstep(0.955, 1.0, dot(nrm, float3(-0.3263, -0.6527, 0.6838)));
+    float spec = sa * sa * sa;
+    float light = 0.07 + 0.25 * smoothstep(0.1, 0.8, n.y) * (1.0 - rim) + spec * 0.9 + rim * max(-n.y, 0.0) * 0.25;
+    return over(tint(float3(1.0), clamp(light * cov, 0.0, 1.0)), tint(float3(0.0), rim * 0.45 * cov));
+}
+
+// The complete weather picture (opaque), in display colours.
+float3 fullScene(float2 uv, float aspect, float2 fragCoord) {
+    float2 dS = (uv - uSun) * float2(aspect, 1.0);
+    float rS = length(dS);
+    // Behind wet glass the world is out of focus: fewer octaves look softer (and cost less).
+    float oct = detailOctaves() - (uGlass > 0.0 ? 1.0 : 0.0);
+
+    float3 col = scene(uv, aspect, oct);
+    float clear = 1.0 - smoothstep(0.6, 0.85, uCloud);
+    float sunVis = 0.0;
+    float sunUp = 1.0 - smoothstep(0.0, 0.35, uNight);
+    if (sunUp > 0.0 && clear > 0.0) {
+        sunVis = clear * (1.0 - cloudDensity(cloudPlane(uSun, aspect), 2.0).x) * (1.0 - uDark) * sunUp * (1.0 - 0.7 * uHaze);
+        col += sunGlare(dS, rS) * sunVis * mix(float3(1.0), float3(1.0, 0.62, 0.40), uTwilight);
+    }
+
+    if (sunUp > 0.0 && uCloud > 0.2 && uCloud < 0.85) {
+        float rays = godRays(uv, aspect);
+        float k = smoothstep(0.2, 0.4, uCloud) * (1.0 - smoothstep(0.65, 0.85, uCloud));
+        col += mix(float3(1.0, 0.93, 0.80), float3(1.0, 0.62, 0.40), uTwilight) * 0.55 * rays * rays * exp(-rS * 1.6) * k
+                * sunUp * (1.0 + uHaze);   // haze makes the shafts show more
+    }
+
+    if (uRain > 0.0 && uPass < 0.5) {
+        float amt = uRain * (0.55 + 0.45 * uStrength);
+        float r = rainLayer(uv, aspect, 70.0, 2.6, amt * 0.7, 0.8, 1.0) * 0.20
+                + rainLayer(uv, aspect, 38.0, 3.6, amt * 0.6, 1.1, 2.0) * 0.30
+                + rainLayer(uv, aspect, 18.0, 5.0, amt * 0.4, 2.2, 3.0) * 0.22;
+        col += mix(lin(float3(0.82, 0.86, 0.92)), lin(float3(0.30, 0.33, 0.40)), uNight) * r * (1.0 + 2.0 * uFlash);
+    }
+    if (uRain > 0.0) {
+        // Distant curtains of rain wash out the lower sky.
+        float3 haze = lin(float3(0.55, 0.58, 0.62)) * (1.0 - 0.75 * uNight) * (1.0 - 0.4 * uDark);
+        col = mix(col, haze, 0.18 * uRain * smoothstep(0.25, 1.0, uv.y));
+    }
+
+    if (uFog > 0.0) {
+        float3 fogC = mix(lin(float3(0.82, 0.84, 0.86)), lin(float3(0.20, 0.19, 0.20)), uNight);
+        fogC += mix(float3(0.6, 0.56, 0.48), float3(0.04, 0.045, 0.06), uNight) * exp(-rS * 3.0) * clear;
+        col = mix(col, fogC * (1.0 - 0.4 * uDark), fogAmount(uv, aspect));
+    }
+
+    if (uBolt > 0.0 && uPass < 0.5) {
+        col += float3(0.9, 0.9, 1.0) * boltLight(uv, aspect) * uBolt * 2.5;
+    }
+
+    if (uHaze > 0.2 && uHazeTint > 0.3) {
+        col = mix(col, hazeColor(uv, rS) * 1.4, clamp(dustMotes(uv, aspect) * uHaze * uHazeTint, 0.0, 1.0));
+    }
+
+    if (uGlass > 0.0 && (uPass < 0.5 || uWiper < 0.0)) {
+        bool slowOnly = uPass > 0.5;
+        float2 g = float2(uv.x * aspect, uv.y);
+        float age = wipeAge(g, aspect);
+        float4 ww = windowWater(g, aspect, age, slowOnly);
+        // Fine condensation fogs the glass; each drop and every running track clears the mist around it.
+        float mist = smoothstep(0.62, 0.85, gnoise(g * 140.0)) * (1.0 - ww.w)
+                * (1.0 - smoothstep(0.0, WATER_EDGE, ww.x)) * uGlass;
+        col = mix(col, col * 0.85 + lin(float3(0.55, 0.58, 0.62)) * 0.25 * (1.0 - 0.7 * uNight), mist * 0.45);
+        col = shadeWater(col, uv, aspect, oct, ww.xyz, uGlass);
+        if (uWiper >= 0.0 && !slowOnly) {
+            col = mix(col, col * 0.97 + lin(float3(0.62, 0.65, 0.70)) * 0.08 * (1.0 - 0.8 * uNight), wiperSmear(g, aspect, age) * 0.6);
+            col *= 1.0 - wiperShadow(g, aspect);
+            float4 wc = wiperColor(g, aspect);
+            col = col * (1.0 - wc.a) + wc.rgb;
+        }
+    }
+
+    if (uSnow > 0.0) {
+        float3 flakeC = mix(lin(float3(0.96, 0.97, 1.0)) * 1.15, lin(float3(0.60, 0.64, 0.72)) * 0.5, uNight);
+        col = mix(col, flakeC * 0.8, uSnow * (0.08 + 0.24 * uv.y * uv.y));   // the air is thick with snow, whiter far away
+        if (uPass < 0.5) {
+            col = mix(col, flakeC, snowFall(uv, aspect) * uSnow * (0.7 + 0.3 * uStrength));
+        }
+        float4 sf = stuckFlakes(float2(uv.x * aspect, uv.y));
+        col = shadeWater(col, uv, aspect, oct, sf.yzw, uSnow);
+        col = mix(col, mix(lin(float3(0.93, 0.96, 1.0)) * 1.3, lin(float3(0.45, 0.48, 0.56)), uNight), sf.x * 0.9 * uSnow);
+        float frost = frostAmount(uv, aspect) * uSnow;
+        col = mix(col, mix(lin(float3(0.90, 0.94, 0.98)) * 1.1, lin(float3(0.30, 0.33, 0.40)), uNight), frost * 0.75);
+    }
+
+    if (sunVis > 0.0) {
+        col += lensFlare(uv, aspect) * sunVis * uStrength;   // lens ghosts only while the sun is out
+    }
+
+    float2 v = uv - 0.5;
+    col *= 1.0 - dot(v, v) * 0.35;   // lens vignette, before tone mapping so the sun still clips to white
+    col = sqrt(aces(col));
+    col += (hash21(fragCoord + fract(uTime * 7.0) * 37.0) - 0.5) / 255.0;   // dither: no banding in smooth skies
+    return clamp(col, 0.0, 1.0);
+}
+
+// Rain streaks, lightning light and the bolt over the wallpaper (premultiplied).
+float4 fastRain(float2 uv, float aspect, bool skyBehind) {
+    float4 ov = float4(0.0);
+    if (uRain > 0.0) {
+        float amt = uRain * (0.55 + 0.45 * uStrength);
+        float r = rainLayer(uv, aspect, 70.0, 2.6, amt * 0.7, 0.8, 1.0) * 0.20
+                + rainLayer(uv, aspect, 38.0, 3.6, amt * 0.6, 1.1, 2.0) * 0.30
+                + rainLayer(uv, aspect, 18.0, 5.0, amt * 0.4, 2.2, 3.0) * 0.22;
+        float3 rc = skyBehind ? mix(float3(0.80, 0.84, 0.90), float3(0.50, 0.54, 0.62), uNight)
+                : mix(float3(0.88, 0.92, 0.97), float3(0.62, 0.66, 0.74), uNight);
+        ov = over(tint(rc, clamp(r * (skyBehind ? 0.9 * (1.0 + 2.0 * uFlash) : 1.6), 0.0, 1.0)), ov);
+    }
+    if (uFlash > 0.0) {
+        float near = exp(-length((uv - uFlashPos) * float2(aspect, 1.0)) * (skyBehind ? 4.0 : 3.0));
+        ov = over(tint(float3(0.84, 0.87, 1.0), clamp(uFlash * (skyBehind ? 0.06 + 0.40 * near : 0.10 + 0.35 * near), 0.0, 1.0)), ov);
+    }
+    if (uBolt > 0.0) {
+        ov = over(tint(float3(0.93, 0.93, 1.0), clamp(boltLight(uv, aspect) * uBolt * (skyBehind ? 1.5 : 1.0), 0.0, 1.0)), ov);
+    }
+    return ov;
+}
+
+// Only the weather effects, transparent elsewhere, for drawing over the user's wallpaper.
+float4 overlayEffects(float2 uv, float aspect) {
+    float4 ov = float4(0.0);
+    float rS = length((uv - uSun) * float2(aspect, 1.0));
+    float clear = 1.0 - smoothstep(0.6, 0.85, uCloud);
+    float sunUp = 1.0 - smoothstep(0.0, 0.35, uNight);
+    if (sunUp > 0.0 && clear > 0.0) {
+        float glare = exp(-rS * 9.0) * 0.5 + exp(-rS * 3.0) * 0.12;
+        ov = over(tint(mix(float3(1.0, 0.95, 0.85), float3(1.0, 0.70, 0.48), uTwilight),
+                clamp(glare * clear * (1.0 - uDark) * sunUp, 0.0, 1.0)), ov);
+    }
+    if (uTwilight > 0.0) {
+        // A warm wash low down at dawn and dusk.
+        ov = over(tint(mix(float3(1.0, 0.62, 0.42), float3(0.45, 0.32, 0.45), uNight), uTwilight * 0.24 * pow(uv.y, 1.5)), ov);
+    }
+    if (uHaze > 0.0) {
+        float3 hz = sqrt(hazeColor(uv, rS));
+        float a = uHaze * (0.16 + 0.40 * pow(uv.y, 1.2)) * (0.8 + 0.4 * fbm(uv * float2(2.0, 4.0) + float2(uTime * 0.006, 0.0), 3.0));
+        ov = over(tint(hz, clamp(a, 0.0, 0.6)), ov);
+        if (uHaze > 0.2 && uHazeTint > 0.3) {
+            ov = over(tint(hz * 1.2, clamp(dustMotes(uv, aspect) * uHaze * uHazeTint, 0.0, 1.0)), ov);
+        }
+    }
+    if (uFog > 0.0) {
+        ov = over(tint(mix(float3(0.88, 0.89, 0.90), float3(0.42, 0.42, 0.45), uNight), fogAmount(uv, aspect) * 0.8), ov);
+    }
+    if (uPass < 0.5) {
+        ov = over(fastRain(uv, aspect, false), ov);
+    }
+    if (uGlass > 0.0 && (uPass < 0.5 || uWiper < 0.0)) {
+        bool slowOnly = uPass > 0.5;
+        float2 g = float2(uv.x * aspect, uv.y);
+        float age = wipeAge(g, aspect);
+        float4 ww = windowWater(g, aspect, age, slowOnly);
+        float mist = smoothstep(0.62, 0.85, gnoise(g * 140.0)) * (1.0 - ww.w)
+                * (1.0 - smoothstep(0.0, WATER_EDGE, ww.x)) * uGlass;
+        ov = over(tint(float3(0.92, 0.94, 0.96), mist * 0.12), ov);
+        ov = over(waterOverlay(ww.xyz, uGlass), ov);
+        if (uWiper >= 0.0 && !slowOnly) {
+            ov = over(tint(float3(0.92, 0.94, 0.96), wiperSmear(g, aspect, age) * 0.03), ov);
+            ov = over(tint(float3(0.0), wiperShadow(g, aspect)), ov);
+            float4 wc = wiperColor(g, aspect);
+            ov = over(float4(sqrt(wc.rgb / max(wc.a, 0.0001)) * wc.a, wc.a), ov);   // linear -> display
+        }
+    }
+    if (uSnow > 0.0) {
+        float3 fc = mix(float3(1.0), float3(0.78, 0.82, 0.88), uNight);
+        ov = over(tint(fc, uSnow * (0.04 + 0.12 * uv.y * uv.y)), ov);
+        if (uPass < 0.5) {
+            ov = over(tint(fc, snowFall(uv, aspect) * uSnow), ov);
+        }
+        float4 sf = stuckFlakes(float2(uv.x * aspect, uv.y));
+        ov = over(waterOverlay(sf.yzw, uSnow), ov);
+        ov = over(tint(float3(0.95, 0.97, 1.0), sf.x * 0.9 * uSnow), ov);
+        ov = over(tint(float3(0.94, 0.96, 0.99), frostAmount(uv, aspect) * 0.35 * uSnow), ov);
+    }
+    return ov;
+}
+
+// Display colour of linear light, as fullScene() finishes it (vignette, tone map, gamma).
+float3 toDisplay(float3 c, float2 uv) {
+    float2 v = uv - 0.5;
+    return sqrt(aces(c * (1.0 - dot(v, v) * 0.35)));
+}
+
+// Pass 2: what moves fast, drawn every frame over pass 1 (premultiplied): rain streaks, lightning,
+// the running drops, falling snow and, while it moves, the wiper with all the water on the glass.
+// Over the sky the drops show the sky behind them; over the wallpaper they are drawn as light and shade.
+float4 fastLayer(float2 uv, float aspect) {
+    bool skyBehind = uSkyAlpha > 0.5;
+    float4 ov = fastRain(uv, aspect, skyBehind);
+    if (uGlass > 0.0) {
+        float2 g = float2(uv.x * aspect, uv.y);
+        bool wiping = uWiper >= 0.0;
+        float age = wiping ? wipeAge(g, aspect) : 99.0;
+        float4 ww = wiping ? windowWater(g, aspect, age, false) : float4(runningWater(g, aspect), 1.0);
+        if (wiping) {
+            float mist = smoothstep(0.62, 0.85, gnoise(g * 140.0)) * (1.0 - ww.w)
+                    * (1.0 - smoothstep(0.0, WATER_EDGE, ww.x)) * uGlass;
+            ov = over(skyBehind ? tint(toDisplay(lin(float3(0.55, 0.58, 0.62)) * (1.0 - 0.7 * uNight), uv), mist * 0.25)
+                    : tint(float3(0.92, 0.94, 0.96), mist * 0.12), ov);
+        }
+        float cov = smoothstep(WATER_EDGE, WATER_EDGE * 1.7, ww.x) * uGlass;
+        if (cov > 0.001) {
+            if (skyBehind) {
+                float3 bg = backdrop(uv, aspect);
+                ov = over(tint(toDisplay(shadeWater(bg, uv, aspect, 0.0, ww.xyz, 1.0), uv), cov), ov);
+            } else {
+                ov = over(waterOverlay(ww.xyz, uGlass), ov);
+            }
+        }
+        if (wiping) {
+            ov = over(skyBehind ? tint(toDisplay(lin(float3(0.62, 0.65, 0.70)) * (1.0 - 0.8 * uNight), uv), wiperSmear(g, aspect, age) * 0.15)
+                    : tint(float3(0.92, 0.94, 0.96), wiperSmear(g, aspect, age) * 0.03), ov);
+            ov = over(tint(float3(0.0), wiperShadow(g, aspect)), ov);
+            float4 wc = wiperColor(g, aspect);
+            if (wc.a > 0.0) {
+                ov = over(tint(skyBehind ? toDisplay(wc.rgb / wc.a, uv) : sqrt(wc.rgb / wc.a), wc.a), ov);
+            }
+        }
+    }
+    if (uSnow > 0.0) {
+        float3 fc = skyBehind ? toDisplay(mix(lin(float3(0.96, 0.97, 1.0)) * 1.15, lin(float3(0.60, 0.64, 0.72)) * 0.5, uNight), uv)
+                : mix(float3(1.0), float3(0.78, 0.82, 0.88), uNight);
+        ov = over(tint(fc, snowFall(uv, aspect) * uSnow * (skyBehind ? 0.7 + 0.3 * uStrength : 1.0)), ov);
+    }
+    return ov;
+}
+
+half4 main(float2 fragCoord) {
+    float2 uv = fragCoord / uResolution;
+    float aspect = uResolution.x / uResolution.y;
+    if (uPass > 1.5) {
+        return half4(fastLayer(uv, aspect));
+    }
+    float sky = uSkyAlpha;
+    float3 col = float3(0.0);
+    if (sky > 0.0) {
+        col = fullScene(uv, aspect, fragCoord);
+    }
+    float4 ov = float4(0.0);
+    if (sky < 1.0 && uEffects > 0.0) {
+        ov = overlayEffects(uv, aspect);
+    }
+    return half4(float4(col * sky, sky) + ov * (1.0 - sky));   // premultiplied
+}

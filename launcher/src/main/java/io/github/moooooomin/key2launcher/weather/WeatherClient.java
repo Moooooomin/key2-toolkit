@@ -41,11 +41,24 @@ public final class WeatherClient {
         String url = String.format(Locale.US,
                 "https://api.open-meteo.com/v1/forecast?latitude=%.2f&longitude=%.2f"
                         + "&current=temperature_2m,weather_code,is_day"
-                        + "&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1",
+                        + "&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=auto&forecast_days=1",
                 lat, lon);
         JSONObject root = new JSONObject(get(url));
         JSONObject current = root.getJSONObject("current");
         JSONObject daily = root.getJSONObject("daily");
+        int offset = root.optInt("utc_offset_seconds", 0);
+        // Air quality comes from a second Open-Meteo service; the weather still shows without it.
+        double pm10 = Double.NaN, pm25 = Double.NaN, dust = Double.NaN;
+        try {
+            JSONObject air = new JSONObject(get(String.format(Locale.US,
+                    "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=%.2f&longitude=%.2f"
+                            + "&current=pm10,pm2_5,dust&timezone=auto", lat, lon))).getJSONObject("current");
+            pm10 = air.optDouble("pm10", Double.NaN);
+            pm25 = air.optDouble("pm2_5", Double.NaN);
+            dust = air.optDouble("dust", Double.NaN);
+        } catch (IOException | JSONException ignored) {
+            // No air quality this time.
+        }
         return new WeatherState(
                 current.getDouble("temperature_2m"),
                 firstDouble(daily.getJSONArray("temperature_2m_max")),
@@ -53,7 +66,21 @@ public final class WeatherClient {
                 current.getInt("weather_code"),
                 current.optInt("is_day", 1) == 1,
                 place,
-                System.currentTimeMillis());
+                System.currentTimeMillis(),
+                localTime(daily.optJSONArray("sunrise"), offset),
+                localTime(daily.optJSONArray("sunset"), offset),
+                pm10, pm25, dust);
+    }
+
+    /** "2026-12-04T07:33" in the place's time zone -> epoch ms; 0 when missing. */
+    static long localTime(JSONArray array, int utcOffsetSeconds) {
+        if (array == null || array.length() == 0) return 0L;
+        try {
+            return java.time.LocalDateTime.parse(array.getString(0))
+                    .toEpochSecond(java.time.ZoneOffset.ofTotalSeconds(utcOffsetSeconds)) * 1000L;
+        } catch (JSONException | java.time.DateTimeException e) {
+            return 0L;
+        }
     }
 
     /**

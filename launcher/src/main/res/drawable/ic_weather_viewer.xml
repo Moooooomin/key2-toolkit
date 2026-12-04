@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "날씨 보기" icon: blue sky tile, sun behind a rain cloud. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path android:pathData="M24,2a22,22 0,1 1,0 44a22,22 0,1 1,0 -44z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="24" android:startY="2" android:endX="24" android:endY="46">
+                <item android:offset="0" android:color="#FF2F6FD0" />
+                <item android:offset="1" android:color="#FF8EC3F2" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#FFFFC94A" android:pathData="M29,9a7,7 0,1 1,0 14a7,7 0,1 1,0 -14z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M12,27a5.5,5.5 0,0 1,5 -5.5a7.5,7.5 0,0 1,14.3 1.6a4.9,4.9 0,0 1,1.2 9.8h-15.3a5.2,5.2 0,0 1,-5.2 -5.9z" />
+    <path android:fillColor="#FFDCEBFF" android:pathData="M17,35.5l1.6,0l-1.4,4.5l-1.6,0z M23,35.5l1.6,0l-1.4,4.5l-1.6,0z M29,35.5l1.6,0l-1.4,4.5l-1.6,0z" />
+</vector>

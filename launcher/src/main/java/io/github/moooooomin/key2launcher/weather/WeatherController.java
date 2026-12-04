@@ -52,7 +52,9 @@ public final class WeatherController {
         return new WeatherState(
                 cache.getFloat("temp", 0f), cache.getFloat("max", 0f), cache.getFloat("min", 0f),
                 cache.getInt("code", 3), cache.getBoolean("day", true),
-                cache.getString("place", LauncherPrefs.DEFAULT_CITY), cache.getLong("at", 0L));
+                cache.getString("place", LauncherPrefs.DEFAULT_CITY), cache.getLong("at", 0L),
+                cache.getLong("sunrise", 0L), cache.getLong("sunset", 0L),
+                cache.getFloat("pm10", Float.NaN), cache.getFloat("pm25", Float.NaN), cache.getFloat("dust", Float.NaN));
     }
 
     public void refreshIfStale() {
@@ -98,6 +100,8 @@ public final class WeatherController {
         cache.edit()
                 .putFloat("temp", (float) s.temperature).putFloat("max", (float) s.max).putFloat("min", (float) s.min)
                 .putInt("code", s.code).putBoolean("day", s.isDay).putString("place", s.place).putLong("at", s.fetchedAt)
+                .putLong("sunrise", s.sunrise).putLong("sunset", s.sunset)
+                .putFloat("pm10", (float) s.pm10).putFloat("pm25", (float) s.pm25).putFloat("dust", (float) s.dust)
                 .apply();
     }
 

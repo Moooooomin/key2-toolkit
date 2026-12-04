@@ -1,12 +1,17 @@
 package io.github.moooooomin.key2launcher.weather;
 
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
+import android.graphics.RadialGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.graphics.RadialGradient;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
+import android.graphics.RectF;
 import android.graphics.Shader;
+import android.os.Build;
 import android.os.SystemClock;
 import android.view.View;
 
@@ -16,6 +21,9 @@ import java.util.Random;
  * Animated weather behind the home screen: sky, sun/moon and stars, drifting clouds, rain with
  * drops on the glass, snow, fog, and lightning.
  *
+ * <p>On Android 13+ the scene is drawn by a realistic GPU shader ({@link WeatherShaderRenderer});
+ * older devices, or the "effects only over the wallpaper" mode, use the Canvas drawing below.
+ *
  * <p>When the home screen appears, {@link #playIntro()} runs the effects at full strength for a few
  * seconds, then they settle to a softer idle level at a lower frame rate. Nothing is drawn or
  * scheduled while the view is not visible, so it costs no battery while another app is open.
@@ -23,25 +31,53 @@ import java.util.Random;
 public class WeatherSceneView extends View {
 
     private static final long INTRO_MS = 3500;
+    private static final long BRIEF_FADE_MS = 1200;
+
+    /** How the weather is shown: only effects over the wallpaper, the weather sky, or the sky for a moment then the wallpaper. */
+    public static final int MODE_EFFECTS = 0, MODE_SKY = 1, MODE_BRIEF = 2;
     private static final float IDLE_STRENGTH = 0.55f;
     private static final long IDLE_FRAME_MS = 50; // ~20 fps after the intro
+    private static final long CALM_FRAME_MS = 66; // a calm sky (no rain, snow or wiper): ~15 fps
+    /** Rain on the glass: a wiper sweeps it this long after the intro starts; the drops are back after WIPER_MS. */
+    private static final long WIPER_DELAY_MS = 600, WIPER_SWEEP_MS = 2200, WIPER_MS = 7000;
 
     private final Random rnd = new Random(7);
     private final float dp;
 
     private WeatherState.Scene scene = WeatherState.Scene.CLEAR;
     private boolean night;
-    private boolean drawSky = true;
+    private int mode = MODE_SKY;
+    private boolean briefKeepsEffects;
+    /** When the sky was last shown in {@link #MODE_BRIEF}; -1 once it has faded out. */
+    private long briefStartMs = -1;
     private boolean animate = true;
     private boolean shown;
     private boolean built;
     private long lastFrameMs;
     private long introStartMs = -1;
+    private boolean wiperEnabled = true;
+    /** Today's sunrise / sunset (epoch ms, 0 = unknown): the sky goes through dusk and the blue hour live. */
+    private long sunrise, sunset;
+    private float haze, hazeTint;
+    private boolean scrimsEnabled = true;
+    /** Frame cap while animating at full speed; 0 = the display's rate. */
+    private int maxFps;
+    /** Settings preview: a fixed night / twilight instead of the clock (NaN = use the clock). */
+    private float overrideNight = Float.NaN, overrideTwilight = Float.NaN;
+    /** When the current wiper sweep starts; -1 = none. */
+    private long wiperStartMs = -1;
     private float time;
 
     private final Paint skyPaint = new Paint();
+    /** Sun / moon position (fraction of width / height), top right and clear of the centered clock. Same as the shader's uSun. */
+    static final float SUN_X = 0.85f, SUN_Y = 0.085f;
     private final Paint topScrim = new Paint();
     private final Paint bottomScrim = new Paint();
+    private final Paint glanceScrim = new Paint();
+    private final Paint scrimBitmapPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
+    private final RectF scrimRect = new RectF();
+    /** All scrims baked once per size/scene at quarter resolution (they are smooth gradients). */
+    private Bitmap scrimBitmap;
 
     private final Paint sunPaint = paint(0xFFFFDB6E);
     private final Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -75,10 +111,16 @@ public class WeatherSceneView extends View {
     private float flash;
     private float boltAlpha;
     private float nextBoltIn = 2.5f;
+    /** Seconds since the last strike, and where it hit (uv) — the shader draws the channel there. */
+    private float strikeAge = 99f;
+    private float flashX = 0.4f, flashY = 0.22f;
+
+    private final WeatherShaderRenderer shaderRenderer;
 
     public WeatherSceneView(Context context) {
         super(context);
         dp = context.getResources().getDisplayMetrics().density;
+        shaderRenderer = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ? WeatherShaderRenderer.create(context) : null;
         rainPaint.setStrokeWidth(1.6f * dp);
         rayPaint.setStrokeWidth(3 * dp);
         boltPaint.setStrokeWidth(3 * dp);
@@ -106,16 +148,92 @@ public class WeatherSceneView extends View {
         if (built && scene == this.scene && night == this.night) {
             return;
         }
+        boolean changed = built && scene != this.scene;
         this.scene = scene;
         this.night = night;
         rebuild();
+        if (changed && shown) {
+            startWiper(SystemClock.uptimeMillis() + WIPER_DELAY_MS);   // the weather turned to rain: wipe the glass
+        }
         invalidate();
     }
 
-    /** Off: only effects (rain, snow, ...) over the wallpaper. */
-    public void setDrawSky(boolean drawSky) {
-        this.drawSky = drawSky;
+    /** Sun times for dawn, dusk and the blue hour; 0 when unknown (then only day / night). */
+    public void setSunTimes(long sunrise, long sunset) {
+        this.sunrise = sunrise;
+        this.sunset = sunset;
         invalidate();
+    }
+
+    /** Air quality: haze 0 (clean) .. 1 (very bad), tint 0 grey smog .. 1 yellow dust. */
+    public void setAir(float haze, float tint) {
+        this.haze = haze;
+        this.hazeTint = tint;
+        invalidate();
+    }
+
+    /** Settings preview: show a fixed time of day ({@code night} / {@code twilight} 0..1); NaN for the real one. */
+    public void setSkyOverride(float night, float twilight) {
+        overrideNight = night;
+        overrideTwilight = twilight;
+        invalidate();
+    }
+
+    /** {night, twilight} now: the preview's choice, else from the sun times, else plain day / night. */
+    private float[] sky() {
+        if (!Float.isNaN(overrideNight)) return new float[] {overrideNight, overrideTwilight};
+        float[] s = WeatherState.skyAt(System.currentTimeMillis(), sunrise, sunset);
+        return s != null ? s : new float[] {night ? 1f : 0f, 0f};
+    }
+
+    /** Rain on the glass gets a wiper sweep each time the weather is shown (on by default). */
+    public void setWiper(boolean enabled) {
+        wiperEnabled = enabled;
+        if (!enabled) wiperStartMs = -1;
+    }
+
+    private void startWiper(long at) {
+        boolean wet = scene == WeatherState.Scene.RAIN || scene == WeatherState.Scene.DRIZZLE || scene == WeatherState.Scene.THUNDER;
+        wiperStartMs = wiperEnabled && wet && shaderRenderer != null ? at : -1;
+    }
+
+    /** Seconds into the wiper sweep for the shader, or -1. */
+    private float wiperTime(long now) {
+        if (wiperStartMs < 0) return -1f;
+        long elapsed = now - wiperStartMs;
+        if (elapsed > WIPER_MS) {
+            wiperStartMs = -1;
+            return -1f;
+        }
+        return elapsed < 0 ? -1f : elapsed / 1000f;
+    }
+
+    /** In {@link #MODE_BRIEF}: keep rain/snow effects over the wallpaper after the sky has faded. */
+    public void setBriefKeepsEffects(boolean keep) {
+        briefKeepsEffects = keep;
+        invalidate();
+    }
+
+    /** {@link #MODE_EFFECTS}, {@link #MODE_SKY} or {@link #MODE_BRIEF}. */
+    public void setMode(int mode) {
+        this.mode = mode;
+        if (mode == MODE_BRIEF && introStartMs >= 0) {
+            briefStartMs = introStartMs;
+        }
+        invalidate();
+    }
+
+    /** Shader resolution as a fraction of the screen (0.35 low .. 1 high). No effect without the shader. */
+    public void setQuality(float quality) {
+        if (shaderRenderer != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            shaderRenderer.setQuality(quality);
+            invalidate();
+        }
+    }
+
+    /** True when the realistic shader renderer is in use. */
+    public boolean usesShader() {
+        return shaderRenderer != null;
     }
 
     /** Off: draw a still frame (battery saver). */
@@ -127,6 +245,8 @@ public class WeatherSceneView extends View {
     /** Full-strength effects for a few seconds, e.g. each time the home screen is shown. */
     public void playIntro() {
         introStartMs = SystemClock.uptimeMillis();
+        briefStartMs = introStartMs;
+        startWiper(introStartMs + WIPER_DELAY_MS);
         lastFrameMs = 0;
         kick();
     }
@@ -155,6 +275,26 @@ public class WeatherSceneView extends View {
         invalidate();
     }
 
+    /** 1 = weather sky, 0 = wallpaper; in {@link #MODE_BRIEF} the sky fades out after the intro. */
+    private float skyAlpha(long now) {
+        if (mode == MODE_SKY) {
+            return 1f;
+        }
+        if (mode == MODE_EFFECTS || briefStartMs < 0) {
+            return 0f;
+        }
+        long elapsed = now - briefStartMs;
+        if (elapsed < INTRO_MS) {
+            return 1f;
+        }
+        float f = 1f - (elapsed - INTRO_MS) / (float) BRIEF_FADE_MS;
+        if (f <= 0f) {
+            briefStartMs = -1;
+            return 0f;
+        }
+        return f * f * (3f - 2f * f);
+    }
+
     private float strength(long now) {
         if (introStartMs < 0) {
             return IDLE_STRENGTH;
@@ -180,8 +320,8 @@ public class WeatherSceneView extends View {
         built = true;
         buildSky(w, h);
         sunR = w * 0.075f;
-        sunX = w * 0.78f;
-        sunY = h * 0.17f;
+        sunX = w * SUN_X;
+        sunY = h * SUN_Y;
         glowPaint.setShader(new RadialGradient(sunX, sunY, sunR * 3.4f,
                 night ? new int[] {0x40F3EFE0, 0x00F3EFE0} : new int[] {0x70FFE9A8, 0x00FFE9A8}, null, Shader.TileMode.CLAMP));
         moonPath.reset();
@@ -273,8 +413,37 @@ public class WeatherSceneView extends View {
             default:      top = night ? 0xFF141A21 : 0xFF46525F; bottom = night ? 0xFF2D3640 : 0xFF7D8A96; break;
         }
         skyPaint.setShader(new LinearGradient(0, 0, 0, h, top, bottom, Shader.TileMode.CLAMP));
-        topScrim.setShader(new LinearGradient(0, 0, 0, h * 0.28f, 0x40000000, 0x00000000, Shader.TileMode.CLAMP));
+        // Darker top area behind the clock and weather text.
+        topScrim.setShader(new LinearGradient(0, 0, 0, h * 0.34f, 0x5C000000, 0x00000000, Shader.TileMode.CLAMP));
+        // Soft oval behind the clock and weather line so white text reads over bright snow and lightning,
+        // without dimming the sun or moon in the corner.
+        glanceScrim.setShader(new RadialGradient(w * 0.5f, h * 0.2f, w * 0.48f,
+                new int[] {0x4D000000, 0x33000000, 0x00000000}, new float[] {0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
         bottomScrim.setShader(new LinearGradient(0, h * 0.55f, 0, h, 0x00000000, 0x73000000, Shader.TileMode.CLAMP));
+        scrimBitmap = bakeScrims(w, h);
+    }
+
+    /** Top, clock-oval and bottom scrims, with a soft hole where the sun or moon is so it keeps its glare. */
+    private Bitmap bakeScrims(int w, int h) {
+        int bw = Math.max(1, w / 4), bh = Math.max(1, h / 4);
+        Bitmap bitmap = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(bitmap);
+        c.scale(bw / (float) w, bh / (float) h);
+        c.drawRect(0, 0, w, h * 0.34f, topScrim);
+        c.save();
+        c.scale(1f, (h * 0.16f) / (w * 0.48f), w * 0.5f, h * 0.2f);
+        c.drawCircle(w * 0.5f, h * 0.2f, w * 0.48f, glanceScrim);
+        c.restore();
+        if (scene == WeatherState.Scene.CLEAR || scene == WeatherState.Scene.PARTLY || scene == WeatherState.Scene.FOG) {
+            float r = w * 0.16f;
+            Paint hole = new Paint();
+            hole.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_OUT));
+            hole.setShader(new RadialGradient(SUN_X * w, SUN_Y * h, r,
+                    new int[] {0xFF000000, 0xB3000000, 0x00000000}, new float[] {0f, 0.45f, 1f}, Shader.TileMode.CLAMP));
+            c.drawCircle(SUN_X * w, SUN_Y * h, r, hole);
+        }
+        c.drawRect(0, h * 0.55f, w, h, bottomScrim);
+        return bitmap;
     }
 
     // ----- Draw -----
@@ -294,6 +463,26 @@ public class WeatherSceneView extends View {
         time += dt;
         float k = strength(now);
 
+        float sky = skyAlpha(now);
+        boolean effects = mode == MODE_EFFECTS || (mode == MODE_BRIEF && briefKeepsEffects);
+        if (mode == MODE_BRIEF && sky <= 0f && !briefKeepsEffects) {
+            // The weather has been shown; leave the wallpaper alone and stop animating.
+            drawScrims(canvas, w, h);
+            return;
+        }
+        if (shaderRenderer != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (scene == WeatherState.Scene.THUNDER) {
+                updateLightning(dt, w, h);
+            }
+            boolean storm = scene == WeatherState.Scene.THUNDER;
+            float[] light = sky();
+            shaderRenderer.draw(canvas, w, h, scene, light[0], light[1], haze, hazeTint, time % 600f, k,
+                    storm ? flash * k : 0f, storm ? boltAlpha * k : 0f, flashX, flashY, sky, effects, wiperTime(now));
+            drawScrims(canvas, w, h);
+            scheduleNext();
+            return;
+        }
+        boolean drawSky = mode != MODE_EFFECTS;
         if (drawSky) {
             canvas.drawRect(0, 0, w, h, skyPaint);
         }
@@ -330,15 +519,46 @@ public class WeatherSceneView extends View {
                 drawDrops(canvas, k, dt, w, h);
                 break;
         }
-        canvas.drawRect(0, 0, w, h * 0.28f, topScrim);
-        canvas.drawRect(0, h * 0.55f, w, h, bottomScrim);
+        drawScrims(canvas, w, h);
+        scheduleNext();
+    }
 
+    /** Caps the frame rate (e.g. 30 for the full-screen view, so the GPU isn't busy all the time); 0 = no cap. */
+    public void setMaxFps(int fps) {
+        maxFps = Math.max(0, fps);
+    }
+
+    /** Off for the full-screen weather view: no darkening for icons and text, just the sky. */
+    public void setScrimsEnabled(boolean enabled) {
+        scrimsEnabled = enabled;
+        invalidate();
+    }
+
+    private void drawScrims(Canvas canvas, int w, int h) {
+        if (scrimsEnabled && scrimBitmap != null) {
+            scrimRect.set(0, 0, w, h);
+            canvas.drawBitmap(scrimBitmap, null, scrimRect, scrimBitmapPaint);
+        }
+    }
+
+    /** Rain, drizzle, storms and snow move fast and need every frame; a calm sky looks the same at 15 fps. */
+    static boolean hasFastEffects(WeatherState.Scene scene) {
+        return scene == WeatherState.Scene.DRIZZLE || scene == WeatherState.Scene.RAIN
+                || scene == WeatherState.Scene.THUNDER || scene == WeatherState.Scene.SNOW;
+    }
+
+    private void scheduleNext() {
         if (shown && animate) {
-            if (introStartMs >= 0) {
-                postInvalidateOnAnimation();
-            } else {
-                postInvalidateDelayed(IDLE_FRAME_MS);
+            long now = SystemClock.uptimeMillis();
+            boolean sweeping = wiperStartMs >= 0 && now - wiperStartMs < WIPER_SWEEP_MS;
+            long period = introStartMs >= 0 || sweeping ? (maxFps > 0 ? 1000L / maxFps : 0) : IDLE_FRAME_MS;
+            if (!hasFastEffects(scene)) {   // (the wiper only comes with rain)
+                period = Math.max(period, CALM_FRAME_MS);   // clouds drift slowly: 15 fps looks the same and costs half
             }
+            // Count from when this frame started, not from now: waiting the whole period after a
+            // slow draw used to halve the frame rate (a 30 fps cap gave ~18).
+            long wait = lastFrameMs + period - now - 4;
+            if (wait <= 0) postInvalidateOnAnimation(); else postInvalidateDelayed(wait);
         }
     }
 
@@ -374,8 +594,8 @@ public class WeatherSceneView extends View {
     private void drawClouds(Canvas c, float k, float dt, int w) {
         int color;
         switch (scene) {
-            case PARTLY: color = night ? 0xA6A7B1BF : 0xF2FFFFFF; break;
-            case CLOUDY: case FOG: case SNOW: color = night ? 0x998A96A6 : 0xE6D3DAE2; break;
+            case PARTLY: color = night ? 0xA6A7B1BF : 0xD9F4F7FB; break;
+            case CLOUDY: case FOG: case SNOW: color = night ? 0x998A96A6 : 0xCCC9D1DA; break;
             default: color = night ? 0x99606A78 : 0xE68E99A6; break; // rain, thunder
         }
         cloudPaint.setColor(color);
@@ -468,13 +688,25 @@ public class WeatherSceneView extends View {
     }
 
     private void drawLightning(Canvas c, float k, float dt, int w, int h) {
+        updateLightning(dt, w, h);
+        if (flash > 0f) {
+            flashPaint.setAlpha((int) (140 * flash * k));
+            c.drawRect(0, 0, w, h, flashPaint);
+        }
+        drawBolt(c, k);
+    }
+
+    /** Advances the lightning timer; sets {@link #flash} and builds a new bolt when it strikes. */
+    private void updateLightning(float dt, int w, int h) {
         nextBoltIn -= dt;
+        strikeAge += dt;
         if (nextBoltIn <= 0f) {
             nextBoltIn = 4f + rnd.nextFloat() * 6f;
-            flash = 1f;
-            boltAlpha = 1f;
+            strikeAge = 0f;
+            flashX = 0.2f + rnd.nextFloat() * 0.6f;
+            flashY = 0.12f + rnd.nextFloat() * 0.2f;
             bolt.reset();
-            float x = w * (0.2f + rnd.nextFloat() * 0.6f), y = 0;
+            float x = w * flashX, y = 0;
             bolt.moveTo(x, y);
             for (int i = 0; i < 8; i++) {
                 x += (rnd.nextFloat() - 0.5f) * 60 * dp;
@@ -482,17 +714,24 @@ public class WeatherSceneView extends View {
                 bolt.lineTo(x, y);
             }
         }
-        if (flash > 0f) {
-            flashPaint.setAlpha((int) (140 * flash * k));
-            c.drawRect(0, 0, w, h, flashPaint);
-            flash = Math.max(0f, flash - dt * 2.2f);
-        }
+        flash = lightningAt(strikeAge);
+        boltAlpha = Math.min(1f, flash * 1.3f);
+    }
+
+    /** Real lightning flickers: a main stroke and two return strokes, then darkness. Same curve as the PC preview. */
+    static float lightningAt(float age) {
+        float f = (float) Math.exp(-age * 7f);
+        if (age > 0.16f) f += 0.75f * (float) Math.exp(-(age - 0.16f) * 8f);
+        if (age > 0.34f) f += 0.4f * (float) Math.exp(-(age - 0.34f) * 10f);
+        return Math.min(1f, f);
+    }
+
+    private void drawBolt(Canvas c, float k) {
         if (boltAlpha > 0f) {
             boltGlow.setAlpha((int) (102 * boltAlpha * k));
             boltPaint.setAlpha((int) (255 * boltAlpha * k));
             c.drawPath(bolt, boltGlow);
             c.drawPath(bolt, boltPaint);
-            boltAlpha = Math.max(0f, boltAlpha - dt * 3f);
         }
     }
 }
