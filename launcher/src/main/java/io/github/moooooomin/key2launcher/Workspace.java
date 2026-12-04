@@ -163,6 +163,71 @@ public final class Workspace extends ViewGroup {
         if (addPage != null) addPage.setTranslationX(pages.size() * gap);
     }
 
+    /**
+     * Moves the pages (or, left of the first page, the feed) by a finger's sideways movement of
+     * {@code dx} pixels (positive = to the right). Shared by the screen and the keyboard touch pad.
+     */
+    private void dragBy(float dx) {
+        int stride = stride();
+        if (!editing && current == 0 && listener != null
+                && (feedScroll || (getScrollX() <= 0 && getScrollX() - dx < 0 && listener.feedReady()))) {
+            if (!feedScroll) {
+                feedScroll = true;
+                feedProgress = 0f;
+                scrollTo(0, 0);
+                listener.onFeedScroll(FEED_START, 0f, 0f);
+            }
+            feedProgress = Math.max(0f, Math.min(1f, feedProgress + dx / Math.max(1, getWidth())));
+            listener.onFeedScroll(FEED_MOVE, feedProgress, 0f);
+            return;
+        }
+        int max = (total() - 1) * stride;
+        float x = getScrollX() - dx;
+        if (x < 0 || x > max) x = getScrollX() - dx * 0.35f;   // resistance past the ends
+        scrollTo((int) Math.max(-stride * 0.3f, Math.min(max + stride * 0.3f, x)), 0);
+    }
+
+    /**
+     * The finger lifted ({@code up}) or the touch was taken over: settle on a page, or let the feed
+     * open or close. The feed (Google app) only for a real sideways slide that ends here, not for a
+     * touch taken over by something else (a swipe up opened the drawer: CANCEL).
+     */
+    private void release(float vx, boolean up) {
+        int stride = stride();
+        if (feedScroll) {
+            feedScroll = false;
+            dragging = false;
+            listener.onFeedScroll(FEED_END, feedProgress, vx);
+            return;
+        }
+        if (up && dragging && !editing && getScrollX() < -stride * 0.15f && listener != null) {
+            listener.onSwipePastFirst();
+        }
+        int target = current;
+        float offset = getScrollX() - current * stride;
+        if (up && dragging) {
+            if (vx < -minFling || offset > stride * 0.4f) target = current + 1;
+            else if (vx > minFling || offset < -stride * 0.4f) target = current - 1;
+        }
+        dragging = false;
+        setCurrentPage(target, true);
+    }
+
+    /** The keyboard's touch pad slides the pages: begin, move by {@code dx} screen pixels, end at {@code vx} px/s. */
+    public void padDragBegin() {
+        if (snap != null && snap.isRunning()) snap.cancel();
+        dragging = true;
+        feedScroll = false;
+    }
+
+    public void padDragBy(float dx) {
+        if (dragging) dragBy(dx);
+    }
+
+    public void padDragEnd(float vx) {
+        if (dragging || feedScroll) release(vx, true);
+    }
+
     /** Puts the pages back in place if a slide was left half done (e.g. the app was left mid-animation). */
     public void settle() {
         if (!dragging && !feedScroll && (snap == null || !snap.isRunning()) && getScrollX() != current * stride()) {
@@ -268,23 +333,8 @@ public final class Workspace extends ViewGroup {
                     dragging = true;
                     getParent().requestDisallowInterceptTouchEvent(true);
                 }
-                if (dragging && !editing && current == 0 && listener != null
-                        && (feedScroll || (getScrollX() <= 0 && getScrollX() - dx < 0 && listener.feedReady()))) {
-                    if (!feedScroll) {
-                        feedScroll = true;
-                        feedProgress = 0f;
-                        scrollTo(0, 0);
-                        listener.onFeedScroll(FEED_START, 0f, 0f);
-                    }
-                    feedProgress = Math.max(0f, Math.min(1f, feedProgress + dx / Math.max(1, getWidth())));
-                    listener.onFeedScroll(FEED_MOVE, feedProgress, 0f);
-                    return true;
-                }
                 if (dragging) {
-                    int max = (total() - 1) * stride;
-                    float x = getScrollX() - dx;
-                    if (x < 0 || x > max) x = getScrollX() - dx * 0.35f;   // resistance past the ends
-                    scrollTo((int) Math.max(-stride * 0.3f, Math.min(max + stride * 0.3f, x)), 0);
+                    dragBy(dx);
                 }
                 return true;
             }
@@ -295,9 +345,7 @@ public final class Workspace extends ViewGroup {
                 velocity.recycle();
                 velocity = null;
                 if (feedScroll) {
-                    feedScroll = false;
-                    dragging = false;
-                    listener.onFeedScroll(FEED_END, feedProgress, vx);
+                    release(vx, true);
                     return true;
                 }
                 boolean tap = !dragging && e.getActionMasked() == MotionEvent.ACTION_UP;
@@ -311,20 +359,7 @@ public final class Workspace extends ViewGroup {
                     }
                     return true;
                 }
-                boolean up = e.getActionMasked() == MotionEvent.ACTION_UP;
-                // The feed (Google app) only for a real sideways slide that ends here, not for a
-                // touch taken over by something else (a swipe up opened the drawer: CANCEL).
-                if (up && dragging && !editing && getScrollX() < -stride * 0.15f && listener != null) {
-                    listener.onSwipePastFirst();
-                }
-                int target = current;
-                float offset = getScrollX() - current * stride;
-                if (up && dragging) {
-                    if (vx < -minFling || offset > stride * 0.4f) target = current + 1;
-                    else if (vx > minFling || offset < -stride * 0.4f) target = current - 1;
-                }
-                dragging = false;
-                setCurrentPage(target, true);
+                release(vx, e.getActionMasked() == MotionEvent.ACTION_UP);
                 return true;
             }
             default:

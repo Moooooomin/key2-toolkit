@@ -30,6 +30,7 @@ import android.view.DragEvent;
 import android.view.GestureDetector;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
+import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
@@ -2343,6 +2344,95 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
     }
 
     // ----- Gestures, wallpaper, glance extras, productivity tab -----
+
+    // ----- The keyboard's touch pad -----
+
+    /** The KEY2 keyboard's touch pad: ~21 units per mm, about 51 x 25 mm. */
+    private static final float PAD_SWIPE = 110f;    // about 5 mm up or down for the drawer / notifications
+    private static final float PAD_DECIDE = 36f;    // this much travel tells sideways from up/down
+    private static final float PAD_TO_SCREEN = 1.6f; // sideways: screen pixels per pad unit
+    private static final long PAD_SWIPE_MS = 700;
+    private static final int PAD_NONE = 0, PAD_SIDEWAYS = 1, PAD_VERTICAL = 2;
+    private float padDownX, padDownY, padLastX;
+    private long padDownTime;
+    private boolean padTracking;
+    private int padMode;
+    private android.view.VelocityTracker padVelocity;
+
+    /**
+     * Slides on the keyboard reach the home screen as touch pad events when nothing else takes
+     * them (the toolkit's default mode). On the home screen a slide sideways moves the pages along
+     * with the finger, and left of the first page brings in the Google feed; a clear slide up or
+     * down does what a swipe up or down on the screen does (app drawer / notifications, as set in
+     * 제스처). Key presses touch the pad too, but only briefly and without travel.
+     */
+    @Override
+    public boolean dispatchGenericMotionEvent(MotionEvent ev) {
+        if (ev.isFromSource(InputDevice.SOURCE_TOUCHPAD) || ev.isFromSource(InputDevice.SOURCE_TOUCH_NAVIGATION)) {
+            if (keypadSwipe(ev)) return true;
+        }
+        return super.dispatchGenericMotionEvent(ev);
+    }
+
+    private boolean keypadSwipe(MotionEvent ev) {
+        boolean home = !drawer.isOpen() && !editMode && openFolder == null && popupWidget == null && resizeFrame == null
+                && shortcutsPopup == null && productivity == null && hasWindowFocus();
+        switch (ev.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                padDownX = padLastX = ev.getX();
+                padDownY = ev.getY();
+                padDownTime = ev.getEventTime();
+                padTracking = home;
+                padMode = PAD_NONE;
+                if (padVelocity != null) padVelocity.recycle();
+                padVelocity = android.view.VelocityTracker.obtain();
+                padVelocity.addMovement(ev);
+                return home;
+            case MotionEvent.ACTION_POINTER_DOWN:
+                if (padMode == PAD_SIDEWAYS) workspace.padDragEnd(0f);
+                padTracking = false;   // two fingers: not a swipe
+                return home;
+            case MotionEvent.ACTION_MOVE: {
+                if (!padTracking) return false;
+                padVelocity.addMovement(ev);
+                float dx = ev.getX() - padDownX, dy = ev.getY() - padDownY;
+                if (padMode == PAD_NONE && Math.hypot(dx, dy) > PAD_DECIDE) {
+                    padMode = Math.abs(dx) > Math.abs(dy) ? PAD_SIDEWAYS : PAD_VERTICAL;
+                    if (padMode == PAD_SIDEWAYS) {
+                        workspace.padDragBegin();
+                        padLastX = padDownX;
+                    }
+                }
+                if (padMode == PAD_SIDEWAYS) {
+                    workspace.padDragBy((ev.getX() - padLastX) * PAD_TO_SCREEN);
+                    padLastX = ev.getX();
+                }
+                return true;
+            }
+            case MotionEvent.ACTION_UP: {
+                if (!padTracking) return false;
+                padTracking = false;
+                padVelocity.addMovement(ev);
+                padVelocity.computeCurrentVelocity(1000);
+                if (padMode == PAD_SIDEWAYS) {
+                    workspace.padDragEnd(padVelocity.getXVelocity() * PAD_TO_SCREEN);
+                    return true;
+                }
+                float dx = ev.getX() - padDownX, dy = ev.getY() - padDownY;
+                if (home && Math.abs(dy) > PAD_SWIPE && Math.abs(dx) < Math.abs(dy) * 0.8f
+                        && ev.getEventTime() - padDownTime < PAD_SWIPE_MS) {
+                    runGesture(dy < 0 ? LauncherPrefs.gestureSwipeUp(this) : LauncherPrefs.gestureSwipeDown(this));
+                }
+                return true;
+            }
+            case MotionEvent.ACTION_CANCEL:
+                if (padMode == PAD_SIDEWAYS) workspace.padDragEnd(0f);
+                padTracking = false;
+                return false;
+            default:
+                return padTracking;
+        }
+    }
 
     private void runGesture(int action) {
         switch (action) {
