@@ -623,6 +623,7 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
         sceneView.setMode(LauncherPrefs.weatherMode(this));
         sceneView.setBriefKeepsEffects(LauncherPrefs.briefKeepEffects(this));
         sceneView.setWiper(LauncherPrefs.weatherWiper(this));
+        sceneView.setBreath(LauncherPrefs.weatherBreath(this));
         applyAir();
         sceneView.setQuality(LauncherPrefs.weatherQualityScale(this));
         applySearchBar();

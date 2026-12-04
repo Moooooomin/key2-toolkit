@@ -98,6 +98,16 @@ final class WeatherShaderRenderer {
         return out.toString(StandardCharsets.UTF_8.name());
     }
 
+    /** Snow: seconds since the breath on the glass (-1 = none), its middle (uv) and what is drawn in it. */
+    private float breath = -1f, breathX, breathY, breathKind;
+
+    void setBreath(float seconds, float x, float y, float kind) {
+        breath = seconds;
+        breathX = x;
+        breathY = y;
+        breathKind = kind;
+    }
+
     /** Fraction of the screen resolution the shader runs at (0.35 .. 1); lower quality also uses fewer noise octaves. */
     void setQuality(float quality) {
         this.quality = Math.max(0.2f, Math.min(1f, quality));
@@ -178,6 +188,9 @@ final class WeatherShaderRenderer {
         s.setFloatUniform("uStrength", strength);
         s.setFloatUniform("uSun", WeatherSceneView.SUN_X, WeatherSceneView.SUN_Y);
         s.setFloatUniform("uPass", pass);
+        s.setFloatUniform("uBreath", breath);
+        s.setFloatUniform("uBreathPos", breathX, breathY);
+        s.setFloatUniform("uBreathKind", breathKind);
     }
 
     private static void record(RenderNode node, Paint paint, int w, int h) {

@@ -47,6 +47,13 @@ public class WeatherSceneView extends View {
      */
     private static final long WIPE_AGAIN_FIRST_MS = 1000, WIPE_AGAIN_FIRST_SPREAD_MS = 1500,
             WIPE_AGAIN_MS = 4000, WIPE_AGAIN_SPREAD_MS = 8000;
+    /**
+     * Snow: someone breathes on the cold glass and draws a little face in the mist, which then dries
+     * (the shader's BREATH_* times: all over in BREATH_MS, the finger done by BREATH_DRAWN_MS). Each
+     * time the weather is shown, and over the wallpaper again now and then.
+     */
+    private static final long BREATH_DELAY_MS = 1100, BREATH_MS = 8600, BREATH_DRAWN_MS = 3500,
+            BREATH_AGAIN_MS = 18000, BREATH_AGAIN_SPREAD_MS = 20000;
 
     private final Random rnd = new Random(7);
     private final float dp;
@@ -77,6 +84,11 @@ public class WeatherSceneView extends View {
     private long nextWipeMs = -1;
     /** The last sweep was over the wallpaper (not over the weather sky). */
     private boolean lastWipeOverWallpaper;
+    private boolean breathEnabled = true;
+    /** When the current breath on the glass starts (-1 = none), and the next one over the wallpaper. */
+    private long breathStartMs = -1, nextBreathMs = -1;
+    /** Where the breath is (uv) and what the finger draws: 0 "^_^", 1 "^^", 2 a heart; -1 = none yet. */
+    private float breathX = 0.5f, breathY = 0.45f, breathKind = -1f;
     private float time;
 
     private final Paint skyPaint = new Paint();
@@ -165,6 +177,7 @@ public class WeatherSceneView extends View {
         rebuild();
         if (changed && shown) {
             startWiper(SystemClock.uptimeMillis() + WIPER_DELAY_MS);   // the weather turned to rain: wipe the glass
+            startBreath(SystemClock.uptimeMillis() + BREATH_DELAY_MS); // or to snow: breathe on it
         }
         invalidate();
     }
@@ -211,6 +224,52 @@ public class WeatherSceneView extends View {
         wiperStartMs = wiperEnabled && wet() && shaderRenderer != null ? at : -1;
         lastWipeOverWallpaper = mode == MODE_EFFECTS;
         nextWipeMs = -1;
+    }
+
+    /** Snow gets a breath on the glass with a little drawing each time the weather is shown (on by default). */
+    public void setBreath(boolean enabled) {
+        breathEnabled = enabled;
+        if (!enabled) breathStartMs = -1;
+    }
+
+    private void startBreath(long at) {
+        nextBreathMs = -1;
+        if (!breathEnabled || scene != WeatherState.Scene.SNOW || shaderRenderer == null) {
+            breathStartMs = -1;
+            return;
+        }
+        breathStartMs = at;
+        // Somewhere in the middle, clear of the clock and the dock; "^_^" first, then never the same twice in a row.
+        breathX = 0.36f + rnd.nextFloat() * 0.28f;
+        breathY = 0.41f + rnd.nextFloat() * 0.11f;
+        breathKind = breathKind < 0f ? 0f : (breathKind + 1f + rnd.nextInt(2)) % 3f;
+    }
+
+    /** Seconds into the breath for the shader, or -1. */
+    private float breathTime(long now) {
+        if (breathStartMs < 0) return -1f;
+        long elapsed = now - breathStartMs;
+        if (elapsed > BREATH_MS) {
+            breathStartMs = -1;
+            return -1f;
+        }
+        return elapsed < 0 ? -1f : elapsed / 1000f;
+    }
+
+    /** Snow over the wallpaper: another breath now and then. */
+    private void breatheAgainIfDue(long now, boolean overWallpaper) {
+        if (!overWallpaper || !breathEnabled || scene != WeatherState.Scene.SNOW || !animate) {
+            nextBreathMs = -1;
+            return;
+        }
+        if (breathStartMs >= 0) {
+            return;
+        }
+        if (nextBreathMs < 0) {
+            nextBreathMs = now + BREATH_AGAIN_MS + (long) (rnd.nextFloat() * BREATH_AGAIN_SPREAD_MS);
+        } else if (now >= nextBreathMs) {
+            startBreath(now);
+        }
     }
 
     /** Rain over the wallpaper: plans the next sweep once the glass is wet again, and starts it when due. */
@@ -283,6 +342,7 @@ public class WeatherSceneView extends View {
         introStartMs = SystemClock.uptimeMillis();
         briefStartMs = introStartMs;
         startWiper(introStartMs + WIPER_DELAY_MS);
+        startBreath(introStartMs + BREATH_DELAY_MS);
         lastFrameMs = 0;
         kick();
     }
@@ -521,6 +581,8 @@ public class WeatherSceneView extends View {
             boolean storm = scene == WeatherState.Scene.THUNDER;
             float[] light = sky();
             wipeAgainIfDue(now, sky <= 0f && effects);
+            breatheAgainIfDue(now, sky <= 0f && effects);
+            shaderRenderer.setBreath(breathTime(now), breathX, breathY, breathKind);
             shaderRenderer.draw(canvas, w, h, scene, light[0], light[1], haze, hazeTint, time % 600f, k,
                     storm ? flash * k : 0f, storm ? boltAlpha * k : 0f, flashX, flashY, sky, effects, wiperTime(now));
             drawScrims(canvas, w, h);
@@ -631,7 +693,8 @@ public class WeatherSceneView extends View {
         if (warming) return;
         if (shown && animate) {
             long now = SystemClock.uptimeMillis();
-            boolean sweeping = wiperStartMs >= 0 && now - wiperStartMs < WIPER_SWEEP_MS;
+            boolean sweeping = wiperStartMs >= 0 && now - wiperStartMs < WIPER_SWEEP_MS
+                    || breathStartMs >= 0 && now - breathStartMs < BREATH_DRAWN_MS;   // (or a finger drawing in the mist)
             long period = introStartMs >= 0 || sweeping ? (maxFps > 0 ? 1000L / maxFps : 0) : IDLE_FRAME_MS;
             if (!hasFastEffects(scene)) {   // (the wiper only comes with rain)
                 period = Math.max(period, CALM_FRAME_MS);   // clouds drift slowly: 15 fps looks the same and costs half

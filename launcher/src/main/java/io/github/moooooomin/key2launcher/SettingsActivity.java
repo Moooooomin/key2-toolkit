@@ -520,8 +520,11 @@ public class SettingsActivity extends AppCompatActivity {
                 "미세먼지·황사가 나쁘면 하늘을 뿌옇게(황사는 누렇게) 그리고, 시계 아래에 '미세먼지 나쁨'을 표시합니다" + airNow,
                 LauncherPrefs.weatherAir(this), (b, on) -> putBoolean(LauncherPrefs.WEATHER_AIR, on));
         weather.switchRow(io.github.moooooomin.key2.common.R.drawable.ic_m3_rain, "비 올 때 와이퍼",
-                "홈 화면에 올 때 와이퍼가 한 번 지나가며 유리에 맺힌 빗방울을 닦고, 빗방울이 다시 맺힙니다",
+                "홈 화면에 올 때 와이퍼가 지나가며 유리에 맺힌 빗방울을 닦습니다. 배경화면 위에 비가 계속 내리면 가끔 다시 닦습니다",
                 LauncherPrefs.weatherWiper(this), (b, on) -> putBoolean(LauncherPrefs.WEATHER_WIPER, on));
+        weather.switchRow(io.github.moooooomin.key2.common.R.drawable.ic_m3_snow, "눈 올 때 입김 그림",
+                "누군가 차가운 유리에 입김을 불고 손가락으로 ^_^ 같은 그림을 그립니다. 김이 마르면 그림도 사라집니다",
+                LauncherPrefs.weatherBreath(this), (b, on) -> putBoolean(LauncherPrefs.WEATHER_BREATH, on));
         weather.custom(labeled(io.github.moooooomin.key2.common.R.drawable.ic_m3_tune, "화질",
                 "높을수록 선명하지만 배터리를 조금 더 씁니다",
                 M3.segmented(this, new String[] {"낮음", "보통", "높음"}, LauncherPrefs.weatherQuality(this),

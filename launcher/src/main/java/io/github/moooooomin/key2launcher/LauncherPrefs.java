@@ -81,6 +81,8 @@ public final class LauncherPrefs {
     public static final String WEATHER_AIR = "weather_air";
     /** Rain on the glass: a windscreen wiper sweeps it when the weather is shown. */
     public static final String WEATHER_WIPER = "weather_wiper";
+    /** Snow: a breath mists the glass and a fingertip draws a little face in it. */
+    public static final String WEATHER_BREATH = "weather_breath";
     /** Clock block: next alarm and next calendar event under the weather line (At a Glance). */
     public static final String CLOCK_ALARM = "clock_alarm";
     public static final String CLOCK_EVENT = "clock_event";
@@ -160,6 +162,7 @@ public final class LauncherPrefs {
     public static boolean clockWeather(Context c) { return bool(c, CLOCK_WEATHER, true); }
     public static int defaultPage(Context c) { return integer(c, DEFAULT_PAGE, 0); }
     public static boolean weatherWiper(Context c) { return bool(c, WEATHER_WIPER, true); }
+    public static boolean weatherBreath(Context c) { return bool(c, WEATHER_BREATH, true); }
     public static boolean weatherAir(Context c) { return bool(c, WEATHER_AIR, true); }
     public static boolean clockAlarm(Context c) { return bool(c, CLOCK_ALARM, true); }
     public static boolean clockEvent(Context c) { return bool(c, CLOCK_EVENT, false); }

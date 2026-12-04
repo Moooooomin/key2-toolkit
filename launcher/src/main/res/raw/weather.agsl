@@ -40,6 +40,9 @@ uniform float uHazeTint;   // 0 grey smog .. 1 yellow desert dust (황사)
 uniform float uPass;       // 0 = everything at once; 1 = the slow part only (sky, clouds, fog, frost),
                            // redrawn a few times a second; 2 = the fast part only (rain streaks, water
                            // on the glass, wiper, falling snow, lightning), transparent, over pass 1
+uniform float uBreath;     // snow: seconds since someone breathed on the glass; -1 = no breath
+uniform float2 uBreathPos; // middle of the breath (uv)
+uniform float uBreathKind; // what the finger draws in it: 0 "^_^", 1 "^^", 2 a heart
 
 const float HORIZON = 2.0;      // horizon line below the screen, in uv
 const float CLOUD_SCALE = 5.5;
@@ -1122,6 +1125,109 @@ float4 waterOverlay(float3 water, float amount) {
     return over(tint(float3(1.0), clamp(light * cov, 0.0, 1.0)), tint(float3(0.0), rim * 0.45 * cov));
 }
 
+// ----- breath on the glass (snow) -----
+// Someone breathes on the cold window: a patch of mist blooms, a fingertip draws a little face in
+// it, then the mist dries from its ragged rim inward and takes the drawing with it.
+const float BREATH_GROW = 0.5;     // seconds for the mist to bloom
+const float BREATH_DRAW0 = 0.9;    // the finger starts drawing
+const float BREATH_SPEED = 1.5;    // finger speed, face units a second
+const float BREATH_FADE0 = 5.6;    // the mist starts to dry ...
+const float BREATH_FADE = 3.0;     // ... and is gone this much later
+const float BREATH_FACE = 0.085;   // one face unit in g space (screen height = 1)
+const float BREATH_LINE = 0.0095;  // half width of the fingertip's line (g space)
+
+// Distance to the part of segment a-b the finger has drawn; run = how far it still has to go.
+float strokeSeg(float2 q, float2 a, float2 b, inout float run) {
+    float2 ab = b - a;
+    float len = length(ab);
+    float f = clamp(run / len, 0.0, 1.0);
+    run -= len;
+    if (f <= 0.0) {
+        return 9.0;
+    }
+    float2 e = ab * f;
+    float h = clamp(dot(q - a, e) / max(dot(e, e), 0.000001), 0.0, 1.0);
+    return length(q - a - e * h);
+}
+
+// The same for an arc around c (radius r) from angle a0 towards a1 (radians, y down).
+float strokeArc(float2 q, float2 c, float r, float a0, float a1, inout float run) {
+    float len = r * abs(a1 - a0);
+    float f = clamp(run / len, 0.0, 1.0);
+    run -= len;
+    if (f <= 0.0) {
+        return 9.0;
+    }
+    float sweep = (a1 - a0) * f;
+    float2 d = q - c;
+    float rel = atan(d.y, d.x) - a0;
+    if (sweep < 0.0) {
+        rel = -rel;
+        sweep = -sweep;
+    }
+    if (mod(rel, TAU) <= sweep) {
+        return abs(length(d) - r);
+    }
+    float a2 = a0 + (a1 - a0) * f;
+    return min(length(d - r * float2(cos(a0), sin(a0))), length(d - r * float2(cos(a2), sin(a2))));
+}
+
+// Distance (face units) to what the finger has drawn after travelling run face units.
+float breathFace(float2 q, float kind, float run) {
+    float d = 9.0;
+    if (kind < 0.5) {
+        // ^_^ written left to right; the finger lifts between the strokes.
+        d = min(d, strokeSeg(q, float2(-0.95, 0.05), float2(-0.6, -0.35), run));
+        d = min(d, strokeSeg(q, float2(-0.6, -0.35), float2(-0.25, 0.05), run));
+        run -= 0.4;
+        d = min(d, strokeSeg(q, float2(-0.3, 0.45), float2(0.3, 0.45), run));
+        run -= 0.4;
+        d = min(d, strokeSeg(q, float2(0.25, 0.05), float2(0.6, -0.35), run));
+        d = min(d, strokeSeg(q, float2(0.6, -0.35), float2(0.95, 0.05), run));
+    } else if (kind < 1.5) {
+        // ^^
+        d = min(d, strokeSeg(q, float2(-0.7, 0.15), float2(-0.4, -0.25), run));
+        d = min(d, strokeSeg(q, float2(-0.4, -0.25), float2(-0.1, 0.15), run));
+        run -= 0.2;
+        d = min(d, strokeSeg(q, float2(0.1, 0.15), float2(0.4, -0.25), run));
+        d = min(d, strokeSeg(q, float2(0.4, -0.25), float2(0.7, 0.15), run));
+    } else {
+        // A heart in one stroke: from the dip over the left lobe, down to the tip, up and over the right lobe.
+        d = min(d, strokeArc(q, float2(-0.28, -0.22), 0.28, 0.0, -3.84, run));
+        d = min(d, strokeSeg(q, float2(-0.494, -0.039), float2(0.0, 0.55), run));
+        d = min(d, strokeSeg(q, float2(0.0, 0.55), float2(0.494, -0.039), run));
+        d = min(d, strokeArc(q, float2(0.28, -0.22), 0.28, 0.7, -3.1416, run));
+    }
+    return d;
+}
+
+// The breath and its drawing (premultiplied), over whatever is behind; only while uBreath >= 0.
+float4 breathLayer(float2 uv, float aspect) {
+    float t = uBreath;
+    float2 g = float2(uv.x * aspect, uv.y);
+    float2 c = float2(uBreathPos.x * aspect, uBreathPos.y);
+    float r = length((g - c) / float2(0.17, 0.125));
+    if (r > 1.3) {
+        return float4(0.0);
+    }
+    float grow = max(0.01, 1.0 - pow(1.0 - clamp(t / BREATH_GROW, 0.0, 1.0), 3.0));
+    float edge = r + (gnoise(g * 11.0 + uBreathPos * 37.0) - 0.5) * 0.45;   // a ragged rim
+    float mist = smoothstep(grow, grow * 0.6, edge) * (0.8 + 0.2 * (1.0 - min(r, 1.0)));
+    // Drying: the rim goes first and the middle last, in patches.
+    float dry = clamp((t - BREATH_FADE0) / BREATH_FADE, 0.0, 1.0);
+    mist *= 1.0 - clamp(dry * 2.4 - (1.0 - min(r, 1.0)) * 0.7 - 0.3 + (gnoise(g * 23.0 + 5.1) - 0.5) * 0.5, 0.0, 1.0);
+    if (mist <= 0.002) {
+        return float4(0.0);
+    }
+    mist *= 0.82 + 0.36 * gnoise(g * 240.0);   // tiny droplets: a fine grain
+    float d = breathFace((g - c) / BREATH_FACE, uBreathKind, (t - BREATH_DRAW0) * BREATH_SPEED) * BREATH_FACE;
+    float line = smoothstep(BREATH_LINE, BREATH_LINE * 0.45, d);                     // the finger wiped the glass clear
+    float rim = smoothstep(BREATH_LINE * 1.7, BREATH_LINE, d) * (1.0 - line);       // and pushed the water to the sides
+    float3 mc = mix(float3(0.90, 0.92, 0.95), float3(0.46, 0.49, 0.56), uNight);
+    return over(tint(min(mc * 1.08, float3(1.0)), clamp(rim * mist * 0.35, 0.0, 1.0)),
+            tint(mc, clamp(mist * 0.5 * (1.0 - line), 0.0, 1.0)));
+}
+
 // The complete weather picture (opaque), in display colours.
 float3 fullScene(float2 uv, float aspect, float2 fragCoord) {
     float2 dS = (uv - uSun) * float2(aspect, 1.0);
@@ -1342,6 +1448,9 @@ float4 fastLayer(float2 uv, float aspect) {
                 : mix(float3(1.0), float3(0.78, 0.82, 0.88), uNight);
         ov = over(tint(fc, snowFall(uv, aspect) * uSnow * (skyBehind ? 0.7 + 0.3 * uStrength : 1.0)), ov);
     }
+    if (uBreath >= 0.0) {
+        ov = over(breathLayer(uv, aspect), ov);
+    }
     return ov;
 }
 
@@ -1360,5 +1469,9 @@ half4 main(float2 fragCoord) {
     if (sky < 1.0 && uEffects > 0.0) {
         ov = overlayEffects(uv, aspect);
     }
-    return half4(float4(col * sky, sky) + ov * (1.0 - sky));   // premultiplied
+    float4 res = float4(col * sky, sky) + ov * (1.0 - sky);   // premultiplied
+    if (uBreath >= 0.0 && uPass < 0.5) {
+        res = over(breathLayer(uv, aspect), res);
+    }
+    return half4(res);
 }
