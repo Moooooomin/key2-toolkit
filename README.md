@@ -8,17 +8,35 @@ BlackBerry KEY2(LineageOS 22 / Android 15)의 **물리 키보드**와 **키보�
 > 개인 프로젝트이며 BlackBerry Limited, TCL과는 관계가 없습니다. 'BlackBerry'와 'KEY2'는 각 소유자의 상표입니다.
 > 아직 개발 중이라 기능과 화면이 자주 바뀝니다.
 
+실제 KEY2 화면입니다.
+
+**KEY2 런처**
+
 <p>
-<img src="docs/images/weather-partly.png" width="180" alt="구름 조금">
-<img src="docs/images/weather-rain.png" width="180" alt="비와 유리창의 빗방울">
+<img src="docs/images/home.png" width="180" alt="홈 화면">
+<img src="docs/images/shortcuts.png" width="180" alt="앱 바로가기">
+<img src="docs/images/edit-mode.png" width="180" alt="홈 편집 모드">
+<img src="docs/images/productivity.png" width="180" alt="생산성 탭의 월 달력">
+</p>
+
+**실사 날씨** ('날씨 보기' 화면)
+
+<p>
+<img src="docs/images/weather-viewer.png" width="180" alt="지금 날씨: 구름 조금">
+<img src="docs/images/weather-wiper.png" width="180" alt="비 올 때 와이퍼">
+<img src="docs/images/weather-rain.png" width="180" alt="유리창의 빗방울">
 <img src="docs/images/weather-snow.png" width="180" alt="눈">
 <img src="docs/images/weather-night.png" width="180" alt="맑은 밤">
 </p>
+
+**설정과 KEY2 툴킷**
+
 <p>
-<img src="docs/images/productivity.png" width="180" alt="생산성 탭과 월 달력">
 <img src="docs/images/settings.png" width="180" alt="런처 설정과 미리보기">
-<img src="docs/images/toolkit-tutorial.png" width="180" alt="툴킷 튜토리얼">
+<img src="docs/images/toolkit.png" width="180" alt="툴킷 첫 화면">
+<img src="docs/images/toolkit-tutorial.png" width="180" alt="툴킷 튜토리얼: 터치패드">
 <img src="docs/images/touchpad.png" width="180" alt="터치패드 설정과 사용법 그림">
+<img src="docs/images/lang-key.png" width="180" alt="한/영 전환 키">
 </p>
 
 ## KEY2 런처
