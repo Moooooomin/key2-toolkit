@@ -92,7 +92,7 @@ BlackBerry KEY2(LineageOS 22 / Android 15)의 **물리 키보드**와 **키보�
 
 ## 설치
 
-1. 두 APK를 설치합니다. 둘 다 같은 키로 서명되어 서로 정보를 나눕니다.
+1. [릴리스](https://github.com/Moooooomin/key2-toolkit/releases/latest)에서 두 APK(`KEY2-Launcher-…apk`, `KEY2-Toolkit-…apk`)를 받아 설치합니다. 둘 다 같은 키로 서명되어 서로 정보를 나눕니다.
 2. **Play 프로텍트**는 스토어 밖에서 받은 앱 중 접근성·알림 접근을 쓰는 앱(툴킷)의 설치를 막을 수 있습니다. 그럴 때는 PC에서 설치하세요.
    ```
    adb install KEY2-Toolkit.apk
