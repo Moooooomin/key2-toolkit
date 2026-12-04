@@ -53,4 +53,23 @@ public class TutorialShotTest {
         Shots.save(Shots.stack(rows.subList(0, 4), 12, 0xFFFFFFFF), "tutorial_1.png");
         Shots.save(Shots.stack(rows.subList(4, 8), 12, 0xFFFFFFFF), "tutorial_2.png");
     }
+
+    /** The last step of the first-run setup, with the note about the extra features. */
+    @Test
+    public void setupLastStep() throws Exception {
+        android.content.Intent intent = new android.content.Intent(org.robolectric.RuntimeEnvironment.getApplication(),
+                io.github.moooooomin.key2launcher.SettingsActivity.class)
+                .putExtra(io.github.moooooomin.key2launcher.SettingsActivity.EXTRA_SETUP, true);
+        io.github.moooooomin.key2launcher.SettingsActivity activity = org.robolectric.Robolectric
+                .buildActivity(io.github.moooooomin.key2launcher.SettingsActivity.class, intent).setup().get();
+        java.lang.reflect.Method show = activity.getClass().getDeclaredMethod("showStep", int.class);
+        show.setAccessible(true);
+        show.invoke(activity, 4);
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        android.view.View root = activity.getWindow().getDecorView();
+        java.util.List<android.widget.ScrollView> scrolls = Shots.find(root, android.widget.ScrollView.class);
+        if (!scrolls.isEmpty()) scrolls.get(0).fullScroll(android.view.View.FOCUS_DOWN);
+        org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+        Shots.save(Shots.draw(root, 0xFFFFFFFF), "setup_last.png");
+    }
 }

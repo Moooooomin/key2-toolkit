@@ -163,6 +163,13 @@ public final class Workspace extends ViewGroup {
         if (addPage != null) addPage.setTranslationX(pages.size() * gap);
     }
 
+    /** Puts the pages back in place if a slide was left half done (e.g. the app was left mid-animation). */
+    public void settle() {
+        if (!dragging && !feedScroll && (snap == null || !snap.isRunning()) && getScrollX() != current * stride()) {
+            setCurrentPage(current, false);
+        }
+    }
+
     public void setCurrentPage(int page, boolean animate) {
         page = Math.max(0, Math.min(total() - 1, page));
         boolean changed = page != current;
@@ -254,7 +261,10 @@ public final class Workspace extends ViewGroup {
             case MotionEvent.ACTION_MOVE: {
                 float dx = e.getX() - lastX;
                 lastX = e.getX();
-                if (!dragging && Math.abs(e.getX() - downX) > touchSlop) {
+                float totalX = e.getX() - downX, totalY = e.getY() - downY;
+                // Only a sideways slide moves the pages: a swipe up to the drawer that drifts a
+                // little to the side must not pull the first page (and open the Google app).
+                if (!dragging && Math.abs(totalX) > touchSlop && Math.abs(totalX) > Math.abs(totalY) * 1.2f) {
                     dragging = true;
                     getParent().requestDisallowInterceptTouchEvent(true);
                 }
@@ -301,13 +311,18 @@ public final class Workspace extends ViewGroup {
                     }
                     return true;
                 }
-                if (!editing && getScrollX() < -stride * 0.15f && listener != null) {
+                boolean up = e.getActionMasked() == MotionEvent.ACTION_UP;
+                // The feed (Google app) only for a real sideways slide that ends here, not for a
+                // touch taken over by something else (a swipe up opened the drawer: CANCEL).
+                if (up && dragging && !editing && getScrollX() < -stride * 0.15f && listener != null) {
                     listener.onSwipePastFirst();
                 }
                 int target = current;
                 float offset = getScrollX() - current * stride;
-                if (vx < -minFling || offset > stride * 0.4f) target = current + 1;
-                else if (vx > minFling || offset < -stride * 0.4f) target = current - 1;
+                if (up && dragging) {
+                    if (vx < -minFling || offset > stride * 0.4f) target = current + 1;
+                    else if (vx > minFling || offset < -stride * 0.4f) target = current - 1;
+                }
                 dragging = false;
                 setCurrentPage(target, true);
                 return true;

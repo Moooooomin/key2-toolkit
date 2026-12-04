@@ -167,6 +167,8 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
     /** A long press that showed the app's shortcuts: moving the finger now drags the icon (as in Launcher3). */
     private Runnable pendingDrag;
     private float downRawX, downRawY;
+    /** The touch began on an empty spot of the home screen (a long enough swipe there counts even if slow to register). */
+    private boolean downOnEmpty;
     private ProductivityPanel productivity;
     private FrameLayout edgeHandle;
     private boolean handleTouch;
@@ -307,6 +309,7 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
         }
         applySettings();
         feed.onResume();
+        if (!editMode) workspace.settle();
         if (LauncherPrefs.weatherEnabled(this)) {
             weather.refreshIfStale();
             if (!drawer.isOpen()) {
@@ -2255,6 +2258,7 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
             downRawX = ev.getRawX();
             downRawY = ev.getRawY();
             pendingDrag = null;
+            downOnEmpty = !drawer.isOpen() && !editMode && isEmptySpot(ev);
         } else if (action == MotionEvent.ACTION_MOVE && pendingDrag != null
                 && Math.hypot(ev.getRawX() - downRawX, ev.getRawY() - downRawY) > M3.dp(this, 14)) {
             Runnable drag = pendingDrag;   // shortcuts were showing: moving the finger drags the icon after all
@@ -2265,6 +2269,16 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
         if (!drawer.isOpen() && !editMode && openFolder == null && popupWidget == null && resizeFrame == null
                 && shortcutsPopup == null && productivity == null) {
             gestures.onTouchEvent(ev);
+            if (action == MotionEvent.ACTION_UP && !swallowUp && downOnEmpty && !handleTouch) {
+                // A quick flick can be seen as slow when frames are late (the weather intro is busy
+                // right after Home): a long, mostly vertical swipe on an empty spot counts too.
+                float dx = ev.getRawX() - downRawX, dy = ev.getRawY() - downRawY;
+                float far = root.getHeight() * 0.2f;
+                if (Math.abs(dy) > far && Math.abs(dx) < Math.abs(dy) * 0.6f) {
+                    runGesture(dy < 0 ? LauncherPrefs.gestureSwipeUp(this) : LauncherPrefs.gestureSwipeDown(this));
+                    swallowUp = true;
+                }
+            }
         }
         if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
             pendingDrag = null;

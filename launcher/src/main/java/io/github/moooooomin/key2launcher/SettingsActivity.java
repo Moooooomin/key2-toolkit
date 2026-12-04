@@ -207,6 +207,9 @@ public class SettingsActivity extends AppCompatActivity {
                         "자주 쓸 앱을 글자 키에 담아 둡니다", v -> startActivity(new Intent(this, ShortcutSettingsActivity.class)));
                 last.actionRow(io.github.moooooomin.key2.common.R.drawable.ic_m3_home, "기본 홈 앱으로 설정",
                         "홈 버튼을 누르면 KEY2 런처가 열리게 합니다", v -> startActivity(new Intent(Settings.ACTION_HOME_SETTINGS)));
+                screen.note("기본 설정은 여기까지입니다. 제스처, 생산성 탭, 위젯 스택, 아이콘 모양, 숨긴 앱 · 보호 앱, 백업 · 복원 같은 "
+                        + "추가 기능은 런처 설정에 들어가서 확인해 보세요! (빈 곳 길게 누르기 → 홈 화면 설정) "
+                        + "KEY2 툴킷을 함께 쓰면 알림 숫자, 화면 끄기 · 최근 앱 제스처, Speed 키 단축키도 됩니다.");
                 break;
         }
         LinearLayout page = new LinearLayout(this);
@@ -591,7 +594,7 @@ public class SettingsActivity extends AppCompatActivity {
 
     private static String modeHelp(int mode, boolean keep) {
         if (mode == 1) return "배경화면 대신 지금 날씨의 하늘을 보여 줍니다";
-        if (mode == 0) return "배경화면은 그대로 두고 그 위에 비·눈·안개·번개만 그립니다";
+        if (mode == 0) return "배경화면은 그대로 두고 그 위에 비·눈·안개·번개만 그립니다 · '잠깐 보기'와 함께 고를 수 있습니다";
         return keep ? "홈에 올 때 몇 초 날씨 하늘을 보여 준 뒤, 배경화면 위에 비·눈 같은 효과를 계속 그립니다"
                 : "홈에 올 때 몇 초 날씨 하늘을 보여 준 뒤 배경화면으로 돌아갑니다 · '배경 + 효과'와 함께 고를 수 있습니다";
     }
