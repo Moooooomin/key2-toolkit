@@ -2,11 +2,36 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- A short buzz when the Korean/English key switches the language (optional). -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Command palette: find contacts by name (asked only when you choose to). Calls open the dialer otherwise. -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- Korean/English key: switching the keyboard's language is a secure setting. Never granted
+         at install; the user grants it once (button with Shizuku, or adb). -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"
+        xmlns:tools="http://schemas.android.com/tools"
+        tools:ignore="ProtectedPermissions" />
+    <!-- Shared between the KEY2 launcher and toolkit (same signing key only). Both apps declare it,
+         so they can be installed in any order. The toolkit reads the launcher's letter shortcuts
+         and gives the launcher its notification dots. -->
+    <permission
+        android:name="io.github.moooooomin.key2.permission.KEY2_APPS"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="io.github.moooooomin.key2.permission.KEY2_APPS" />
+
+    <queries>
+        <package android:name="io.github.moooooomin.key2launcher" />
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
 
     <application
+        android:name=".ToolkitApp"
         android:label="@string/app_name"
         android:icon="@drawable/ic_launcher"
-        android:theme="@android:style/Theme.DeviceDefault.DayNight"
+        android:theme="@style/Theme.Key2Toolkit"
         android:allowBackup="false">
 
         <activity
@@ -30,5 +55,131 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/accessibility_config" />
         </service>
+
+        <activity
+            android:name=".onboarding.OnboardingActivity"
+            android:exported="false"
+            android:label="KEY2 툴킷 사용법" />
+
+        <activity
+            android:name=".keys.SpeedKeyActivity"
+            android:exported="false"
+            android:label="Speed 키 단축키" />
+
+        <activity
+            android:name=".lang.LangKeyActivity"
+            android:exported="false"
+            android:label="한/영 전환 키" />
+
+        <activity
+            android:name=".text.SnippetsActivity"
+            android:exported="false"
+            android:label="텍스트 확장" />
+
+        <activity
+            android:name=".command.CommandActivity"
+            android:exported="false"
+            android:label="명령창"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="stateVisible|adjustResize"
+            android:theme="@style/Theme.Key2Toolkit.Command" />
+
+        <service
+            android:name=".keys.KeyShortcutService"
+            android:label="@string/keys_label"
+            android:exported="true"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/key_service" />
+        </service>
+
+        <service
+            android:name=".text.TextExpandService"
+            android:label="@string/text_label"
+            android:exported="true"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/text_service" />
+        </service>
+
+        <!-- The keyboard as a touch pad: scroll or a mouse pointer in every app (Android 14+). -->
+        <service
+            android:name=".touchpad.TouchpadService"
+            android:label="@string/touchpad_label"
+            android:exported="true"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/touchpad_service" />
+        </service>
+
+        <service
+            android:name=".touchpad.TouchpadTile"
+            android:label="터치패드"
+            android:icon="@drawable/ic_m3_touch"
+            android:exported="true"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!-- Shizuku hands its binder to the app through this provider (only Shizuku can call it). -->
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:multiprocess="false"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+
+        <activity
+            android:name=".touchpad.TouchpadActivity"
+            android:exported="true"
+            android:label="터치패드">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
+            </intent-filter>
+        </activity>
+
+        <!-- Notification dots for the KEY2 launcher: only which apps have notifications, never their content. -->
+        <service
+            android:name=".dots.DotListenerService"
+            android:exported="true"
+            android:label="KEY2 런처 알림 점"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!-- The KEY2 launcher's gestures: screen off, recent apps, screenshot … done by an accessibility service of the toolkit. -->
+        <receiver
+            android:name=".actions.GlobalActionReceiver"
+            android:exported="true"
+            android:permission="io.github.moooooomin.key2.permission.KEY2_APPS">
+            <intent-filter>
+                <action android:name="io.github.moooooomin.key2.action.GLOBAL" />
+            </intent-filter>
+        </receiver>
+
+        <provider
+            android:name=".dots.DotsProvider"
+            android:authorities="io.github.moooooomin.key2toolkit.dots"
+            android:exported="true"
+            android:readPermission="io.github.moooooomin.key2.permission.KEY2_APPS" />
     </application>
 </manifest>

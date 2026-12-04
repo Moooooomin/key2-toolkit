@@ -11,8 +11,16 @@ android {
         applicationId 'io.github.moooooomin.key2toolkit'
         minSdk rootProject.ext.minSdk
         targetSdk rootProject.ext.targetSdk
-        versionCode 1
-        versionName '0.1.0'
+        versionCode 7
+        versionName '0.5.0'
+    }
+    buildFeatures {
+        aidl true   // the Shizuku-side virtual mouse service
+    }
+    testOptions {
+        unitTests {
+            includeAndroidResources = true   // Robolectric renders of the tutorial (build/shots)
+        }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -24,4 +32,9 @@ apply from: rootProject.file('signing.gradle')
 
 dependencies {
     implementation project(':common')
+    // Shizuku (Apache-2.0): runs the virtual mouse with shell rights, see touchpad/VirtualMouseService
+    implementation 'dev.rikka.shizuku:api:13.1.5'
+    implementation 'dev.rikka.shizuku:provider:13.1.5'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
 }

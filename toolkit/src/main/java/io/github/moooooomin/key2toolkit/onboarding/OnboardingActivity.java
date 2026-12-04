@@ -1,0 +1,370 @@
+package io.github.moooooomin.key2toolkit.onboarding;
+
+import android.accessibilityservice.AccessibilityService;
+import android.content.ComponentName;
+import android.content.Intent;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.provider.Settings;
+import android.view.GestureDetector;
+import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowInsets;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import androidx.activity.OnBackPressedCallback;
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.google.android.material.R;
+import com.google.android.material.button.MaterialButton;
+
+import io.github.moooooomin.key2.common.ui.M3;
+import io.github.moooooomin.key2toolkit.ToolkitPrefs;
+import io.github.moooooomin.key2toolkit.ime.ImeIndicatorService;
+import io.github.moooooomin.key2toolkit.keys.KeyShortcutService;
+import io.github.moooooomin.key2toolkit.text.TextExpandService;
+import io.github.moooooomin.key2toolkit.touchpad.TouchpadService;
+
+/**
+ * First-run tutorial and setup: each feature with the KEY2 drawing showing it in motion, and right
+ * under it the switch it needs (its accessibility service, notification access, Shizuku) with its
+ * current state. Nothing is turned on by itself; the buttons open the right system screen.
+ * Swipe, tap "다음", or use the keyboard (Enter / Space / arrows). Can be opened again from the
+ * toolkit's main screen.
+ */
+public class OnboardingActivity extends AppCompatActivity {
+
+    private static final int SETUP_NONE = 0, SETUP_IME = 1, SETUP_KEYS = 2, SETUP_TOUCHPAD = 3, SETUP_TEXT = 4, SETUP_DOTS = 5;
+
+    private static final String[][] PAGES = {
+        {"KEY2 툴킷",
+            "KEY2 키보드를 더 잘 쓰게 해 주는 기능 모음입니다. 기능마다 접근성 서비스를 따로 켜니, 쓰고 싶은 것만 켜면 됩니다."},
+        {"한/영 표시 · 전환 키",
+            "키보드가 열려 있을 때 상단바에 지금 입력 언어(KR · EN)를 보여 줍니다. '한/영 전환 키'를 켜면 Shift + Space(또는 고른 키)로 언어를 바꾸고, 진동 · 소리로 알려 줍니다."},
+        {"Speed 키 단축키 · 명령창",
+            "Speed 키를 누른 채 글자를 누르면 그 글자의 앱이 어디서든 열립니다(글자는 KEY2 런처와 함께 씀). Speed + Space는 명령창입니다."},
+        {"터치패드",
+            "Speed 키를 두 번 누르면 키보드가 마우스가 됩니다. 쓸어서 포인터 이동, 톡 치면 누르기, 두 손가락으로 스크롤. 입력 중엔 Speed 키를 누른 채 쓸어 글자 커서를 옮깁니다."},
+        {"텍스트 확장",
+            "':웃음'처럼 정해 둔 말을 치고 띄어쓰면 지정한 글로 바뀝니다. 비밀번호 칸은 건너뛰고, 입력한 글은 저장하거나 보내지 않습니다."},
+        {"KEY2 런처와 함께",
+            "알림 접근을 허용하면 KEY2 런처 아이콘에 새 알림 점과 개수가 뜹니다(알림 내용은 보지 않음). 런처의 화면 끄기 · 최근 앱 · 스크린샷 제스처도 툴킷이 대신 합니다."},
+        {"준비됐습니다",
+            "켜 둔 기능은 바로 동작합니다. 나중에 툴킷 화면에서 하나씩 켜고 끌 수 있고, 이 안내도 다시 볼 수 있습니다."},
+    };
+    private static final int[][] SCENES = {
+        {DemoView.IME, DemoView.SHORTCUT, DemoView.POINTER},
+        {DemoView.IME},
+        {DemoView.SHORTCUT, DemoView.COMMAND},
+        DemoView.TOUCHPAD,
+        {DemoView.EXPAND},
+        {DemoView.DOTS},
+        DemoView.ALL,
+    };
+    private static final int[] SETUP = {SETUP_NONE, SETUP_IME, SETUP_KEYS, SETUP_TOUCHPAD, SETUP_TEXT, SETUP_DOTS, SETUP_NONE};
+
+    private DemoView demo;
+    private TextView title, body, state;
+    private MaterialButton action, extra, next, back, skip;
+    private LinearLayout dots;
+    private GestureDetector swipes;
+    private int page;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        getWindow().setDecorFitsSystemWindows(false);
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(M3.color(this, R.attr.colorSurface));
+
+        FrameLayout top = new FrameLayout(this);
+        skip = new MaterialButton(this, null, R.attr.borderlessButtonStyle);
+        skip.setText("건너뛰기");
+        skip.setOnClickListener(v -> finishTutorial());
+        top.addView(skip, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.END | Gravity.CENTER_VERTICAL));
+        root.addView(top, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, M3.dp(this, 52)));
+
+        demo = new DemoView(this, SCENES[0], false);
+        root.addView(demo, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        title = M3.textView(this, "", R.attr.textAppearanceHeadlineSmall, R.attr.colorOnSurface);
+        title.setGravity(Gravity.CENTER);
+        title.setPadding(M3.dp(this, 24), M3.dp(this, 14), M3.dp(this, 24), 0);
+        root.addView(title);
+        body = M3.textView(this, "", R.attr.textAppearanceBodyMedium, R.attr.colorOnSurfaceVariant);
+        body.setGravity(Gravity.CENTER);
+        body.setMinLines(3);
+        body.setPadding(M3.dp(this, 28), M3.dp(this, 6), M3.dp(this, 28), 0);
+        root.addView(body);
+
+        // The switch this page's feature needs, and its state.
+        state = M3.textView(this, "", R.attr.textAppearanceLabelLarge, R.attr.colorPrimary);
+        state.setGravity(Gravity.CENTER);
+        state.setPadding(M3.dp(this, 24), M3.dp(this, 10), M3.dp(this, 24), 0);
+        root.addView(state);
+        LinearLayout buttons = new LinearLayout(this);
+        buttons.setGravity(Gravity.CENTER);
+        action = new MaterialButton(this, null, R.attr.materialButtonOutlinedStyle);
+        extra = new MaterialButton(this, null, R.attr.borderlessButtonStyle);
+        buttons.addView(action);
+        buttons.addView(extra);
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        bp.topMargin = M3.dp(this, 4);
+        root.addView(buttons, bp);
+
+        LinearLayout bottom = new LinearLayout(this);
+        bottom.setGravity(Gravity.CENTER_VERTICAL);
+        bottom.setPadding(M3.dp(this, 12), M3.dp(this, 6), M3.dp(this, 16), M3.dp(this, 12));
+        back = new MaterialButton(this, null, R.attr.borderlessButtonStyle);
+        back.setText("이전");
+        back.setOnClickListener(v -> show(page - 1));
+        bottom.addView(back);
+        dots = new LinearLayout(this);
+        dots.setGravity(Gravity.CENTER);
+        for (int i = 0; i < PAGES.length; i++) {
+            View dot = new View(this);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(M3.dp(this, 8), M3.dp(this, 8));
+            lp.setMargins(M3.dp(this, 3), 0, M3.dp(this, 3), 0);
+            dots.addView(dot, lp);
+        }
+        bottom.addView(dots, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        next = new MaterialButton(this, null, R.attr.materialButtonStyle);
+        next.setOnClickListener(v -> {
+            if (page == PAGES.length - 1) finishTutorial(); else show(page + 1);
+        });
+        bottom.addView(next);
+        root.addView(bottom, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        root.setOnApplyWindowInsetsListener((v, insets) -> {
+            android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            return insets;
+        });
+        setContentView(root);
+
+        swipes = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
+            @Override
+            public boolean onFling(MotionEvent e1, MotionEvent e2, float vx, float vy) {
+                if (Math.abs(vx) > Math.abs(vy) * 1.5f && Math.abs(vx) > M3.dp(OnboardingActivity.this, 500)) {
+                    show(vx < 0 ? page + 1 : page - 1);
+                    return true;
+                }
+                return false;
+            }
+        });
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (page > 0) show(page - 1); else finishTutorial();
+            }
+        });
+        show(0);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        showSetup();   // back from a settings screen: show the new state
+    }
+
+    private void show(int index) {
+        int was = page;
+        page = Math.max(0, Math.min(PAGES.length - 1, index));
+        title.setText(PAGES[page][0]);
+        body.setText(PAGES[page][1]);
+        if (was != page || demo.getTag() == null) {
+            demo.setTag(page);
+            title.setAlpha(0f);
+            body.setAlpha(0f);
+            title.animate().alpha(1f).setDuration(220).start();
+            body.animate().alpha(1f).setDuration(220).start();
+            demo.setScenes(SCENES[page]);
+        }
+        boolean last = page == PAGES.length - 1;
+        next.setText(last ? "시작" : "다음");
+        back.setVisibility(page == 0 ? View.INVISIBLE : View.VISIBLE);
+        skip.setVisibility(last ? View.INVISIBLE : View.VISIBLE);
+        for (int i = 0; i < dots.getChildCount(); i++) {
+            View dot = dots.getChildAt(i);
+            GradientDrawable bg = new GradientDrawable();
+            bg.setCornerRadius(M3.dp(this, 4));
+            bg.setColor(i == page ? M3.color(this, R.attr.colorPrimary) : M3.color(this, R.attr.colorOutlineVariant));
+            dot.setBackground(bg);
+            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) dot.getLayoutParams();
+            lp.width = M3.dp(this, i == page ? 22 : 8);
+            dot.setLayoutParams(lp);
+        }
+        showSetup();
+    }
+
+    /** The state line and buttons of this page's switch. */
+    private void showSetup() {
+        int setup = SETUP[page];
+        boolean restricted = ToolkitPrefs.restrictedByAndroid(this);
+        extra.setVisibility(View.GONE);
+        action.setVisibility(View.VISIBLE);
+        state.setVisibility(View.VISIBLE);
+        switch (setup) {
+            case SETUP_IME: {
+                boolean on = service(ImeIndicatorService.class);
+                boolean notify = getSystemService(android.app.NotificationManager.class).areNotificationsEnabled();
+                serviceRow(on, restricted, "한/영 표시");
+                extra.setVisibility(View.VISIBLE);
+                extra.setText("전환 키");
+                extra.setOnClickListener(v -> startActivity(new Intent(this, io.github.moooooomin.key2toolkit.lang.LangKeyActivity.class)));
+                if (on && !notify) {
+                    state.setText("알림을 허용해야 상단바에 표시됩니다");
+                    action.setText("알림 허용");
+                    action.setOnClickListener(v -> requestPermissions(new String[] {"android.permission.POST_NOTIFICATIONS"}, 1));
+                }
+                break;
+            }
+            case SETUP_KEYS:
+                serviceRow(service(KeyShortcutService.class), restricted, "KEY2 키 단축키");
+                extra.setVisibility(View.VISIBLE);
+                extra.setText("Speed 키 지정");
+                extra.setOnClickListener(v -> startActivity(new Intent(this, io.github.moooooomin.key2toolkit.keys.SpeedKeyActivity.class)));
+                break;
+            case SETUP_TOUCHPAD:
+                serviceRow(service(TouchpadService.class), restricted, "KEY2 터치패드");
+                extra.setVisibility(View.VISIBLE);
+                extra.setText("자세히");
+                extra.setOnClickListener(v -> startActivity(new Intent(this, io.github.moooooomin.key2toolkit.touchpad.TouchpadActivity.class)));
+                if (service(TouchpadService.class)) {
+                    state.setText("켜짐 · 두 손가락 스크롤과 폰의 마우스 포인터는 Shizuku가 켜져 있을 때 됩니다");
+                }
+                break;
+            case SETUP_TEXT:
+                serviceRow(service(TextExpandService.class), restricted, "KEY2 텍스트 확장");
+                extra.setVisibility(View.VISIBLE);
+                extra.setText("상용구 편집");
+                extra.setOnClickListener(v -> startActivity(new Intent(this, io.github.moooooomin.key2toolkit.text.SnippetsActivity.class)));
+                break;
+            case SETUP_DOTS: {
+                boolean on = androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(this).contains(getPackageName());
+                if (on) {
+                    done("켜짐 · 런처 아이콘에 알림 점 표시");
+                } else if (restricted) {
+                    restrictedRow();
+                } else {
+                    state.setText("꺼짐 · 알림 접근을 허용하면 런처에 점이 뜹니다");
+                    action.setEnabled(true);
+                    action.setText("알림 접근 허용");
+                    action.setOnClickListener(v -> openDotsAccess());
+                }
+                break;
+            }
+            default:
+                if (page == 0 && restricted) {
+                    state.setText("이 폰에서는 먼저 '제한된 설정'을 허용해야 기능을 켤 수 있습니다");
+                    action.setEnabled(true);
+                    action.setText("방법 보기");
+                    action.setOnClickListener(v -> openAppInfo());
+                } else if (page == PAGES.length - 1) {
+                    state.setText(summary());
+                    action.setVisibility(View.GONE);
+                } else {
+                    state.setVisibility(View.GONE);
+                    action.setVisibility(View.GONE);
+                }
+                break;
+        }
+    }
+
+    private void serviceRow(boolean on, boolean restricted, String label) {
+        if (on) {
+            done("켜짐");
+        } else if (restricted) {
+            restrictedRow();
+        } else {
+            state.setText("꺼짐 · 접근성에서 '" + label + "'을 켜 주세요");
+            action.setEnabled(true);
+            action.setText("접근성 열기");
+            action.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+        }
+    }
+
+    private void restrictedRow() {
+        state.setText("앱 정보 → 오른쪽 위 ⋮ → '제한된 설정 허용' 후 켤 수 있습니다");
+        action.setEnabled(true);
+        action.setText("앱 정보 열기");
+        action.setOnClickListener(v -> openAppInfo());
+    }
+
+    private void done(String text) {
+        state.setText("✓ " + text);
+        action.setVisibility(View.GONE);
+    }
+
+    private String summary() {
+        int on = 0;
+        if (service(ImeIndicatorService.class)) on++;
+        if (service(KeyShortcutService.class)) on++;
+        if (service(TouchpadService.class)) on++;
+        if (service(TextExpandService.class)) on++;
+        return on == 0 ? "아직 켠 기능이 없습니다 · 툴킷 화면에서 언제든 켤 수 있습니다" : "켠 기능 " + on + "개 · 툴킷 화면에서 바꿀 수 있습니다";
+    }
+
+    private boolean service(Class<? extends AccessibilityService> cls) {
+        return ToolkitPrefs.serviceEnabled(this, cls);
+    }
+
+    private void openAppInfo() {
+        startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null)));
+    }
+
+    private void openDotsAccess() {
+        Intent detail = new Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
+                        new ComponentName(this, io.github.moooooomin.key2toolkit.dots.DotListenerService.class).flattenToString());
+        try {
+            startActivity(detail);
+        } catch (android.content.ActivityNotFoundException e) {
+            startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        showSetup();
+    }
+
+    private void finishTutorial() {
+        ToolkitPrefs.get(this).edit().putBoolean(ToolkitPrefs.ONBOARDING_DONE, true).apply();
+        finish();
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        swipes.onTouchEvent(ev);
+        return super.dispatchTouchEvent(ev);
+    }
+
+    @Override
+    public boolean onKeyUp(int keyCode, KeyEvent event) {
+        switch (keyCode) {
+            case KeyEvent.KEYCODE_ENTER:
+            case KeyEvent.KEYCODE_SPACE:
+            case KeyEvent.KEYCODE_DPAD_RIGHT:
+                if (page == PAGES.length - 1) finishTutorial(); else show(page + 1);
+                return true;
+            case KeyEvent.KEYCODE_DPAD_LEFT:
+            case KeyEvent.KEYCODE_DEL:
+                show(page - 1);
+                return true;
+            default:
+                return super.onKeyUp(keyCode, event);
+        }
+    }
+}
