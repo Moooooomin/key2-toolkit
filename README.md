@@ -1,57 +1,145 @@
-# KEY2 툴킷 · KEY2 런처 (작업 이름)
+# KEY2 런처 · KEY2 툴킷
 
-BlackBerry KEY2(LineageOS)의 물리 키보드와 키보드 터치패드를 최대한 활용하기 위한 앱 모음입니다.
-개발 초기 단계입니다.
+BlackBerry KEY2(LineageOS 22 / Android 15)의 **물리 키보드**와 **키보드 터치패드**를 제대로 쓰기 위한 앱 두 개입니다.
 
-> 이 프로젝트는 BlackBerry 또는 TCL과 관계없는 개인 프로젝트입니다.
+- **KEY2 런처**: 키보드로 다루는 홈 화면입니다. 실사 날씨가 홈 화면 뒤에서 움직입니다.
+- **KEY2 툴킷**: 한/영 전환과 표시, Speed 키 단축키, 명령창, 텍스트 확장, 터치패드 마우스를 제공합니다.
 
-## 구성
-| 모듈 | 앱 | 내용 |
-|---|---|---|
-| `common` | — | 두 앱이 함께 쓰는 코드: 초성 검색, 글자 단축키 저장 |
-| `toolkit` | KEY2 툴킷 | 접근성 기반 기능. 지금은 상단바 KR/EN 표시 |
-| `launcher` | KEY2 런처 | 홈 화면. 홈 화면이 멈추지 않도록 툴킷과 별도 앱으로 분리 |
+> 개인 프로젝트이며 BlackBerry Limited, TCL과는 관계가 없습니다. 'BlackBerry'와 'KEY2'는 각 소유자의 상표입니다.
+> 아직 개발 중이라 기능과 화면이 자주 바뀝니다.
 
-## 지금 들어 있는 기능
-**KEY2 툴킷**
-- 한/영 표시: 키보드가 열려 있을 때만 상단바에 현재 입력 언어(KR/EN) 표시
+<p>
+<img src="docs/images/weather-partly.png" width="180" alt="구름 조금">
+<img src="docs/images/weather-rain.png" width="180" alt="비와 유리창의 빗방울">
+<img src="docs/images/weather-snow.png" width="180" alt="눈">
+<img src="docs/images/weather-night.png" width="180" alt="맑은 밤">
+</p>
+<p>
+<img src="docs/images/productivity.png" width="180" alt="생산성 탭과 월 달력">
+<img src="docs/images/settings.png" width="180" alt="런처 설정과 미리보기">
+<img src="docs/images/toolkit-tutorial.png" width="180" alt="툴킷 튜토리얼">
+<img src="docs/images/touchpad.png" width="180" alt="터치패드 설정과 사용법 그림">
+</p>
 
-**KEY2 런처** (0.1.0, 기기 시험 전)
-- 홈 화면: 시계·날짜·날씨, 홈 격자(한 줄 4~6개), 독 4칸 + 가운데 앱 서랍 버튼
-- 앱 서랍: 가나다순, 검색(초성 검색 지원: `ㅋㅋㅇ` → 카카오톡), Enter로 첫 결과 실행
-- 물리 키보드 (BlackBerry 런처 방식)
-  - 글자 길게 누르기 → 지정한 앱 실행
-  - 글자 짧게 누르기 → 바로 검색 시작 (설정에서 '짧게 누르기 단축키'를 켜면 지정한 앱 실행)
-  - 앱을 길게 누르고 '글자 단축키 지정'으로 26글자 × 짧게/길게 = 52개 지정
-- 제스처: 위로 쓸기 = 앱 서랍, 빈 곳 아래로 쓸기 = 알림창, 빈 곳 길게 누르기 = 배경화면·설정
-- 날씨 애니메이션: 맑음(해·햇살 / 밤에는 달·별), 구름, 안개, 이슬비·비(유리 물방울), 눈, 뇌우(번개)
-  - 홈에 들어올 때 3.5초간 강하게 보여 준 뒤 은은하게 유지, 다른 앱을 쓰는 동안에는 멈춤
-  - 날씨 영역을 누르면 Breezy Weather가 설치되어 있으면 열기
+## KEY2 런처
+
+**키보드로 쓰는 홈 화면**
+- 홈 화면에서 글자를 치면 바로 앱을 찾습니다. 초성 검색이 되고(`ㅋㅋㅇ` → 카카오톡), Enter를 누르면 첫 결과가 열립니다.
+- 글자 단축키: 글자 키를 짧게 또는 길게 눌러 지정한 앱을 엽니다(26글자 × 2 = 52개). 자주 쓰는 앱으로 추천도 해 줍니다.
+- 앱 서랍: 가나다순 정렬, 자주 쓰는 앱, 오른쪽 ㄱ~ㅎ · A~Z 색인이 있습니다.
+
+**홈 화면**
+- 여러 페이지, 위젯(크기 조절, 위젯 스택), 폴더, 독, 아이콘 팩, 아이콘 모양을 지원합니다.
+- 앱 아이콘을 길게 누르면 앱 바로가기가 뜹니다. 다른 앱의 '홈 화면에 추가' 요청도 받습니다.
+- 빈 곳을 길게 누르면 편집 모드가 됩니다(페이지 추가·삭제, 기본 페이지, 배경화면, 테마, 위젯).
+- 앱을 끌어다 '편집'에 놓으면 이름과 아이콘을 바꿀 수 있습니다.
+- 제스처: 두 번 누르기, 위로 쓸기, 아래로 쓸기에 화면 끄기, 알림창, 최근 앱, 스크린샷 등을 지정합니다.
+- 시계 블록: 다음 알람과 다음 일정을 보여 줍니다.
+- 생산성 탭(오른쪽 가장자리): 월 달력과 일정, 할 일, 즐겨찾는 연락처가 있습니다.
+- 백업과 복원(위젯 제외), 숨긴 앱·보호 앱, Material 3 테마를 지원합니다.
+
+**실사 날씨**
+- AGSL 셰이더 하나로 하늘과 날씨를 그립니다.
+  - 구름 · 해 · 달 · 별, 노을과 해 진 뒤의 푸른 하늘
+  - 비와 유리창의 빗방울(비 올 때 와이퍼), 눈, 안개, 번개
+  - 미세먼지·황사가 심하면 뿌옇게 보입니다.
+- 표시 방식: 홈에 올 때 잠깐 보여 주기, 배경화면 위에 효과만, 하늘 전체 중에서 고르고 함께 켤 수도 있습니다.
+- '날씨 보기'로 전체 화면에서 따로 볼 수 있습니다.
+- KEY2의 GPU(Adreno 512)에 맞춰, 천천히 변하는 하늘은 가끔만 다시 그리고 빗줄기·물방울·와이퍼만 매 장면 그립니다.
+- 날씨 데이터는 [Open-Meteo](https://open-meteo.com/)(CC BY 4.0)에서 받습니다. API 키는 필요 없습니다.
+
+## KEY2 툴킷
+
+처음 열면 기능마다 움직이는 그림과 켜는 방법을 보여 줍니다. 기능마다 접근성 서비스를 따로 켜므로, 쓰고 싶은 것만 켜면 됩니다.
+
+| 기능 | 내용 |
+|---|---|
+| 한/영 표시 | 키보드가 떠 있을 때 상단바에 KR · EN을 표시합니다 |
+| 한/영 전환 키 | Shift + Space 또는 고른 키로 키보드 언어를 바꿉니다. 진동(세기·방식)과 소리를 고를 수 있습니다 |
+| Speed 키 단축키 | Speed 키를 누른 채 글자를 누르면 그 글자의 앱이 어디서든 열립니다. 글자는 런처와 함께 씁니다 |
+| 명령창 | Speed + Space로 열어 앱 · 연락처 · 설정 · 계산 · 웹 검색을 칩니다 |
+| 텍스트 확장 | `:웃음`처럼 정해 둔 말을 치고 띄어쓰면 지정한 글로 바뀝니다 |
+| 터치패드 | Speed 키를 두 번 누르면 키보드가 마우스가 됩니다(아래 설명) |
+| 런처 알림 점 | KEY2 런처 아이콘에 알림 점과 개수를 표시합니다. 알림 내용은 보지 않습니다 |
+
+**터치패드**
+- 기본 모드: 키보드를 쓸면 폰이 원래 하던 대로 스크롤합니다.
+- 커서 모드:
+  - 한 손가락으로 쓸면 포인터가 움직이고, 톡 치면 누르기, 손가락을 대고 있다가 떼면 길게 누르기입니다.
+  - 두 손가락으로 쓸면 스크롤합니다.
+- 글자 입력 중: Speed 키를 누른 채 쓸면 글자 커서가 움직입니다. 키보드 앱의 쓸기 동작은 그대로입니다.
+- [Shizuku](https://shizuku.rikka.app/)가 켜져 있으면 가상 USB 마우스(uhid)를 만듭니다. 폰의 마우스 포인터와 바로 눌리는 클릭을 쓰고, 두 손가락 스크롤은 손가락을 따라 부드럽게 움직입니다.
+- Shizuku가 없으면 화면 위 화살표 포인터로 동작하고, 두 손가락 스크롤은 되지 않습니다.
+
+## 설치
+
+1. 두 APK를 설치합니다. 둘 다 같은 키로 서명되어 서로 정보를 나눕니다.
+2. **Play 프로텍트**는 스토어 밖에서 받은 앱 중 접근성·알림 접근을 쓰는 앱(툴킷)의 설치를 막을 수 있습니다. 그럴 때는 PC에서 설치하세요.
+   ```
+   adb install KEY2-Toolkit.apk
+   ```
+3. Android 13 이상에서는 스토어 밖에서 받은 앱의 접근성이 '제한된 설정'으로 막혀 있습니다. **앱 정보 → 오른쪽 위 ⋮ → 제한된 설정 허용** 후 접근성에서 켜세요(툴킷 튜토리얼이 안내합니다).
+4. 런처를 기본 홈 앱으로 지정합니다. 앱 바로가기는 기본 홈 앱일 때만 보입니다.
+
+**Shizuku (선택)**
+- 툴킷의 가상 마우스와 '한/영 전환 키' 권한 받기에 씁니다.
+- Shizuku 앱에서 무선 디버깅이나 PC의 adb로 시작한 뒤, 툴킷이 요청하는 권한을 허용하세요.
+- 재부팅하면 다시 시작해야 합니다.
+- Shizuku 없이 '한/영 전환 키'를 쓰려면 PC에서 한 번 실행합니다.
+  ```
+  adb shell pm grant io.github.moooooomin.key2toolkit android.permission.WRITE_SECURE_SETTINGS
+  ```
 
 ## 권한과 쓰는 이유
+
 | 앱 | 권한 | 이유 |
 |---|---|---|
-| 툴킷 | 접근성 서비스 | 키보드 창이 떠 있는지 확인 (화면 내용은 읽지 않음) |
-| 툴킷 | 알림 | 상단바 KR/EN 아이콘 |
-| 런처 | 인터넷 | Open-Meteo에서 날씨 받기 (API 키 없음). 좌표는 약 1km 단위로 반올림해서 보냄 |
-| 런처 | 대략적 위치 | 설정에서 '현재 위치 사용'을 켤 때만 요청 |
-| 런처 | 상태 표시줄 펼치기 | 빈 곳 아래로 쓸어 알림창 열기 |
+| 런처 | 인터넷 | Open-Meteo에서 날씨·대기질 받기. 위치는 약 1km 단위로 반올림해서 보냄 |
+| 런처 | 대략적 위치 | '현재 위치 사용'을 켤 때만 |
+| 런처 | 캘린더 · 연락처 읽기 | 생산성 탭과 시계의 다음 일정. 처음 볼 때 묻고, 화면에만 표시 |
+| 런처 | 상태 표시줄 펼치기 | 아래로 쓸어 알림창 · 빠른 설정 열기 |
+| 런처 | 생체 인증 | 보호한 앱을 열 때 |
+| 툴킷 | 접근성 서비스(기능별) | 키 입력(단축키·한/영 키), 키보드 창이 떠 있는지, 텍스트 확장, 터치패드 입력과 화면 누르기 |
+| 툴킷 | 알림 · 알림 접근 | 상단바 KR/EN 표시, 런처 알림 점(앱별 개수만, 내용은 안 봄) |
+| 툴킷 | 연락처 읽기 | 명령창에서 연락처 찾기(고를 때만) |
+| 툴킷 | 보안 설정 쓰기 | 한/영 전환 키(키보드 언어 바꾸기). 설치 시 받지 않고 직접 허용할 때만 |
+| 툴킷 | 진동 | 한/영 전환 알림(선택) |
 
-## 대상 기기
-- BlackBerry KEY2 (athena), LineageOS 22.2 ZKrab (Android 15)에서 개발
-- 최소 Android 11 (API 30)
+툴킷에는 인터넷 권한이 없습니다. 두 앱 모두 분석·광고 코드가 없고, 입력한 글이나 화면 내용을 저장하거나 보내지 않습니다.
 
 ## 빌드
-Gradle 8.11 + Android Gradle Plugin 8.7 + JDK 17. Android SDK 경로는 `local.properties`의 `sdk.dir`에 적습니다(저장소에 올리지 않음).
 
-```bash
-./gradlew testDebugUnitTest assembleDebug
-# toolkit/build/outputs/apk/debug/toolkit-debug.apk
-# launcher/build/outputs/apk/debug/launcher-debug.apk
-```
+- JDK 17과 Android SDK(compileSdk 35)가 필요합니다.
+- 디버그 APK:
+  ```
+  ./gradlew assembleDebug
+  ```
+- 단위 테스트(Robolectric 화면 렌더는 `*/build/shots`에 PNG로 저장됩니다):
+  ```
+  ./gradlew testDebugUnitTest
+  ```
+- 릴리스 서명은 환경 변수 `KEY2_RELEASE_KEYSTORE`, `KEY2_RELEASE_STORE_PASSWORD`, `KEY2_RELEASE_KEY_ALIAS`, `KEY2_RELEASE_KEY_PASSWORD`로 받습니다(`signing.gradle`). 키 파일은 저장소에 넣지 않습니다.
 
-- 디버그 서명 키는 저장소 밖 `../keys/key2-toolkit-debug.keystore`가 있으면 그것을, 없으면 Gradle 기본 키를 씁니다.
-- 배포용 서명 키는 환경 변수 `KEY2_RELEASE_KEYSTORE` 등으로 넣습니다(GitHub Actions 비밀값용).
+| 모듈 | 내용 |
+|---|---|
+| `common` | 두 앱이 함께 쓰는 코드: 초성 검색, 글자 단축키, 계산기, Material 3 설정 화면 |
+| `launcher` | KEY2 런처. 홈 화면이 멈추지 않도록 툴킷과 별도 앱 |
+| `toolkit` | KEY2 툴킷(접근성 기능, Shizuku 쪽 가상 마우스 서비스) |
 
 ## 라이선스
-미정 (첫 공개 전에 결정)
+
+[GPL-3.0](LICENSE)
+
+사용한 라이브러리와 데이터는 다음과 같습니다.
+- AndroidX · Material Components (Apache-2.0)
+- Shizuku API (Apache-2.0)
+- Open-Meteo 날씨 데이터 (CC BY 4.0)
+
+## English
+
+Two apps for the BlackBerry KEY2 on LineageOS (Android 15): a keyboard-first home screen with a
+realistic animated weather backdrop (**KEY2 Launcher**), and keyboard tools (**KEY2 Toolkit**):
+Korean/English switching and indicator, Speed key shortcuts, a command palette, text expansion,
+and the keyboard touch pad as a mouse (a virtual USB mouse through Shizuku for a real pointer and
+smooth two-finger scrolling). Personal project, not affiliated with BlackBerry Limited or TCL.
+GPL-3.0.
