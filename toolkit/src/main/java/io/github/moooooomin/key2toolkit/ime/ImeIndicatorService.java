@@ -57,6 +57,7 @@ public class ImeIndicatorService extends AccessibilityService {
 
     @Override
     protected void onServiceConnected() {
+        io.github.moooooomin.key2toolkit.actions.GlobalActions.register(this);
         notificationManager = getSystemService(NotificationManager.class);
         inputMethodManager = getSystemService(InputMethodManager.class);
         createChannel();
@@ -86,6 +87,8 @@ public class ImeIndicatorService extends AccessibilityService {
 
     @Override
     public boolean onUnbind(Intent intent) {
+        keyboardShown = null;
+        io.github.moooooomin.key2toolkit.actions.GlobalActions.unregister(this);
         hide();
         if (settingsObserver != null) {
             getContentResolver().unregisterContentObserver(settingsObserver);
@@ -124,18 +127,27 @@ public class ImeIndicatorService extends AccessibilityService {
         }
     }
 
+    /**
+     * Whether a keyboard window is on screen, as this service last saw it; null when the service
+     * isn't running. The Korean/English key uses it to act only while typing.
+     */
+    public static volatile Boolean keyboardShown;
+
     private boolean isKeyboardWindowVisible() {
+        boolean shown = false;
         try {
             List<AccessibilityWindowInfo> windows = getWindows();
             for (AccessibilityWindowInfo window : windows) {
                 if (window.getType() == AccessibilityWindowInfo.TYPE_INPUT_METHOD) {
-                    return true;
+                    shown = true;
+                    break;
                 }
             }
         } catch (RuntimeException ignored) {
             // Window list unavailable; treat as hidden.
         }
-        return false;
+        keyboardShown = shown;
+        return shown;
     }
 
     private String currentLanguage() {

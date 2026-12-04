@@ -1,101 +1,200 @@
 package io.github.moooooomin.key2toolkit;
 
-import android.app.Activity;
-import io.github.moooooomin.key2toolkit.ime.ImeIndicatorService;
+import android.app.AppOpsManager;
 import android.app.NotificationManager;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Process;
 import android.provider.Settings;
-import android.util.TypedValue;
-import android.widget.Button;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
-/** Simple status/setup screen: shows whether the service and notifications are on. */
-public class MainActivity extends Activity {
+import androidx.appcompat.app.AppCompatActivity;
 
-    private TextView statusView;
+import io.github.moooooomin.key2.common.R;
+import io.github.moooooomin.key2.common.ui.SettingsScreen;
+import io.github.moooooomin.key2.common.ui.StatusCard;
+import io.github.moooooomin.key2toolkit.ime.ImeIndicatorService;
+
+/** Toolkit home: readiness card, features, permissions, and what's coming next (Material 3). */
+public class MainActivity extends AppCompatActivity {
+
+    private StatusCard status;
+    private TextView indicatorSummary;
+    private TextView accessibilitySummary;
+    private TextView notificationSummary;
+    private TextView speedSummary;
+    private TextView textSummary;
+    private TextView dotsSummary;
+    private TextView touchpadSummary;
+    private TextView langSummary;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        getWindow().setDecorFitsSystemWindows(false);
+        SettingsScreen screen = new SettingsScreen(this, "KEY2 툴킷", false);
 
-        LinearLayout layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        int pad = dp(20);
-        layout.setPadding(pad, pad, pad, pad);
+        status = new StatusCard(this);
+        android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = io.github.moooooomin.key2.common.ui.M3.dp(this, 8);
+        screen.content.addView(status.card, lp);
 
-        TextView title = new TextView(this);
-        title.setText("KEY2 툴킷");
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
-        layout.addView(title);
+        SettingsScreen.Group features = screen.group("기능");
+        indicatorSummary = features.actionRow(R.drawable.ic_m3_language, "한/영 표시",
+                "키보드가 열려 있을 때 상단바에 KR/EN 표시", v -> openAccessibilitySettings());
+        langSummary = features.actionRow(R.drawable.ic_m3_language, "한/영 전환 키", "",
+                v -> startActivity(new Intent(this, io.github.moooooomin.key2toolkit.lang.LangKeyActivity.class)));
+        speedSummary = features.actionRow(R.drawable.ic_m3_bolt, "Speed 키 단축키", "",
+                v -> startActivity(new Intent(this, io.github.moooooomin.key2toolkit.keys.SpeedKeyActivity.class)));
+        features.actionRow(R.drawable.ic_m3_search, "명령창", "Speed + Space · 앱 · 연락처 · 설정 · 계산 · 웹 검색",
+                v -> startActivity(new Intent(this, io.github.moooooomin.key2toolkit.command.CommandActivity.class)));
+        textSummary = features.actionRow(R.drawable.ic_m3_keyboard, "텍스트 확장", "",
+                v -> startActivity(new Intent(this, io.github.moooooomin.key2toolkit.text.SnippetsActivity.class)));
+        dotsSummary = features.actionRow(R.drawable.ic_m3_notifications, "런처 알림 점", "", v -> openDotsAccess());
+        touchpadSummary = features.actionRow(R.drawable.ic_m3_touch, "터치패드", "",
+                v -> startActivity(new Intent(this, io.github.moooooomin.key2toolkit.touchpad.TouchpadActivity.class)));
 
-        TextView description = new TextView(this);
-        description.setText("한/영 표시: 키보드가 열려 있을 때만 상단바에 현재 입력 언어를 KR 또는 EN으로 표시합니다.\n"
-                + "화면 내용은 읽지 않고, 키보드 창이 떠 있는지만 확인합니다.");
-        description.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        description.setPadding(0, dp(8), 0, dp(8));
-        layout.addView(description);
+        SettingsScreen.Group permissions = screen.group("권한");
+        accessibilitySummary = permissions.actionRow(R.drawable.ic_m3_accessibility, "접근성 서비스", "", v -> openAccessibilitySettings());
+        notificationSummary = permissions.actionRow(R.drawable.ic_m3_notifications, "알림", "", v -> requestNotifications());
+        screen.note("접근성 서비스는 기능마다 따로 켭니다. 한/영 표시는 키보드 창이 떠 있는지만 확인하고, "
+                + "키 단축키는 Speed 키와 함께 누른 키만 봅니다. 텍스트 확장만 입력창의 글자를 보고 정해 둔 말을 바꿉니다(저장·전송 없음). "
+                + "런처 알림 점은 어떤 앱에 알림이 몇 개 있는지만 KEY2 런처에 알려 줍니다(내용은 보지 않음). "
+                + "터치패드는 키보드 위 터치를 받아 화면에 끌기·누르기를 대신 보내고, 키보드 창과 입력 칸의 커서만 확인합니다. "
+                + "런처의 제스처 중 화면 끄기 · 최근 앱 · 스크린샷은 툴킷의 접근성 서비스 중 하나가 켜져 있어야 동작합니다.");
 
-        statusView = new TextView(this);
-        statusView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
-        statusView.setPadding(0, dp(12), 0, dp(12));
-        layout.addView(statusView);
 
-        Button accessibilityButton = new Button(this);
-        accessibilityButton.setText("접근성 설정 열기");
-        accessibilityButton.setOnClickListener(
-                v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
-        layout.addView(accessibilityButton);
+        SettingsScreen.Group help = screen.group("도움말");
+        help.actionRow(R.drawable.ic_m3_info, "사용법 다시 보기", "기능마다 움직이는 그림과 켜는 방법",
+                v -> startActivity(new Intent(this, io.github.moooooomin.key2toolkit.onboarding.OnboardingActivity.class)));
 
-        Button notificationButton = new Button(this);
-        notificationButton.setText("알림 권한 허용");
-        notificationButton.setOnClickListener(v -> {
-            if (Build.VERSION.SDK_INT >= 33) {
-                requestPermissions(new String[] {"android.permission.POST_NOTIFICATIONS"}, 1);
-            }
-        });
-        layout.addView(notificationButton);
-
-        ScrollView scroll = new ScrollView(this);
-        scroll.addView(layout);
-        setContentView(scroll);
+        setContentView(screen.root);
+        if (savedInstanceState == null && !ToolkitPrefs.get(this).getBoolean(ToolkitPrefs.ONBOARDING_DONE, false)) {
+            startActivity(new Intent(this, io.github.moooooomin.key2toolkit.onboarding.OnboardingActivity.class));
+        }
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        updateStatus();
+        refresh();
     }
 
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        updateStatus();
+        refresh();
     }
 
-    private void updateStatus() {
+    private void refresh() {
         boolean serviceOn = isServiceEnabled();
         boolean notificationsOn = getSystemService(NotificationManager.class).areNotificationsEnabled();
-        statusView.setText("접근성 서비스: " + (serviceOn ? "켜짐" : "꺼짐")
-                + "\n알림: " + (notificationsOn ? "허용됨" : "꺼짐")
-                + (serviceOn && notificationsOn ? "\n\n준비 완료. 입력창을 눌러 키보드를 열어 보세요." : ""));
+        speedSummary.setText(ToolkitPrefs.serviceEnabled(this, io.github.moooooomin.key2toolkit.keys.KeyShortcutService.class)
+                ? "켜짐 · Speed 키 + 글자로 앱 실행" : "꺼짐 · Speed 키 + 글자로 어디서든 앱 실행");
+        textSummary.setText(ToolkitPrefs.serviceEnabled(this, io.github.moooooomin.key2toolkit.text.TextExpandService.class)
+                ? "켜짐 · ':웃음 ' → 😄" : "꺼짐 · ':웃음 ' → 😄 같은 상용구");
+        accessibilitySummary.setText(serviceOn ? "켜짐"
+                : isRestrictedByAndroid() ? "막힘 · 앱 정보 → ⋮ → 제한된 설정 허용 후 켜기" : "꺼짐 · 눌러서 켜기");
+        notificationSummary.setText(notificationsOn ? "허용됨" : "꺼짐 · 눌러서 허용");
+        dotsSummary.setText(dotsAllowed()
+                ? "켜짐 · KEY2 런처 아이콘에 새 알림 점 표시"
+                : isRestrictedByAndroid() ? "막힘 · 앱 정보 → ⋮ → 제한된 설정 허용 후 켜기"
+                : "꺼짐 · 눌러서 알림 접근 허용 (알림 내용은 보지 않음)");
+        int langMode = io.github.moooooomin.key2toolkit.lang.LangSwitch.mode(this);
+        langSummary.setText(langMode == io.github.moooooomin.key2toolkit.lang.LangSwitch.KEY_OFF
+                ? "꺼짐 · Shift + Space 등 원하는 키로 한/영 전환"
+                : !io.github.moooooomin.key2toolkit.lang.LangSwitch.permitted(this) ? "권한 필요 · 눌러서 받기"
+                : "켜짐 · " + (langMode == io.github.moooooomin.key2toolkit.lang.LangSwitch.KEY_SHIFT_SPACE ? "Shift + Space"
+                        : ToolkitPrefs.keyName(io.github.moooooomin.key2toolkit.lang.LangSwitch.keyCode(this))));
+        touchpadSummary.setText(ToolkitPrefs.serviceEnabled(this, io.github.moooooomin.key2toolkit.touchpad.TouchpadService.class)
+                ? "켜짐 · " + io.github.moooooomin.key2toolkit.touchpad.TouchpadPrefs.modeName(this) + " · Speed 키 두 번으로 전환"
+                : "꺼짐 · 키보드로 마우스 포인터 · 글자 커서");
+        indicatorSummary.setText(serviceOn && notificationsOn
+                ? "동작 중 · 키보드가 열려 있을 때 상단바에 KR/EN 표시"
+                : "권한이 필요합니다");
+        if (serviceOn && notificationsOn) {
+            status.set(true, R.drawable.ic_m3_check_circle, "준비 완료",
+                    "입력창을 눌러 키보드를 열면 상단바에 KR 또는 EN이 표시됩니다.", null, null);
+        } else if (!serviceOn && isRestrictedByAndroid()) {
+            // Android 13+ blocks accessibility for apps installed outside an app store until the user allows it.
+            status.set(false, R.drawable.ic_m3_error, "제한된 설정을 허용해 주세요",
+                    "Android가 스토어 밖에서 설치한 앱의 접근성을 막아 두었습니다.\n"
+                            + "① 앱 정보 열기 → ② 오른쪽 위 ⋮ → ③ '제한된 설정 허용' → ④ 접근성에서 다시 켜기",
+                    "앱 정보 열기", v -> openAppInfo(), "접근성 설정", v -> openAccessibilitySettings());
+        } else if (!serviceOn) {
+            boolean mayBeRestricted = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU;
+            status.set(false, R.drawable.ic_m3_error, "접근성 서비스를 켜 주세요",
+                    mayBeRestricted
+                            ? "설정 → 접근성 → 한/영 표시를 켜면 바로 동작합니다.\n"
+                                    + "'제한된 설정'이라며 켜지지 않으면: 앱 정보 → 오른쪽 위 ⋮ → '제한된 설정 허용' 후 다시 켜 주세요."
+                            : "설정 → 접근성 → 한/영 표시를 켜면 바로 동작합니다.",
+                    "설정 열기", v -> openAccessibilitySettings(),
+                    mayBeRestricted ? "앱 정보" : null, mayBeRestricted ? v -> openAppInfo() : null);
+        } else {
+            status.set(false, R.drawable.ic_m3_error, "알림을 허용해 주세요",
+                    "상단바 KR/EN 아이콘은 알림으로 표시됩니다.", "허용", v -> requestNotifications());
+        }
+    }
+
+    private void openAppInfo() {
+        startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null)));
+    }
+
+    /**
+     * Best effort: true when Android's "restricted settings" protection is still on for this app
+     * (sideloaded APK, Android 13+). Unknown on some builds; the card then shows the hint anyway.
+     */
+    private boolean isRestrictedByAndroid() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            return false;
+        }
+        try {
+            AppOpsManager ops = getSystemService(AppOpsManager.class);
+            int mode = ops.unsafeCheckOpNoThrow("android:access_restricted_settings", Process.myUid(), getPackageName());
+            return mode == AppOpsManager.MODE_ERRORED || mode == AppOpsManager.MODE_IGNORED;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    /** True when the user allowed the launcher's notification dots (the toolkit's notification listener). */
+    private boolean dotsAllowed() {
+        return androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(this).contains(getPackageName());
+    }
+
+    private void openDotsAccess() {
+        Intent detail = new Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)
+                .putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
+                        new ComponentName(this, io.github.moooooomin.key2toolkit.dots.DotListenerService.class).flattenToString());
+        try {
+            startActivity(detail);
+        } catch (android.content.ActivityNotFoundException e) {
+            startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+        }
+    }
+
+    private void openAccessibilitySettings() {
+        startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+    }
+
+    private void requestNotifications() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            requestPermissions(new String[] {"android.permission.POST_NOTIFICATIONS"}, 1);
+        } else {
+            startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
+        }
     }
 
     private boolean isServiceEnabled() {
-        String enabled = Settings.Secure.getString(
-                getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+        String enabled = Settings.Secure.getString(getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
         if (enabled == null) {
             return false;
         }
         ComponentName service = new ComponentName(this, ImeIndicatorService.class);
         return enabled.contains(service.flattenToString()) || enabled.contains(service.flattenToShortString());
-    }
-
-    private int dp(int value) {
-        return Math.round(value * getResources().getDisplayMetrics().density);
     }
 }
