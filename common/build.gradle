@@ -17,5 +17,7 @@ android {
 }
 
 dependencies {
+    // Material 3 components + dynamic color (wallpaper-based palette). 1.12.0 matches AGP 8.7 / compileSdk 35.
+    api 'com.google.android.material:material:1.12.0'
     testImplementation 'junit:junit:4.13.2'
 }

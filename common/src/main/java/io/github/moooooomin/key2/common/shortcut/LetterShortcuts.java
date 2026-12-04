@@ -75,7 +75,7 @@ public final class LetterShortcuts {
             }
         }
 
-        static Shortcut fromJson(String json) {
+        public static Shortcut fromJson(String json) {
             try {
                 JSONObject o = new JSONObject(json);
                 return new Shortcut(Type.valueOf(o.getString("type")), o.getString("value"), o.optString("label"));
