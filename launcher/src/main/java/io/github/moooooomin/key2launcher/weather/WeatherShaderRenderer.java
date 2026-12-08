@@ -58,12 +58,31 @@ final class WeatherShaderRenderer {
     private String skyKey = "";
 
     private WeatherShaderRenderer(String source) {
-        shader = new RuntimeShader(source);
-        fastShader = new RuntimeShader(source);
+        // Two programs made from the one source, each with its pass fixed: the compiler then drops
+        // what that pass never draws. Each is smaller and compiles faster on the GPU (the first draw
+        // after an update compiles them, which held up the main thread long enough for an ANR), and
+        // they can be compiled in separate frames (see setStage).
+        shader = new RuntimeShader(specialize(source, "1.0"));
+        fastShader = new RuntimeShader(specialize(source, "2.0"));
         paint.setShader(shader);
         fastPaint.setShader(fastShader);
         layer.setUseCompositingLayer(true, null);
         fastLayer.setUseCompositingLayer(true, null);
+    }
+
+    private static String specialize(String source, String pass) {
+        String decl = "uniform float uPass;";
+        if (!source.contains(decl)) throw new IllegalArgumentException("weather.agsl: no uPass uniform");
+        return source.replace(decl, "const float uPass = " + pass + ";");
+    }
+
+    /** Which programs may be drawn: 1 = the slow layer only (the fast one isn't compiled yet), 2 = both. */
+    private int stage = 2;
+    /** The fast program has been drawn once (so it is compiled), even if no scene needed it yet. */
+    private boolean fastWarmed;
+
+    void setStage(int stage) {
+        this.stage = stage;
     }
 
     /** Returns null if the shader can't be used on this device; callers then fall back to the Canvas renderer. */
@@ -131,55 +150,73 @@ final class WeatherShaderRenderer {
     void draw(Canvas canvas, int width, int height, WeatherState.Scene scene, float night, float twilight, float haze, float hazeTint,
               float timeSeconds, float strength, float flash, float bolt, float flashX, float flashY,
               float skyAlpha, boolean effects, float wiper) {
-        boolean scaled = canvas.isHardwareAccelerated() && quality < 0.999f;
+        boolean hardware = canvas.isHardwareAccelerated();
+        boolean scaled = hardware && quality < 0.999f;
         int w = scaled ? Math.max(1, Math.round(width * quality)) : width;
         int h = scaled ? Math.max(1, Math.round(height * quality)) : height;
         float[] p = preset(scene);
         boolean fast = p[2] > 0f || p[3] > 0f || p[4] > 0f || petals > 0f;   // rain, water on the glass (and its wiper), snow, petals
-        boolean fullSky = skyAlpha >= 0.999f, wallpaper = skyAlpha <= 0.001f && effects;
-        if (!scaled || !fast || !(fullSky || wallpaper)) {
-            // One pass: everything at once (a sky fading in or out, or nothing fast to split off).
-            skyDrawnMs = -1;
-            setUniforms(shader, w, h, p, night, twilight, haze, hazeTint, timeSeconds, strength, flash, bolt, flashX, flashY,
-                    skyAlpha, effects, wiper, 0f);
+        boolean drawFast = stage >= 2 && (fast || !fastWarmed);   // (once even without fast effects: compile it now)
+        if (!hardware) {
+            // Software canvas (tests, previews): both layers straight onto it.
+            setUniforms(shader, w, h, p, night, twilight, haze, hazeTint, timeSeconds, strength, flash, bolt, flashX, flashY, skyAlpha, effects, wiper);
             paint.setShader(shader);
-            if (!scaled) {
-                canvas.drawPaint(paint);
-                return;
+            canvas.drawPaint(paint);
+            if (drawFast) {
+                setUniforms(fastShader, w, h, p, night, twilight, haze, hazeTint, timeSeconds, strength, flash, bolt, flashX, flashY, skyAlpha, effects, wiper);
+                fastPaint.setShader(fastShader);
+                canvas.drawPaint(fastPaint);
             }
-            record(layer, paint, w, h);
-            drawScaled(canvas, layer, width, height, w, h);
             return;
         }
-        // Two passes. The sky, clouds, fog, a rainbow and the drops resting on the glass change slowly:
-        // draw them a few times a second and keep the result; only the rain streaks, the running drops,
-        // the snowfall, petals and the moving wiper are drawn every frame, on top. On the KEY2 this
+        if (!fast) {
+            // Nothing fast: the slow program alone, every frame (the clouds drift).
+            skyDrawnMs = -1;
+            setUniforms(shader, w, h, p, night, twilight, haze, hazeTint, timeSeconds, strength, flash, bolt, flashX, flashY, skyAlpha, effects, wiper);
+            paint.setShader(shader);
+            record(layer, paint, w, h);
+            drawScaled(canvas, layer, width, height, w, h);
+            if (drawFast) {
+                setUniforms(fastShader, w, h, p, night, twilight, haze, hazeTint, timeSeconds, strength, flash, bolt, flashX, flashY, skyAlpha, effects, wiper);
+                fastPaint.setShader(fastShader);
+                record(fastLayer, fastPaint, w, h);
+                drawScaled(canvas, fastLayer, width, height, w, h);
+                fastWarmed = true;
+            }
+            return;
+        }
+        // Two layers. The sky, clouds, fog, a rainbow and the drops resting on the glass change slowly:
+        // draw them a few times a second (smaller) and keep the result; only the rain streaks, the running
+        // drops, the snowfall, petals and the moving wiper are drawn every frame, on top. On the KEY2 this
         // takes a rainy sky from ~17 to ~27 fps, and rain over the wallpaper from a busy GPU to a light load.
         long now = android.os.SystemClock.uptimeMillis();
         int sw = Math.max(1, Math.round(w * SKY_SCALE)), sh = Math.max(1, Math.round(h * SKY_SCALE));
         // Inputs that change the sky (rounded: the light changes a little every frame around sunset).
         String key = scene.name() + '/' + w + 'x' + h + '/' + Math.round(night * 40) + '/' + Math.round(twilight * 40) + '/'
-                + Math.round(haze * 40) + '/' + Math.round(hazeTint * 40) + '/' + detail + '/' + fullSky + '/' + (wiper >= 0f)
-                + '/' + Math.round(rainbow * 40);
+                + Math.round(haze * 40) + '/' + Math.round(hazeTint * 40) + '/' + detail + '/' + Math.round(skyAlpha * 40) + '/'
+                + effects + '/' + (wiper >= 0f) + '/' + Math.round(rainbow * 40);
         if (skyDrawnMs < 0 || now - skyDrawnMs >= SKY_FRAME_MS || !key.equals(skyKey)) {
             skyDrawnMs = now;
             skyKey = key;
             setUniforms(shader, sw, sh, p, night, twilight, haze, hazeTint, timeSeconds, strength, 0f, 0f, flashX, flashY,
-                    fullSky ? 1f : 0f, effects, wiper, 1f);
+                    skyAlpha, effects, wiper);
             paint.setShader(shader);
             record(layer, paint, sw, sh);
         }
-        setUniforms(fastShader, w, h, p, night, twilight, haze, hazeTint, timeSeconds, strength, flash, bolt, flashX, flashY,
-                fullSky ? 1f : 0f, effects, wiper, 2f);
-        fastPaint.setShader(fastShader);
-        record(fastLayer, fastPaint, w, h);
         drawScaled(canvas, layer, width, height, sw, sh);
-        drawScaled(canvas, fastLayer, width, height, w, h);
+        if (drawFast) {
+            setUniforms(fastShader, w, h, p, night, twilight, haze, hazeTint, timeSeconds, strength, flash, bolt, flashX, flashY,
+                    skyAlpha, effects, wiper);
+            fastPaint.setShader(fastShader);
+            record(fastLayer, fastPaint, w, h);
+            drawScaled(canvas, fastLayer, width, height, w, h);
+            fastWarmed = true;
+        }
     }
 
     private void setUniforms(RuntimeShader s, int w, int h, float[] p, float night, float twilight, float haze, float hazeTint,
                              float timeSeconds, float strength, float flash, float bolt, float flashX, float flashY,
-                             float skyAlpha, boolean effects, float wiper, float pass) {
+                             float skyAlpha, boolean effects, float wiper) {
         s.setFloatUniform("uResolution", w, h);
         s.setFloatUniform("uTime", timeSeconds);
         s.setFloatUniform("uNight", night);
@@ -201,7 +238,6 @@ final class WeatherShaderRenderer {
         s.setFloatUniform("uWiper", wiper);
         s.setFloatUniform("uStrength", strength);
         s.setFloatUniform("uSun", WeatherSceneView.SUN_X, WeatherSceneView.SUN_Y);
-        s.setFloatUniform("uPass", pass);
         s.setFloatUniform("uBreath", breath);
         s.setFloatUniform("uBreathPos", breathX, breathY);
         s.setFloatUniform("uBreathKind", breathKind);

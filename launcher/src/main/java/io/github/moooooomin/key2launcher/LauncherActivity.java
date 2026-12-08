@@ -293,6 +293,8 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
                 androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
         refreshGlanceExtra();
         UpdateChecker.checkIfDue(this, this::refreshGlanceExtra);
+        if (keyFocus == null) keyFocus = new KeyFocus(workspace, dock);
+        root.post(keyFocus::prepare);   // after the home screen is laid out
     }
 
     @Override
@@ -2238,6 +2240,19 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         if (productivity != null && productivity.handleKey(event)) return true;
+        // Arrows on the home screen move the ring (KeyFocus) before any view with Android's focus
+        // (e.g. the search bar) can take them; Enter and Esc too while the ring is showing.
+        if (!drawer.isOpen() && !editMode && productivity == null && !hasModifier(event) && keyFocus != null) {
+            int code = event.getKeyCode();
+            boolean arrow = code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN
+                    || code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT;
+            boolean ringKey = keyFocus.active() && (code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_NUMPAD_ENTER
+                    || code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ESCAPE);
+            if (arrow || ringKey) {
+                if (event.getAction() == KeyEvent.ACTION_DOWN) keyFocus.onKeyDown(code);
+                return true;
+            }
+        }
         return super.dispatchKeyEvent(event);
     }
 

@@ -623,14 +623,16 @@ public class WeatherSceneView extends View {
             return;
         }
         if (shaderRenderer != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (!shaderWarm && !armed) {
-                // The GPU compiles the weather program on its first draw, which takes seconds on the
-                // KEY2 after an update (no cached copy yet). Wait until the window has focus, so the
-                // freeze can't hold up the focus event (that is what raised "앱이 응답하지 않음").
+            if (warmStage == 0 && compilingStage == 0) {
+                // The GPU compiles the weather programs on their first draw, which takes seconds on the
+                // KEY2 after an update (no cached copy yet), and meanwhile the main thread can be kept
+                // waiting (that raised "앱이 응답하지 않음"). So: only while this window has focus, one
+                // program per frame, and no new frames until that frame is on screen (see stageNow).
                 drawScrims(canvas, w, h);
-                arm();
+                requestStage();
                 return;
             }
+            shaderRenderer.setStage(Math.max(warmStage, compilingStage));
             if (scene == WeatherState.Scene.THUNDER) {
                 updateLightning(dt, w, h);
             }
@@ -644,8 +646,8 @@ public class WeatherSceneView extends View {
             shaderRenderer.draw(canvas, w, h, scene, light[0], light[1], haze, hazeTint, time % 600f, k,
                     storm ? flash * k : 0f, storm ? boltAlpha * k : 0f, flashX, flashY, sky, effects, wiperTime(now));
             drawScrims(canvas, w, h);
-            shaderWarm = true;
-            if (warming) return;   // first shader frame: no new frames until it is on screen (see armNow)
+            if (warming) return;   // a program is compiling in this frame: no new frames until it is on screen
+            if (warmStage < 2) requestStage();
             scheduleNext();
             return;
         }
@@ -714,36 +716,45 @@ public class WeatherSceneView extends View {
                 || scene == WeatherState.Scene.THUNDER || scene == WeatherState.Scene.SNOW;
     }
 
-    /** The weather program has been drawn once in this process (the GPU compiled it). */
-    private static boolean shaderWarm;
-    private boolean armed, armPosted, warming;
-    private final Runnable armNow = () -> {
-        armed = true;
-        // The next frame is the first with the shader. Ask for no further frames until that one is on
-        // screen, so the main thread isn't left waiting on the compiling GPU thread. Registered here,
-        // before the frame, because a frame picks up its commit callbacks before it draws.
+    /** Weather programs compiled in this process: 0 none, 1 the slow layer, 2 both (the GPU keeps them). */
+    private static int warmStage;
+    /** The stage being compiled in the frame now in flight (0 = none). */
+    private int compilingStage;
+    private boolean stagePosted, warming;
+    private final Runnable stageNow = () -> {
+        stagePosted = false;
+        if (warmStage >= 2 || compilingStage != 0 || !hasWindowFocus()) return;
+        int next = warmStage + 1;
+        compilingStage = next;
+        // The next frame draws this program for the first time. Ask for no further frames until that
+        // one is on screen, so the main thread isn't left waiting on the compiling GPU thread.
+        // Registered here, before the frame, because a frame picks up its commit callbacks before it draws.
         warming = true;
         getViewTreeObserver().registerFrameCommitCallback(() -> {
+            warmStage = Math.max(warmStage, next);
+            compilingStage = 0;
             warming = false;
             lastFrameMs = 0;
-            invalidate();
+            invalidate();   // (draws on; asks for the next stage if one is left)
         });
         invalidate();
     };
 
-    /** Starts the shader shortly after the window has focus (or after a while, whatever comes first). */
-    private void arm() {
-        if (armed || armPosted) return;
-        armPosted = true;
-        postDelayed(armNow, hasWindowFocus() ? 350 : 1200);
+    /** Compiles the next program shortly, but only while this window has focus. */
+    private void requestStage() {
+        if (stagePosted || warmStage >= 2 || compilingStage != 0 || !hasWindowFocus()) return;
+        stagePosted = true;
+        postDelayed(stageNow, 350);
     }
 
     @Override
     public void onWindowFocusChanged(boolean hasWindowFocus) {
         super.onWindowFocusChanged(hasWindowFocus);
-        if (hasWindowFocus && !armed && armPosted) {
-            removeCallbacks(armNow);
-            postDelayed(armNow, 350);
+        if (hasWindowFocus) {
+            if (warmStage < 2) invalidate();   // draws, and asks for the next program
+        } else {
+            removeCallbacks(stageNow);   // not without focus: the window may be going away
+            stagePosted = false;
         }
     }
 

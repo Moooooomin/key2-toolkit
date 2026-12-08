@@ -56,6 +56,14 @@ final class KeyFocus {
         }
     }
 
+    /**
+     * Takes the icons out of Android's own focus before any arrow is pressed: otherwise the first
+     * arrow only gives one of them Android's focus (and is used up doing so).
+     */
+    void prepare() {
+        candidates();
+    }
+
     boolean active() {
         return focused != null;
     }
@@ -104,6 +112,8 @@ final class KeyFocus {
 
     private void mark(View v) {
         clear();
+        View android = v.getRootView().findFocus();
+        if (android != null) android.clearFocus();   // the first arrow gave some view Android's focus
         focused = v;
         int inset = M3.dp(v.getContext(), 2);
         ring.setBounds(-inset, -inset, v.getWidth() + inset, v.getHeight() + inset);
@@ -123,10 +133,22 @@ final class KeyFocus {
         return out;
     }
 
+    /** Tappable views in the group, looking one level into wrappers (dock slots hold their icon in a frame). */
     private static void collect(ViewGroup group, List<View> out) {
+        collect(group, out, 2);
+    }
+
+    private static void collect(ViewGroup group, List<View> out, int depth) {
         for (int i = 0; i < group.getChildCount(); i++) {
             View v = group.getChildAt(i);
-            if (v.getVisibility() == View.VISIBLE && v.isShown() && v.hasOnClickListeners() && v.getWidth() > 0) out.add(v);
+            if (v.getVisibility() != View.VISIBLE || !v.isShown() || v.getWidth() == 0) continue;
+            if (v.hasOnClickListeners()) {
+                // Our ring marks it: keep Android's own focus (and its grey focus box) off it.
+                v.setDefaultFocusHighlightEnabled(false);
+                v.setFocusable(View.NOT_FOCUSABLE);
+                out.add(v);
+            }
+            else if (depth > 1 && v instanceof ViewGroup) collect((ViewGroup) v, out, depth - 1);
         }
     }
 
