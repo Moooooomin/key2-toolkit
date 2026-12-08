@@ -9,6 +9,7 @@ public class ToolkitApp extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+        io.github.moooooomin.key2.common.CrashLog.install(this);
         DynamicColors.applyToActivitiesIfAvailable(this);
     }
 }

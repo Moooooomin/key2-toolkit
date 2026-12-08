@@ -175,7 +175,9 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
     private boolean handleTouch;
     private ActivityResultLauncher<String> permission;
     private Runnable afterPermission;
-    private TextView glanceAlarm, glanceEvent;
+    private TextView glanceAlarm, glanceEvent, glanceUpdate;
+    /** Arrow keys on the home screen (from the toolkit's PC key layer). */
+    private KeyFocus keyFocus;
     private boolean wallpaperScroll;
     private final BroadcastReceiver glanceReceiver = new BroadcastReceiver() {
         @Override
@@ -286,6 +288,7 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
         androidx.core.content.ContextCompat.registerReceiver(this, glanceReceiver, filter,
                 androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
         refreshGlanceExtra();
+        UpdateChecker.checkIfDue(this, this::refreshGlanceExtra);
     }
 
     @Override
@@ -323,6 +326,7 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
     protected void onPause() {
         super.onPause();
         feed.onPause();
+        if (keyFocus != null) keyFocus.clear();
     }
 
     @Override
@@ -523,6 +527,14 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
         extra.addView(glanceAlarm);
         extra.addView(glanceEvent);
         box.addView(extra, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        glanceUpdate = glanceLine(io.github.moooooomin.key2.common.R.drawable.ic_m3_backup);
+        glanceUpdate.setOnLongClickListener(v -> {
+            UpdateChecker.skip(this);
+            Toast.makeText(this, "이 버전 알림을 숨겼습니다 (설정 → 정보에서 확인)", Toast.LENGTH_SHORT).show();
+            refreshGlanceExtra();
+            return true;
+        });
+        box.addView(glanceUpdate, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         refreshGlanceExtra();
         box.setOnClickListener(v -> openWeatherApp());
         return box;
@@ -2213,6 +2225,10 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
 
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (!drawer.isOpen() && !editMode && !hasModifier(event)) {
+            if (keyFocus == null) keyFocus = new KeyFocus(workspace, dock);
+            if (keyFocus.onKeyDown(keyCode)) return true;
+        }
         char letter = letterFor(keyCode);
         if (editMode && letter != 0) exitEditMode(false);
         if (drawer.isOpen() || letter == 0 || hasModifier(event)) {
@@ -2261,6 +2277,7 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
     public boolean dispatchTouchEvent(MotionEvent ev) {
         int action = ev.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
+            if (keyFocus != null) keyFocus.clear();
             downRawX = ev.getRawX();
             downRawY = ev.getRawY();
             pendingDrag = null;
@@ -2505,6 +2522,9 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
         }
         if (glanceEvent != null) {
             showGlanceItem(glanceEvent, LauncherPrefs.clockEvent(this) ? AtAGlance.nextEvent(this) : null);
+        }
+        if (glanceUpdate != null) {
+            showGlanceItem(glanceUpdate, UpdateChecker.notice(this));
         }
     }
 

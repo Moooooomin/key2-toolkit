@@ -19,6 +19,7 @@ public class LauncherApp extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+        io.github.moooooomin.key2.common.CrashLog.install(this);
         applyNightMode(this);
         registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
             @Override public void onActivityPreCreated(Activity activity, Bundle state) { applyColors(activity); }

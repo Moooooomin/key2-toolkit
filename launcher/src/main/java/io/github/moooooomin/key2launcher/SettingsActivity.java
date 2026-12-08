@@ -170,6 +170,15 @@ public class SettingsActivity extends AppCompatActivity {
                         "key2-launcher-" + new java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.KOREA).format(new java.util.Date()) + ".json"));
         about.actionRow(io.github.moooooomin.key2.common.R.drawable.ic_m3_backup, "백업에서 복원",
                 "저장해 둔 백업 파일을 고릅니다", v -> openBackup.launch(new String[] {"application/json", "application/octet-stream", "text/*"}));
+        about.switchRow(io.github.moooooomin.key2.common.R.drawable.ic_m3_backup, "업데이트 알림",
+                "하루에 한 번 GitHub에서 새 버전을 확인해 시계 아래에 알려 줍니다 (길게 누르면 그 버전은 숨김)",
+                LauncherPrefs.updateCheck(this), (b, on) -> putBoolean(LauncherPrefs.UPDATE_CHECK, on));
+        about.actionRow(io.github.moooooomin.key2.common.R.drawable.ic_m3_backup, "릴리스 페이지 열기", "새 버전 받기 · 바뀐 점 보기",
+                v -> startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(UpdateChecker.RELEASE_PAGE))));
+        about.actionRow(io.github.moooooomin.key2.common.R.drawable.ic_m3_error, "문제 기록 복사",
+                io.github.moooooomin.key2.common.CrashLog.hasCrashes(this) ? "오류 기록과 폰 정보를 복사해 카페 댓글이나 GitHub에 붙여 넣으세요"
+                        : "기록된 오류는 없습니다 · 폰 정보만 복사됩니다",
+                v -> io.github.moooooomin.key2.common.CrashLog.copy(this, "복사했습니다"));
         about.row(io.github.moooooomin.key2.common.R.drawable.ic_m3_info, "KEY2 런처", "버전 " + versionName(), null);
         setContentView(screen.root);
     }

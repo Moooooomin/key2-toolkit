@@ -76,6 +76,10 @@ public class MainActivity extends AppCompatActivity {
 
 
         SettingsScreen.Group help = screen.group("도움말");
+        help.actionRow(R.drawable.ic_m3_error, "문제 기록 복사",
+                io.github.moooooomin.key2.common.CrashLog.hasCrashes(this) ? "오류 기록과 폰 정보를 복사해 카페 댓글이나 GitHub에 붙여 넣으세요"
+                        : "기록된 오류는 없습니다 · 폰 정보만 복사됩니다",
+                v -> io.github.moooooomin.key2.common.CrashLog.copy(this, "복사했습니다"));
         help.actionRow(R.drawable.ic_m3_info, "사용법 다시 보기", "기능마다 움직이는 그림과 켜는 방법",
                 v -> startActivity(new Intent(this, io.github.moooooomin.key2toolkit.onboarding.OnboardingActivity.class)));
 

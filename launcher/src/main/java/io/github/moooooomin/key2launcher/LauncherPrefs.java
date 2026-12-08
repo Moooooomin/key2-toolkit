@@ -86,6 +86,8 @@ public final class LauncherPrefs {
     /** Clock block: next alarm and next calendar event under the weather line (At a Glance). */
     public static final String CLOCK_ALARM = "clock_alarm";
     public static final String CLOCK_EVENT = "clock_event";
+    /** Once a day, look for a newer release on GitHub and say so under the clock. */
+    public static final String UPDATE_CHECK = "update_check";
     /** The wallpaper moves along when the pages are swiped. */
     public static final String WALLPAPER_SCROLL = "wallpaper_scroll";
     /** Home gestures: HomeActions codes. */
@@ -166,6 +168,7 @@ public final class LauncherPrefs {
     public static boolean weatherAir(Context c) { return bool(c, WEATHER_AIR, true); }
     public static boolean clockAlarm(Context c) { return bool(c, CLOCK_ALARM, true); }
     public static boolean clockEvent(Context c) { return bool(c, CLOCK_EVENT, false); }
+    public static boolean updateCheck(Context c) { return bool(c, UPDATE_CHECK, true); }
     public static boolean wallpaperScroll(Context c) { return bool(c, WALLPAPER_SCROLL, true); }
     public static int gestureDoubleTap(Context c) { return integer(c, GESTURE_DOUBLE_TAP, HomeActions.NONE); }
     public static int gestureSwipeDown(Context c) { return integer(c, GESTURE_SWIPE_DOWN, HomeActions.NOTIFICATIONS); }
