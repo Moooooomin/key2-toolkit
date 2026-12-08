@@ -73,7 +73,7 @@ adb shell pm grant io.github.moooooomin.key2toolkit android.permission.WRITE_SEC
 
 ## KEY2 Toolkit
 
-On first launch a tutorial shows each feature with an animated picture and how to turn it on.
+On first launch a tutorial shows each feature with an animated picture and how to turn it on. Each feature's screen starts with its own animation too, and while it is off, a drawing walks through Settings → Accessibility to turn it on.
 Each feature has its own accessibility service, so turn on only the ones you want.
 
 | Feature | What it does |

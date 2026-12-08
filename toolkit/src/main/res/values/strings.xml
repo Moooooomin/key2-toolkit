@@ -21,4 +21,5 @@
     <string name="label_command">Command palette</string>
     <string name="label_touchpad">Touchpad</string>
     <string name="label_dots">KEY2 Launcher notification dots</string>
+    <string name="label_hub">Keyboard Hub</string>
 </resources>

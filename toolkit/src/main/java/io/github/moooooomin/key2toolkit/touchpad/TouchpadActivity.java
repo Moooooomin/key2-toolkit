@@ -71,6 +71,9 @@ public class TouchpadActivity extends AppCompatActivity {
                         : on ? Tr.t("켜짐 · 지금 모드: ") + TouchpadPrefs.modeName(this)
                         : Tr.t("꺼짐 · 접근성에서 'KEY2 터치패드'를 켜 주세요"),
                 v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+        if (Build.VERSION.SDK_INT >= 34) {
+            io.github.moooooomin.key2toolkit.onboarding.FeatureHelp.accessibilityGuide(this, status, TouchpadService.class, getString(io.github.moooooomin.key2toolkit.R.string.touchpad_label), false);
+        }
         boolean running = MouseBridge.shizukuRunning(), permitted = MouseBridge.permitted();
         status.actionRow(R.drawable.ic_m3_bolt, Tr.t("Shizuku 가상 마우스"),
                 permitted ? Tr.t("사용 중 · 폰의 마우스 포인터, 바로 눌리는 클릭, 두 손가락 스크롤")

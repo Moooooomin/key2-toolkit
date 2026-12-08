@@ -33,6 +33,7 @@ public class SpeedKeyActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         getWindow().setDecorFitsSystemWindows(false);
         SettingsScreen screen = new SettingsScreen(this, Tr.t("Speed 키 단축키"), true);
+        io.github.moooooomin.key2toolkit.onboarding.FeatureHelp.demo(screen, io.github.moooooomin.key2toolkit.onboarding.DemoView.SPEED_SCENES);
         status = screen.group(null);
         screen.note(Tr.t("Speed 키를 누른 채 글자를 누르면 그 글자에 지정한 앱이 어디서든 열립니다. ")
                 + Tr.t("Speed + Space는 명령창입니다. 단축키가 없는 글자는 원래대로(예: Ctrl+C 복사) 동작합니다."));
@@ -60,6 +61,7 @@ public class SpeedKeyActivity extends AppCompatActivity {
         status.actionRow(io.github.moooooomin.key2.common.R.drawable.ic_m3_accessibility, Tr.t("키 단축키 서비스"),
                 on ? Tr.t("켜짐") : Tr.t("꺼짐 · 접근성에서 'KEY2 키 단축키'를 켜 주세요"),
                 v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+        io.github.moooooomin.key2toolkit.onboarding.FeatureHelp.accessibilityGuide(this, status, KeyShortcutService.class, getString(io.github.moooooomin.key2toolkit.R.string.keys_label), false);
         if (!SharedShortcuts.launcherInstalled(this)) {
             status.row(io.github.moooooomin.key2.common.R.drawable.ic_m3_error, Tr.t("KEY2 런처가 없습니다"),
                     Tr.t("글자 단축키는 KEY2 런처에서 지정합니다"), null);

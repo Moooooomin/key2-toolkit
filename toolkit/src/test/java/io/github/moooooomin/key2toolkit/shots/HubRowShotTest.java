@@ -36,7 +36,7 @@ import io.github.moooooomin.key2toolkit.MainActivity;
 import io.github.moooooomin.key2toolkit.ToolkitPrefs;
 import io.github.moooooomin.key2toolkit.hub.HubStore;
 
-/** The toolkit home with the '키보드 허브' switch (off by default); renders build/shots/toolkit_main_hub.png. */
+/** The toolkit home and the '키보드 허브' screen's switch (off by default); renders build/shots/toolkit_main_hub.png. */
 @RunWith(RobolectricTestRunner.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = 35, qualifiers = "w411dp-h617dp-port-420dpi")
@@ -73,9 +73,15 @@ public class HubRowShotTest {
             b.compress(Bitmap.CompressFormat.PNG, 100, out);
         }
 
-        // The only switch on the home screen is the Hub's; off by default.
+        // The home screen has no switches: the Hub's switch is on its own screen, with its animation.
         List<MaterialSwitch> switches = new ArrayList<>();
         collect(decor, MaterialSwitch.class, switches);
+        assertEquals(0, switches.size());
+
+        io.github.moooooomin.key2toolkit.hub.HubActivity hubScreen =
+                Robolectric.buildActivity(io.github.moooooomin.key2toolkit.hub.HubActivity.class).setup().get();
+        shadowOf(Looper.getMainLooper()).idle();
+        collect(hubScreen.getWindow().getDecorView(), MaterialSwitch.class, switches);
         assertEquals(1, switches.size());
         MaterialSwitch hub = switches.get(0);
         assertFalse(hub.isChecked());

@@ -48,6 +48,7 @@ public class LangKeyActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         getWindow().setDecorFitsSystemWindows(false);
         SettingsScreen screen = new SettingsScreen(this, Tr.t("한/영 전환 키"), true);
+        io.github.moooooomin.key2toolkit.onboarding.FeatureHelp.demo(screen, io.github.moooooomin.key2toolkit.onboarding.DemoView.LANG_KEY);
         status = screen.group(null);
 
         SettingsScreen.Group keys = screen.group(Tr.t("키"));
@@ -91,6 +92,7 @@ public class LangKeyActivity extends AppCompatActivity {
         status.actionRow(R.drawable.ic_m3_accessibility, Tr.t("키 단축키 서비스"),
                 service ? Tr.t("켜짐") : Tr.t("꺼짐 · 접근성에서 'KEY2 키 단축키'를 켜 주세요 (이 서비스가 키를 받습니다)"),
                 v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+        io.github.moooooomin.key2toolkit.onboarding.FeatureHelp.accessibilityGuide(this, status, KeyShortcutService.class, getString(io.github.moooooomin.key2toolkit.R.string.keys_label), false);
         boolean permitted = LangSwitch.permitted(this);
         boolean shizuku = shizukuPermitted();
         status.actionRow(R.drawable.ic_m3_bolt, Tr.t("언어 바꾸기 권한"),

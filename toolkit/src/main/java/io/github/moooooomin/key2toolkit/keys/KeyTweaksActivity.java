@@ -8,11 +8,14 @@ import java.util.Map;
 
 import io.github.moooooomin.key2.common.R;
 import io.github.moooooomin.key2.common.ui.SettingsScreen;
+import io.github.moooooomin.key2toolkit.ToolkitPrefs;
 import io.github.moooooomin.key2toolkit.touchpad.MouseBridge;
 import io.github.moooooomin.key2.common.Tr;
 
 /** Typing helpers ({@link KeyTweaks}): sticky Shift / Alt and remapped keys. */
 public class KeyTweaksActivity extends AppCompatActivity {
+
+    private SettingsScreen.Group service;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -20,6 +23,7 @@ public class KeyTweaksActivity extends AppCompatActivity {
         getWindow().setDecorFitsSystemWindows(false);
         SettingsScreen screen = new SettingsScreen(this, Tr.t("키 편의 기능"), true);
         screen.group(null).custom(new io.github.moooooomin.key2toolkit.onboarding.DemoView(this, io.github.moooooomin.key2toolkit.onboarding.DemoView.TWEAK_SCENES, true));
+        service = screen.group(null);
         SettingsScreen.Group status = screen.group(null);
         status.actionRow(R.drawable.ic_m3_bolt, "Shizuku",
                 MouseBridge.permitted() ? Tr.t("켜짐") : MouseBridge.shizukuRunning() ? Tr.t("허용이 필요합니다 · 눌러서 허용")
@@ -57,6 +61,17 @@ public class KeyTweaksActivity extends AppCompatActivity {
                     pickTarget(from, null);
                 }));
         setContentView(screen.root);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        service.clear();
+        boolean on = ToolkitPrefs.serviceEnabled(this, KeyShortcutService.class);
+        service.actionRow(R.drawable.ic_m3_accessibility, Tr.t("키 단축키 서비스"),
+                on ? Tr.t("켜짐") : Tr.t("꺼짐 · 접근성에서 'KEY2 키 단축키'를 켜 주세요"),
+                v -> startActivity(new android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+        io.github.moooooomin.key2toolkit.onboarding.FeatureHelp.accessibilityGuide(this, service, KeyShortcutService.class, getString(io.github.moooooomin.key2toolkit.R.string.keys_label), false);
     }
 
     private void pickTarget(int from, String current) {

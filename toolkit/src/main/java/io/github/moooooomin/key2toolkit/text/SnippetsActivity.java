@@ -31,6 +31,7 @@ public class SnippetsActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         getWindow().setDecorFitsSystemWindows(false);
         SettingsScreen screen = new SettingsScreen(this, Tr.t("텍스트 확장"), true);
+        io.github.moooooomin.key2toolkit.onboarding.FeatureHelp.demo(screen, io.github.moooooomin.key2toolkit.onboarding.DemoView.TEXT_SCENES);
         status = screen.group(null);
         screen.note(Tr.t("입력창에서 정해 둔 말(예: ':웃음')을 치고 띄어쓰면 그 자리에서 바뀝니다. ")
                 + Tr.t("':' 또는 ';'로 시작하는 말만 바꿉니다. 비밀번호 칸은 건너뛰고, 입력 내용은 저장하거나 보내지 않습니다."));
@@ -52,6 +53,7 @@ public class SnippetsActivity extends AppCompatActivity {
         status.actionRow(io.github.moooooomin.key2.common.R.drawable.ic_m3_accessibility, Tr.t("텍스트 확장 서비스"),
                 on ? Tr.t("켜짐") : Tr.t("꺼짐 · 접근성에서 'KEY2 텍스트 확장'을 켜 주세요"),
                 v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+        io.github.moooooomin.key2toolkit.onboarding.FeatureHelp.accessibilityGuide(this, status, TextExpandService.class, getString(io.github.moooooomin.key2toolkit.R.string.text_label), false);
         list.clear();
         for (Map.Entry<String, String> e : SnippetStore.all(this).entrySet()) {
             ImageButton delete = new ImageButton(this);

@@ -67,13 +67,13 @@ public class OnboardingActivity extends AppCompatActivity {
             Tr.t("켜 둔 기능은 바로 동작합니다. 나중에 툴킷 화면에서 하나씩 켜고 끌 수 있고, 이 안내도 다시 볼 수 있습니다.")},
     };
     private static final int[][] SCENES = {
-        {DemoView.IME, DemoView.SHORTCUT, DemoView.POINTER},
-        {DemoView.IME},
-        {DemoView.SHORTCUT, DemoView.COMMAND},
+        {DemoView.INDICATOR, DemoView.SHORTCUT, DemoView.POINTER},
+        {DemoView.INDICATOR, DemoView.LANG_KEY},
+        {DemoView.SHORTCUT, DemoView.COMMAND, DemoView.CALC},
         DemoView.APP_KEY_SCENES,
         DemoView.TOUCHPAD,
         DemoView.TWEAK_SCENES,
-        {DemoView.EXPAND},
+        DemoView.TEXT_SCENES,
         {DemoView.SHADE},
         {DemoView.DOTS, DemoView.HUB},
         DemoView.ALL,
@@ -199,7 +199,7 @@ public class OnboardingActivity extends AppCompatActivity {
             body.setAlpha(0f);
             title.animate().alpha(1f).setDuration(220).start();
             body.animate().alpha(1f).setDuration(220).start();
-            demo.setScenes(SCENES[page]);
+            shownScenes = null;   // showSetup below picks them
         }
         boolean last = page == PAGES.length - 1;
         next.setText(last ? Tr.t("시작") : Tr.t("다음"));
@@ -218,9 +218,30 @@ public class OnboardingActivity extends AppCompatActivity {
         showSetup();
     }
 
+    /** This page's scenes, followed by how to turn its service on while it is off. */
+    private void showScenes(int setup) {
+        Class<? extends AccessibilityService> service = setup == SETUP_IME ? ImeIndicatorService.class
+                : setup == SETUP_KEYS ? KeyShortcutService.class
+                : setup == SETUP_TOUCHPAD ? TouchpadService.class
+                : setup == SETUP_TEXT ? TextExpandService.class : null;
+        int label = setup == SETUP_IME ? io.github.moooooomin.key2toolkit.R.string.service_label
+                : setup == SETUP_KEYS ? io.github.moooooomin.key2toolkit.R.string.keys_label
+                : setup == SETUP_TOUCHPAD ? io.github.moooooomin.key2toolkit.R.string.touchpad_label
+                : io.github.moooooomin.key2toolkit.R.string.text_label;
+        int[] scenes = FeatureHelp.withGuide(this, SCENES[page], service);
+        if (!java.util.Arrays.equals(scenes, shownScenes)) {
+            shownScenes = scenes;
+            demo.setServiceLabel(getString(label));
+            demo.setScenes(scenes);
+        }
+    }
+
+    private int[] shownScenes;
+
     /** The state line and buttons of this page's switch. */
     private void showSetup() {
         int setup = SETUP[page];
+        showScenes(setup);
         boolean restricted = ToolkitPrefs.restrictedByAndroid(this);
         extra.setVisibility(View.GONE);
         action.setVisibility(View.VISIBLE);

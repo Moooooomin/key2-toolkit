@@ -13,7 +13,8 @@ import java.util.Map;
 import io.github.moooooomin.key2.common.R;
 import io.github.moooooomin.key2.common.ui.SettingsScreen;
 import io.github.moooooomin.key2toolkit.ToolkitPrefs;
-import io.github.moooooomin.key2toolkit.touchpad.MouseBridge;
+import io.github.moooooomin.key2toolkit.touchpad.MouseBridge;
+
 import io.github.moooooomin.key2.common.Tr;
 
 /**
@@ -59,6 +60,7 @@ public class AppKeysActivity extends AppCompatActivity {
         status.actionRow(R.drawable.ic_m3_accessibility, Tr.t("키 단축키 서비스"),
                 on ? Tr.t("켜짐") : Tr.t("꺼짐 · 접근성에서 'KEY2 키 단축키'를 켜 주세요"),
                 v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+        io.github.moooooomin.key2toolkit.onboarding.FeatureHelp.accessibilityGuide(this, status, KeyShortcutService.class, getString(io.github.moooooomin.key2toolkit.R.string.keys_label), false);
         String shizuku = MouseBridge.permitted() ? Tr.t("켜짐 · PC 키를 보낼 수 있습니다")
                 : MouseBridge.shizukuRunning() ? Tr.t("허용이 필요합니다 · 눌러서 허용")
                 : Tr.t("꺼짐 · PC 키를 쓰려면 Shizuku를 켜 주세요 (단독 키 스크롤은 없어도 됩니다)");

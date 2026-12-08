@@ -99,6 +99,26 @@
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
         <activity
+            android:name=".ime.IndicatorActivity"
+            android:exported="false"
+            android:label="@string/service_label" />
+
+        <activity
+            android:name=".command.CommandHelpActivity"
+            android:exported="false"
+            android:label="@string/label_command" />
+
+        <activity
+            android:name=".dots.DotsActivity"
+            android:exported="false"
+            android:label="@string/label_dots" />
+
+        <activity
+            android:name=".hub.HubActivity"
+            android:exported="false"
+            android:label="@string/label_hub" />
+
+        <activity
             android:name=".lang.LangKeyActivity"
             android:exported="false"
             android:label="@string/label_lang_key" />

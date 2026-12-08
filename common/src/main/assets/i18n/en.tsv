@@ -919,3 +919,69 @@ T → 맨 위	T → top
 키 편의 기능 · Peek	Key helpers · Peek
 화면을 어둡게 가리고 띠 하나만 보이게 해서 옆 사람이 못 보게 합니다. 빠른 설정 타일이나 툴킷 아이콘을 길게 눌러 켭니다.	Darkens the screen except one band so people beside you can't see it. Turn it on from the quick settings tile or by long-pressing the Toolkit icon.
 화면을 어둡게 가리고 띠 하나만 보이게 해서 옆 사람이 못 보게 합니다. 오른쪽 손잡이로 띠를 옮깁니다.	Darkens the screen except one band so people beside you can't see it. Move the band with the handle on the right.
+%1$s 바로가기	%1$s shortcut
+%1$s 사용	Use %1$s
+%1$s에서 기기를 완전히 제어하도록 허용하시겠습니까?	Allow %1$s to have full control of your device?
+' → 사용을 켜고 '허용'을 누릅니다.	' → turn on Use and tap Allow.
+'블루투스', '배터리'처럼 설정 이름 · Enter로 그 화면 열기	Setting names like 'Bluetooth' or 'Battery' · Enter opens that screen
+'제한된 설정'이라고 나오면	If it says 'Restricted setting'
+12*3+4처럼 식을 치면 답이 나오고 Enter로 복사	Type a sum like 12*3+4 for the answer · Enter copies it
+;메일	;mail
+Enter로 전화, Alt + Enter로 문자 · 처음 한 번 연락처 권한을 묻습니다	Enter calls, Alt + Enter texts · asks for the contacts permission once
+KEY2 런처의 생산성 탭(오른쪽 끝 손잡이) → '알림'에서 J/K로 고르고, Enter로 열고, R로 그 자리에서 답장하고, D로 지웁니다. 	In KEY2 Launcher's productivity tab (the handle on the right edge) → 'Notifications', pick with J/K, open with Enter, reply right there with R and dismiss with D. 
+Shift + Space → EN · 진동 두 번	Shift + Space → EN · buzzes twice
+Shift + Space → KR · 진동 한 번	Shift + Space → KR · buzzes once
+Shift + Space 등 원하는 키로 언어 바꾸기 · 진동으로 알림	Switch languages with Shift + Space or a key you pick · with a buzz
+↑ ↓(Sym + W/S)로 고르고 Enter로 실행, Esc나 뒤로 가기로 닫습니다. 연락처는 이 폰 안에서만 찾습니다.	Pick with ↑ ↓ (Sym + W/S), run with Enter, close with Esc or Back. Contacts are searched only on this phone.
+① 알림 허용	① Allow notifications
+② 접근성에서 '한/영 표시' 켜기	② Turn on 'KR/EN indicator' in Accessibility
+거부	Deny
+계산	Math
+긴 글도	Longer text too
+꺼짐 · 눌러서 'KEY2 런처 알림 점'의 '알림 액세스 허용'을 켜 주세요	Off · tap and turn on 'Allow notification access' for 'KEY2 Launcher notification dots'
+꺼짐 · 눌러서 접근성 열기 → 아래 그림처럼	Off · tap to open Accessibility → as in the picture below
+꺼짐 · 눌러서 허용 (KR · EN은 알림 아이콘으로 표시됩니다)	Off · tap to allow (KR · EN is shown as a notification icon)
+꺼짐 · 알림을 런처의 생산성 탭에서 키로 확인 · 답장 (선택)	Off · read and reply to notifications with keys in the launcher's productivity tab (optional)
+다운로드한 앱	Downloaded apps
+맨 아래 줄 · 친 말을 웹에서 검색	The last line · searches the web for what you typed
+먼저 '제한된 설정' 허용	First allow 'restricted settings'
+명령창에 식을 치면 바로 답이 나오고, Enter를 누르면 답이 복사됩니다.	Type a sum in the command palette and the answer shows right away; Enter copies it.
+번호를 치고 Enter로 전화, Alt + Enter로 문자	Type a number, Enter calls, Alt + Enter texts
+보안을 위해 지금은 이 설정을	For your security, this setting is
+사용 안 함	Off
+사용할 수 없습니다.	currently unavailable.
+설정 → 접근성 → 다운로드한 앱 → '	Settings → Accessibility → Downloaded apps → '
+설치되어 있지 않습니다 · 점은 KEY2 런처 아이콘에만 뜹니다	Not installed · the dots only show on KEY2 Launcher's icons
+설치됨 · 기본 홈 앱일 때 아이콘에 점이 뜹니다	Installed · its icons get dots while it's the default home app
+스토어 밖에서 설치한 앱은 Android가 접근성을 막아 둡니다. 앱 정보 → 오른쪽 위 ⋮ → '제한된 설정 허용'을 누른 뒤 다시 켭니다.	Android blocks accessibility for apps installed from outside a store. App info → ⋮ (top right) → 'Allow restricted settings', then turn it on again.
+알림 제목과 내용은 '키보드 허브'를 켰을 때만 읽고, 메모리에만 두며 저장하거나 보내지 않습니다.	Notification titles and text are read only when the 'keyboard Hub' is on, kept in memory and never saved or sent.
+앱 정보 → 오른쪽 위 ⋮ → '제한된 설정 허용' · 스토어 밖에서 설치한 앱이라 Android가 막아 두었습니다	App info → ⋮ (top right) → 'Allow restricted settings' · Android blocks it because the app came from outside a store
+옵션	Options
+웹 검색	Web search
+이 서비스는 화면 내용을 읽지 않고, 키보드 창이 떠 있는지와 지금 키보드 언어만 확인합니다.	This service doesn't read the screen; it only checks whether the keyboard is open and its current language.
+이름이나 초성(ㅁㅈ)으로 찾고 Enter로 전화, Alt + Enter로 문자를 보냅니다.	Find a contact by name, then press Enter to call or Alt + Enter to text.
+이름이나 초성으로 (예: ㅈㄷ → 지도) · Enter로 열기	By name (e.g. ma → Maps) · Enter opens it
+이제 접근성에서 켤 수 있습니다	Now you can turn it on in Accessibility
+입력 중에 Shift + Space(또는 고른 키)를 누르면 한국어와 영어가 바뀝니다. 폰이 진동해서 알려 줍니다(한국어는 한 번, 영어는 두 번).	While typing, Shift + Space (or a key you pick) switches between Korean and English. The phone buzzes to tell you (once for Korean, twice for English).
+입력 중이 아닐 때 Speed 키만 누르고 있으면(Peek) 같은 알림이 잠깐 뜹니다.	While not typing, hold only the Speed key (Peek) to see the same notifications for a moment.
+입력창을 눌러 키보드가 열리면 상단바 시계 옆에 KR이 뜨고, 언어를 바꾸면 EN으로 바뀝니다. 키보드를 닫으면 사라집니다.	Tap a text field and when the keyboard opens, KR shows next to the clock; switch the language and it turns to EN. Close the keyboard and it goes away.
+저장용량 및 캐시	Storage & cache
+전화번호	Phone numbers
+점 모양(점 · 숫자)은 KEY2 런처 설정의 '알림 배지 모양'에서 바꿉니다.	Change the look (dot · number) in KEY2 Launcher's settings under 'Notification badge style'.
+제한된 설정	Restricted setting
+제한된 설정 허용	Allow restricted settings
+주소 · 메일 · 인사말처럼 자주 쓰는 글을 ';메일' 같은 말에 넣어 두면 띄어쓰기 한 번에 펼쳐집니다.	Put text you type often (an address, an email, a greeting) under a word like ';mail' and one space expands it.
+칠 수 있는 것	What you can type
+켜는 방법	How to turn it on
+켜는 방법 보기	See how to turn it on
+켜면 알림 제목·내용을 읽어 런처의 허브와 Peek에 보여 줍니다. 폰 메모리에만 두고 저장하거나 보내지 않습니다(툴킷에는 인터넷 권한이 없습니다).	When on, the toolkit reads notification titles and text to show them in the launcher's Hub and in Peek. They stay in the phone's memory and are never saved or sent (the toolkit has no internet permission).
+켜졌습니다	Turned on
+켜짐 · 런처 생산성 탭 → 알림 · Peek	On · launcher productivity tab → Notifications · Peek
+켜짐 · 알림 접근이 필요합니다	On · needs notification access
+켜짐 · 어디서든 Speed + Space로 열립니다	On · Speed + Space opens it anywhere
+키보드 허브 사용	Use the keyboard Hub
+키보드가 열려 있을 때만 상단바 시계 옆에 지금 입력 언어(KR · EN)를 보여 줍니다. 	Shows the current input language (KR · EN) next to the clock, only while the keyboard is open. 
+키보드가 열리면 KR	Keyboard opens: KR
+키보드를 닫으면 사라지고, 상단바를 내리면 '한국어 입력 중'처럼 글로도 보입니다.	It goes away when the keyboard closes; pull down the status bar to see it in words ('Typing Korean').
+툴킷은 어떤 앱에 알림이 몇 개 있는지만 KEY2 런처에 알려 줍니다. 	The toolkit only tells KEY2 Launcher how many notifications each app has. 
+함께 쓰면 좋은 기능	Goes well with

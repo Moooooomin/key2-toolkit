@@ -20,4 +20,5 @@
     <string name="label_command">명령창</string>
     <string name="label_touchpad">터치패드</string>
     <string name="label_dots">KEY2 런처 알림 점</string>
+    <string name="label_hub">키보드 허브</string>
 </resources>

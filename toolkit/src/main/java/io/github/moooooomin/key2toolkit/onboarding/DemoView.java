@@ -27,18 +27,27 @@ import io.github.moooooomin.key2.common.Tr;
  */
 public final class DemoView extends View {
 
-    public static final int POINTER = 0, SCROLL = 1, SPEED_TOGGLE = 2, TEXT_CURSOR = 3, IME = 4, SHORTCUT = 5,
+    public static final int POINTER = 0, SCROLL = 1, SPEED_TOGGLE = 2, TEXT_CURSOR = 3, INDICATOR = 4, SHORTCUT = 5,
             COMMAND = 6, EXPAND = 7, DOTS = 8, APP_KEYS = 9, PC_LAYER = 10, STICKY = 11, SELECT = 12, PEEK = 13,
-            SHADE = 14, HUB = 15, REMAP = 16;
-    /** Every scene, for an overview. */
-    public static final int[] ALL = {IME, SHORTCUT, COMMAND, APP_KEYS, PC_LAYER, POINTER, SCROLL, TEXT_CURSOR, SELECT,
-            STICKY, EXPAND, PEEK, HUB, SHADE, DOTS};
+            SHADE = 14, HUB = 15, REMAP = 16, LANG_KEY = 17, CALC = 18, CONTACT = 19, ACCESSIBILITY = 20, SNIPPET = 21,
+            RESTRICTED = 22;
+    /** Every feature's scene, for an overview. */
+    public static final int[] ALL = {INDICATOR, LANG_KEY, SHORTCUT, COMMAND, APP_KEYS, PC_LAYER, POINTER, SCROLL, TEXT_CURSOR,
+            SELECT, STICKY, EXPAND, PEEK, HUB, SHADE, DOTS};
     /** The touch pad's scenes, in order. */
     public static final int[] TOUCHPAD = {POINTER, SCROLL, SPEED_TOGGLE, TEXT_CURSOR, SELECT};
     /** Keys inside apps: single keys and the PC key layer. */
     public static final int[] APP_KEY_SCENES = {APP_KEYS, PC_LAYER};
     /** Key helpers: sticky Shift, selecting, remapping, Peek. */
     public static final int[] TWEAK_SCENES = {STICKY, SELECT, REMAP, PEEK};
+    /** Speed key shortcuts and the command palette they open. */
+    public static final int[] SPEED_SCENES = {SHORTCUT, COMMAND};
+    /** The command palette: apps, arithmetic, contacts. */
+    public static final int[] COMMAND_SCENES = {COMMAND, CALC, CONTACT};
+    /** Text expansion: an emoji and a longer text. */
+    public static final int[] TEXT_SCENES = {EXPAND, SNIPPET};
+    /** The keyboard Hub in the launcher and Peek, which shows the same notifications. */
+    public static final int[] HUB_SCENES = {HUB, PEEK};
 
     // Geometry of the illustration (key2-illustration.js, drawn 966 x 2000 with 6 units of margin).
     private static final float IMG_W = 966f, IMG_H = 2000f;
@@ -56,7 +65,7 @@ public final class DemoView extends View {
             {Tr.t("두 손가락으로 스크롤"), Tr.t("두 손가락으로 위아래로 쓸면 화면이 손가락을 따라 움직이고, 떼면 미끄러지듯 이어집니다.")},
             {Tr.t("Speed 키 두 번"), Tr.t("Speed 키를 빠르게 두 번 누르면 기본(스크롤)과 커서 모드가 바뀝니다.")},
             {Tr.t("글자 커서"), Tr.t("입력 중에 Speed 키를 누른 채 좌우로 쓸면 글자 커서가 한 칸씩 움직입니다.")},
-            {Tr.t("한/영 표시"), Tr.t("Shift + Space로 입력 언어를 바꾸면 상단바에 KR · EN이 바로 보입니다.")},
+            {Tr.t("한/영 표시"), Tr.t("입력창을 눌러 키보드가 열리면 상단바 시계 옆에 KR이 뜨고, 언어를 바꾸면 EN으로 바뀝니다. 키보드를 닫으면 사라집니다.")},
             {Tr.t("Speed 키 단축키"), Tr.t("Speed 키를 누른 채 글자를 누르면 그 글자에 지정한 앱이 어디서든 열립니다.")},
             {Tr.t("명령창"), Tr.t("Speed + Space로 명령창을 열고 앱 · 연락처 · 설정 · 계산 · 웹 검색을 칩니다.")},
             {Tr.t("텍스트 확장"), Tr.t("':웃음'처럼 정해 둔 말을 치고 띄어쓰면 지정한 글로 바뀝니다.")},
@@ -69,8 +78,19 @@ public final class DemoView extends View {
             {Tr.t("프라이버시 셰이드"), Tr.t("화면을 어둡게 가리고 띠 하나만 보이게 해서 옆 사람이 못 보게 합니다. 오른쪽 손잡이로 띠를 옮깁니다.")},
             {Tr.t("키보드 허브"), Tr.t("런처 생산성 탭의 '알림'에서 J/K로 고르고 Enter로 열고, R로 그 자리에서 답장합니다.")},
             {Tr.t("키 바꾸기"), Tr.t("잘 안 쓰는 키(예: $)를 오른쪽 Shift나 Esc 같은 다른 키로 바꿉니다.")},
+            {Tr.t("한/영 전환 키"), Tr.t("입력 중에 Shift + Space(또는 고른 키)를 누르면 한국어와 영어가 바뀝니다. 폰이 진동해서 알려 줍니다(한국어는 한 번, 영어는 두 번).")},
+            {Tr.t("계산"), Tr.t("명령창에 식을 치면 바로 답이 나오고, Enter를 누르면 답이 복사됩니다.")},
+            {Tr.t("연락처"), Tr.t("이름이나 초성(ㅁㅈ)으로 찾고 Enter로 전화, Alt + Enter로 문자를 보냅니다.")},
+            {Tr.t("켜는 방법"), ""},   // built from the service's name, see layoutCaption
+            {Tr.t("긴 글도"), Tr.t("주소 · 메일 · 인사말처럼 자주 쓰는 글을 ';메일' 같은 말에 넣어 두면 띄어쓰기 한 번에 펼쳐집니다.")},
+            {Tr.t("'제한된 설정'이라고 나오면"), Tr.t("스토어 밖에서 설치한 앱은 Android가 접근성을 막아 둡니다. 앱 정보 → 오른쪽 위 ⋮ → '제한된 설정 허용'을 누른 뒤 다시 켭니다.")},
     };
-    private static final float[] SECONDS = {6f, 5f, 4.5f, 5.5f, 5f, 4.6f, 5.4f, 4.8f, 5f, 6.4f, 6f, 6f, 5f, 5f, 5.4f, 6.4f, 4.6f};
+    private static final float[] SECONDS = {6f, 5f, 4.5f, 5.5f, 7f, 4.6f, 5.4f, 4.8f, 5f, 6.4f, 6f, 6f, 5f, 5f, 5.4f, 6.4f, 4.6f,
+            6.4f, 5.2f, 5.8f, 8.5f, 4.8f, 6f};
+    /** Section headers in the drawn Settings screens (dark, like the phone's). */
+    private static final int SETTINGS_ACCENT = 0xFFD0BCFF;
+    /** The back key under the screen, on the drawing. */
+    private static final RectF BACK = new RectF(204, 1392, 304, 1466);
     private static final String[] ROWS = {Tr.t("네트워크 및 인터넷"), Tr.t("연결된 기기"), Tr.t("앱"), Tr.t("알림"), Tr.t("배터리"), Tr.t("저장용량"), Tr.t("소리 및 진동"),
             Tr.t("디스플레이"), Tr.t("배경화면 및 스타일"), Tr.t("접근성"), Tr.t("보안 및 개인정보"), Tr.t("위치"), Tr.t("시스템")};
     private static final int[] ROW_COLORS = {0xFF8AB4F8, 0xFF81C995, 0xFFF28B82, 0xFFFDD663, 0xFF78D9EC, 0xFFC58AF9,
@@ -94,6 +114,14 @@ public final class DemoView extends View {
     private float scale = 1f, offX, offY, captionX;
     private StaticLayout title, body;
     private boolean shown;
+    /** The accessibility service the "how to turn it on" scene walks to, as Settings lists it. */
+    private String serviceLabel = "";
+    private StaticLayout dialogText;
+    /** How far the compose field sits above its usual place (the on-screen keyboard bar is open). */
+    private float composeLift;
+    private final Path shape = new Path();
+    /** The toolkit's services as Settings → Accessibility → Downloaded apps lists them. */
+    private final String[] services;
 
     public DemoView(Context context, int[] scenes, boolean caption) {
         super(context);
@@ -105,6 +133,8 @@ public final class DemoView extends View {
         this.scene = scenes[0];
         density = getResources().getDisplayMetrics().density;
         device = BitmapFactory.decodeResource(getResources(), R.drawable.key2_device);
+        services = new String[] {context.getString(R.string.keys_label), context.getString(R.string.touchpad_label),
+                context.getString(R.string.text_label), context.getString(R.string.service_label)};
         captionTitle.setTextSize(17 * density);
         captionTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         captionTitle.setColor(onSurface);
@@ -129,6 +159,14 @@ public final class DemoView extends View {
         index = 0;
         scene = scenes[0];
         startMs = SystemClock.uptimeMillis();
+        layoutCaption(getWidth());
+        invalidate();
+    }
+
+    /** The accessibility service (its name in Settings) that {@link #ACCESSIBILITY} turns on. */
+    public void setServiceLabel(String label) {
+        serviceLabel = label == null ? "" : label;
+        dialogText = null;
         layoutCaption(getWidth());
         invalidate();
     }
@@ -171,7 +209,8 @@ public final class DemoView extends View {
             return;
         }
         int width = Math.max(1, Math.round(w - captionX));
-        String[] s = CAPTIONS[scene];
+        String[] s = scene != ACCESSIBILITY ? CAPTIONS[scene] : new String[] {CAPTIONS[scene][0],
+                Tr.t("설정 → 접근성 → 다운로드한 앱 → '") + serviceLabel + Tr.t("' → 사용을 켜고 '허용'을 누릅니다.")};
         title = StaticLayout.Builder.obtain(s[0], 0, s[0].length(), captionTitle, width).build();
         body = StaticLayout.Builder.obtain(s[1], 0, s[1].length(), captionBody, width)
                 .setAlignment(Layout.Alignment.ALIGN_NORMAL).setLineSpacing(0, 1.15f).build();
@@ -190,16 +229,24 @@ public final class DemoView extends View {
         canvas.save();
         canvas.translate(offX, offY);
         canvas.scale(scale, scale);
+        canvas.translate(shake(t), 0);
         dst.set(0, 0, (int) IMG_W, (int) IMG_H);
         canvas.drawBitmap(device, null, dst, bitmapPaint);
         canvas.save();
         canvas.clipRect(SCREEN);
+        composeLift = 0f;
         switch (scene) {
             case POINTER: pointerScene(canvas, t); break;
             case SCROLL: scrollScene(canvas, t); break;
             case SPEED_TOGGLE: speedScene(canvas, t); break;
             case TEXT_CURSOR: textScene(canvas, t); break;
-            case IME: imeScene(canvas, t); break;
+            case INDICATOR: indicatorScene(canvas, t); break;
+            case LANG_KEY: langKeyScene(canvas, t); break;
+            case CALC: calcScene(canvas, t); break;
+            case CONTACT: contactScene(canvas, t); break;
+            case ACCESSIBILITY: accessibilityScene(canvas, t); break;
+            case SNIPPET: snippetScene(canvas, t); break;
+            case RESTRICTED: restrictedScene(canvas, t); break;
             case SHORTCUT: shortcutScene(canvas, t); break;
             case COMMAND: commandScene(canvas, t); break;
             case DOTS: dotsScene(canvas, t); break;
@@ -304,18 +351,425 @@ public final class DemoView extends View {
         c.drawCircle(SCREEN.right - u(34), SCREEN.bottom - u(46), u(20), p);
     }
 
-    /** Typing in a message: Shift + Space switches the language, and the status bar shows KR or EN. */
-    private void imeScene(Canvas c, float t) {
+    /**
+     * The KR/EN indicator: tapping the message field opens the keyboard and KR shows next to the
+     * clock (enlarged in a callout: it is tiny on the drawing); Shift + Space makes it EN; Back
+     * closes the keyboard and the letters go away.
+     */
+    private void indicatorScene(Canvas c, float t) {
         messageScreen(c, "", 0f);
-        boolean en = (t > 0.32f && t < 0.72f);
+        float open = ease(seg(t, 0.16f, 0.24f)) * (1f - ease(seg(t, 0.8f, 0.86f)));
+        boolean en = t > 0.46f;
+        String typed = t < 0.27f ? "" : !en ? typing("안녕", seg(t, 0.27f, 0.38f)) : "안녕 " + typing("hi", seg(t, 0.53f, 0.63f));
+        keyboardBar(c, open);
+        composeText(c, typed);
+        tap(c, SCREEN.left + u(130), SCREEN.bottom - u(46), bump(t, 0.07f, 0.19f));
         String lang = en ? "EN" : "KR";
-        float pop = Math.max(bump(t, 0.3f, 0.45f), bump(t, 0.7f, 0.85f));
-        p.setColor(accent);
-        r.set(SCREEN.left + u(56), SCREEN.top + u(4), SCREEN.left + u(56) + u(26 + 6 * pop), SCREEN.top + u(20 + 2 * pop));
-        c.drawRoundRect(r, u(4), u(4), p);
-        label(c, lang, r.centerX(), r.bottom - u(4.5f), u(11 + 2 * pop), 0xFF1F1F1F, true);
-        String typed = en ? "see you" : Tr.t("내일 봐요");
-        composeText(c, typed.substring(0, Math.min(typed.length(), (int) (seg(t, en ? 0.45f : 0.05f, en ? 0.62f : 0.22f) * typed.length() + 0.99f))));
+        float pop = Math.max(bump(t, 0.18f, 0.3f), bump(t, 0.44f, 0.56f));
+        statusLang(c, lang, open);
+        magnifier(c, lang, ease(seg(t, 0.17f, 0.23f)) * (1f - ease(seg(t, 0.94f, 0.99f))), open, pop);
+        String chip = t > 0.8f && t < 0.97f ? Tr.t("키보드가 닫히면 사라집니다")
+                : t > 0.44f && t < 0.66f ? "Shift + Space → EN"
+                : t > 0.24f && t < 0.42f ? Tr.t("키보드가 열리면 KR") : null;
+        if (chip != null) chip(c, chip, SCREEN.centerX(), SCREEN.bottom - u(150));
+    }
+
+    /**
+     * The Korean/English key: Shift + Space while typing switches the language, the phone buzzes
+     * (twice for English, once for Korean) with a beep, and the status bar follows.
+     */
+    private void langKeyScene(Canvas c, float t) {
+        messageScreen(c, "", 0f);
+        keyboardBar(c, 1f);
+        String typed = typing("네", seg(t, 0.06f, 0.14f));
+        if (t > 0.38f) typed += " " + typing("OK", seg(t, 0.4f, 0.52f));
+        if (t > 0.78f) typed += " " + typing("좋아요", seg(t, 0.8f, 0.92f));
+        composeText(c, typed);
+        String lang = t > 0.3f && t < 0.72f ? "EN" : "KR";
+        float pop = Math.max(bump(t, 0.28f, 0.42f), bump(t, 0.7f, 0.84f));
+        statusLang(c, lang, 1f);
+        magnifier(c, lang, 1f, 1f, pop);
+        sound(c, SCREEN.right - u(56), SCREEN.top + u(74), Math.max(bump(t, 0.3f, 0.44f), bump(t, 0.72f, 0.86f)));
+        if (t > 0.28f && t < 0.52f) chip(c, Tr.t("Shift + Space → EN · 진동 두 번"), SCREEN.centerX(), SCREEN.bottom - u(150));
+        if (t > 0.7f && t < 0.94f) chip(c, Tr.t("Shift + Space → KR · 진동 한 번"), SCREEN.centerX(), SCREEN.bottom - u(150));
+    }
+
+    /** Arithmetic in the command palette: the answer shows while typing, Enter copies it. */
+    private void calcScene(Canvas c, float t) {
+        messageScreen(c, "", 0f);
+        composeText(c, "");
+        float open = ease(seg(t, 0.12f, 0.24f)) * (1f - ease(seg(t, 0.7f, 0.78f)));
+        if (open > 0f) {
+            String q = typing("12*3+4", seg(t, 0.3f, 0.52f));
+            String answer = q.equals("12*3") ? "36" : q.equals("12*3+4") ? "40" : null;
+            String web = Tr.t("웹에서 '") + q + Tr.t("' 검색");
+            if (q.isEmpty()) {
+                palette(c, open, q, new String[0][], new int[0], -1);
+            } else if (answer != null) {
+                palette(c, open, q, new String[][] {{"= " + answer, Tr.t("Enter: 결과 복사")}, {web, null}},
+                        new int[] {0xFF8AB4F8, 0xFF5F6368}, t > 0.56f ? 0 : -1);
+            } else {
+                palette(c, open, q, new String[][] {{web, null}}, new int[] {0xFF5F6368}, -1);
+            }
+        }
+        if (t > 0.7f && t < 0.95f) chip(c, Tr.t("복사했습니다") + " · 40", SCREEN.centerX(), SCREEN.bottom - u(130));
+    }
+
+    /** A contact found by her initials in the command palette; Alt + Enter starts a text to her. */
+    private void contactScene(Canvas c, float t) {
+        messageScreen(c, "", 0f);
+        composeText(c, "");
+        String name = Tr.t("민지");
+        float open = ease(seg(t, 0.1f, 0.22f)) * (1f - ease(seg(t, 0.68f, 0.74f)));
+        if (open > 0f) {
+            String q = typing(Tr.isKorean() ? "ㅁㅈ" : "Min", seg(t, 0.28f, 0.44f));
+            if (q.isEmpty()) {
+                palette(c, open, q, new String[0][], new int[0], -1);
+            } else {
+                palette(c, open, q, new String[][] {{name, "010-1234-5678" + Tr.t(" · Enter 전화, Alt+Enter 문자")},
+                        {Tr.t("웹에서 '") + q + Tr.t("' 검색"), null}}, new int[] {0xFF1A73E8, 0xFF5F6368}, t > 0.48f ? 0 : -1);
+            }
+        }
+        float reveal = ease(seg(t, 0.68f, 0.8f));
+        if (reveal > 0f && t < 0.97f) {
+            // the messages app opens a new text to her
+            c.save();
+            shape.reset();
+            shape.addCircle(SCREEN.centerX(), SCREEN.bottom - u(46), reveal * (float) Math.hypot(SCREEN.width(), SCREEN.height()), Path.Direction.CW);
+            c.clipPath(shape);
+            p.setColor(0xFF1F1F1F);
+            c.drawRect(SCREEN, p);
+            statusBar(c);
+            label(c, "←  " + name, SCREEN.left + u(20), SCREEN.top + u(60), u(20), 0xFFE3E3E3, false);
+            label(c, "010-1234-5678", SCREEN.left + u(48), SCREEN.top + u(84), u(13), 0xFF9AA0A6, false);
+            composeText(c, "");
+            c.restore();
+        }
+        if (t > 0.5f && t < 0.68f) chip(c, "Alt + Enter → " + Tr.t("문자"), SCREEN.centerX(), SCREEN.bottom - u(130));
+    }
+
+    /** ";메일" and a space become the whole address. */
+    private void snippetScene(Canvas c, float t) {
+        messageScreen(c, "", 0f);
+        String key = Tr.t(";메일");
+        composeText(c, t < 0.6f ? typing(key, seg(t, 0.08f, 0.5f)) : "hello@example.com ");
+        if (t > 0.6f && t < 0.94f) chip(c, key + " → hello@example.com", SCREEN.centerX(), SCREEN.bottom - u(130));
+    }
+
+    /**
+     * Turning on an accessibility service, as Settings shows it: Settings → Accessibility → the
+     * service under "Downloaded apps" → its "Use" switch → "Allow" in Android's warning.
+     */
+    private void accessibilityScene(Canvas c, float t) {
+        if (t < 0.2f) {
+            float offset = ease(seg(t, 0.02f, 0.1f)) * u(300);
+            float press = bump(t, 0.11f, 0.2f);
+            settingsList(c, offset, 9, press);   // 접근성
+            tap(c, SCREEN.left + u(170), SCREEN.top + u(100 + 9 * 64 + 32) - offset, press);
+        } else if (t < 0.46f) {
+            float press = bump(t, 0.34f, 0.44f);
+            int row = a11yList(c, press);
+            if (row >= 0) tap(c, SCREEN.left + u(200), SCREEN.top + u(214 + 64 * row), press);
+        } else {
+            boolean on = t > 0.8f;
+            servicePage(c, on);
+            float press = bump(t, 0.52f, 0.6f);
+            tap(c, SCREEN.right - u(56), SCREEN.top + u(232), press);
+            float dialog = ease(seg(t, 0.6f, 0.64f)) * (1f - ease(seg(t, 0.8f, 0.83f)));
+            if (dialog > 0f) {
+                float allowY = warningDialog(c, dialog);
+                tap(c, SCREEN.centerX(), allowY, bump(t, 0.72f, 0.8f));
+            }
+            if (on) chip(c, "✓ " + Tr.t("켜졌습니다"), SCREEN.centerX(), SCREEN.bottom - u(60));
+        }
+    }
+
+    /**
+     * Android's "restricted setting" for an app from outside a store: the service can't be turned
+     * on until App info → ⋮ → "Allow restricted settings".
+     */
+    private void restrictedScene(Canvas c, float t) {
+        if (t < 0.34f) {
+            float press = bump(t, 0.04f, 0.12f);
+            int row = a11yList(c, press);
+            if (row >= 0) tap(c, SCREEN.left + u(200), SCREEN.top + u(214 + 64 * row), press);
+            float d = ease(seg(t, 0.13f, 0.17f)) * (1f - ease(seg(t, 0.3f, 0.34f)));
+            if (d > 0f) {
+                p.setColor(Color.argb((int) (150 * d), 0, 0, 0));
+                c.drawRect(SCREEN, p);
+                p.setColor(Color.argb((int) (255 * d), 50, 47, 55));
+                r.set(SCREEN.left + u(28), SCREEN.top + u(220), SCREEN.right - u(28), SCREEN.top + u(400));
+                c.drawRoundRect(r, u(26), u(26), p);
+                int a = (int) (255 * d);
+                label(c, Tr.t("제한된 설정"), SCREEN.centerX(), r.top + u(52), u(22), Color.argb(a, 230, 225, 229), true);
+                label(c, Tr.t("보안을 위해 지금은 이 설정을"), SCREEN.centerX(), r.top + u(88), u(14), Color.argb(a, 202, 196, 208), true);
+                label(c, Tr.t("사용할 수 없습니다."), SCREEN.centerX(), r.top + u(110), u(14), Color.argb(a, 202, 196, 208), true);
+                label(c, Tr.t("확인"), r.right - u(48), r.bottom - u(26), u(15), Color.argb(a, 208, 188, 255), true);
+                tap(c, r.right - u(48), r.bottom - u(31), bump(t, 0.24f, 0.31f));
+            }
+        } else {
+            // App info: ⋮ at the top right → "Allow restricted settings"
+            p.setColor(0xFF201E24);
+            c.drawRect(SCREEN, p);
+            statusBar(c);
+            label(c, "←", SCREEN.left + u(20), SCREEN.top + u(64), u(22), 0xFFE6E1E5, false);
+            label(c, "⋮", SCREEN.right - u(28), SCREEN.top + u(64), u(24), 0xFFE6E1E5, true);
+            p.setColor(0xFF2F6BFF);
+            r.set(SCREEN.centerX() - u(32), SCREEN.top + u(110), SCREEN.centerX() + u(32), SCREEN.top + u(174));
+            c.drawRoundRect(r, u(18), u(18), p);
+            label(c, Tr.t("KEY2 툴킷"), SCREEN.centerX(), SCREEN.top + u(210), u(22), 0xFFE6E1E5, true);
+            String[] rows = {Tr.t("알림"), Tr.t("권한"), Tr.t("저장용량 및 캐시"), Tr.t("배터리")};
+            for (int i = 0; i < rows.length; i++) {
+                label(c, rows[i], SCREEN.left + u(24), SCREEN.top + u(280 + 60 * i), u(17), 0xFFE6E1E5, false);
+            }
+            tap(c, SCREEN.right - u(28), SCREEN.top + u(56), bump(t, 0.4f, 0.48f));
+            float menu = ease(seg(t, 0.47f, 0.51f)) * (1f - ease(seg(t, 0.66f, 0.7f)));
+            if (menu > 0f) {
+                p.setColor(Color.argb((int) (255 * menu), 50, 47, 55));
+                r.set(SCREEN.right - u(250), SCREEN.top + u(40), SCREEN.right - u(12), SCREEN.top + u(96));
+                c.drawRoundRect(r, u(8), u(8), p);
+                if (t > 0.58f) {
+                    p.setColor(0x22FFFFFF);
+                    c.drawRoundRect(r, u(8), u(8), p);
+                }
+                label(c, Tr.t("제한된 설정 허용"), r.left + u(18), r.centerY() + u(6), u(16), Color.argb((int) (255 * menu), 230, 225, 229), false);
+                tap(c, r.centerX(), r.centerY(), bump(t, 0.57f, 0.65f));
+            }
+            if (t > 0.72f) chip(c, Tr.t("이제 접근성에서 켤 수 있습니다"), SCREEN.centerX(), SCREEN.bottom - u(60));
+        }
+    }
+
+
+    /** Settings → Accessibility with the toolkit's services; returns the target's row (or -1). */
+    private int a11yList(Canvas c, float press) {
+        p.setColor(0xFF201E24);
+        c.drawRect(SCREEN, p);
+        statusBar(c);
+        label(c, "←", SCREEN.left + u(20), SCREEN.top + u(64), u(22), 0xFFE6E1E5, false);
+        label(c, Tr.t("접근성"), SCREEN.left + u(20), SCREEN.top + u(130), u(32), 0xFFE6E1E5, false);
+        label(c, Tr.t("다운로드한 앱"), SCREEN.left + u(20), SCREEN.top + u(170), u(13), SETTINGS_ACCENT, false);
+        String[] names = services;
+        int target = -1;
+        for (int i = 0; i < names.length; i++) {
+            float y = SCREEN.top + u(182 + 64 * i);
+            boolean mine = names[i].equals(serviceLabel);
+            if (mine) {
+                target = i;
+                if (press > 0f) {
+                    p.setColor(Color.argb((int) (60 * press), 255, 255, 255));
+                    r.set(SCREEN.left + u(6), y, SCREEN.right - u(6), y + u(64));
+                    c.drawRoundRect(r, u(14), u(14), p);
+                }
+            }
+            p.setColor(Color.WHITE);
+            r.set(SCREEN.left + u(18), y + u(12), SCREEN.left + u(58), y + u(52));
+            c.drawRoundRect(r, u(12), u(12), p);
+            p.setColor(0xFF1F4FB8);
+            r.set(SCREEN.left + u(28), y + u(25), SCREEN.left + u(48), y + u(39));
+            c.drawRoundRect(r, u(3), u(3), p);
+            labelFit(c, names[i], SCREEN.left + u(74), y + u(29), u(16), mine ? 0xFFFFFFFF : 0xFFE6E1E5, SCREEN.width() - u(90));
+            label(c, Tr.t("사용 안 함"), SCREEN.left + u(74), y + u(50), u(13), 0xFFCAC4D0, false);
+        }
+        return target;
+    }
+
+    /** The service's own page: its name and the "Use …" switch. */
+    private void servicePage(Canvas c, boolean on) {
+        p.setColor(0xFF201E24);
+        c.drawRect(SCREEN, p);
+        statusBar(c);
+        label(c, "←", SCREEN.left + u(20), SCREEN.top + u(64), u(22), 0xFFE6E1E5, false);
+        labelFit(c, serviceLabel, SCREEN.left + u(20), SCREEN.top + u(150), u(28), 0xFFE6E1E5, SCREEN.width() - u(40));
+        r.set(SCREEN.left + u(16), SCREEN.top + u(200), SCREEN.right - u(16), SCREEN.top + u(264));
+        p.setColor(on ? 0xFF6E00AE : 0xFF3A3640);
+        c.drawRoundRect(r, u(32), u(32), p);
+        labelFit(c, Tr.f("%1$s 사용", serviceLabel), r.left + u(24), r.centerY() + u(6), u(16), 0xFFFFFFFF, r.width() - u(110));
+        // the switch
+        RectF track = box;
+        track.set(r.right - u(80), r.centerY() - u(16), r.right - u(28), r.centerY() + u(16));
+        p.setColor(on ? 0xFFE8B6FF : 0xFF36343B);
+        c.drawRoundRect(track, u(16), u(16), p);
+        if (!on) {
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(u(2));
+            p.setColor(0xFF938F99);
+            c.drawRoundRect(track, u(16), u(16), p);
+            p.setStyle(Paint.Style.FILL);
+        }
+        p.setColor(on ? 0xFF4A0080 : 0xFF938F99);
+        c.drawCircle(on ? track.right - u(16) : track.left + u(16), track.centerY(), u(on ? 12 : 8), p);
+        label(c, Tr.t("옵션"), SCREEN.left + u(20), SCREEN.top + u(310), u(13), SETTINGS_ACCENT, false);
+        labelFit(c, Tr.f("%1$s 바로가기", serviceLabel), SCREEN.left + u(20), SCREEN.top + u(350), u(16), 0xFFE6E1E5, SCREEN.width() - u(110));
+        label(c, Tr.t("앱 정보"), SCREEN.left + u(20), SCREEN.top + u(420), u(16), 0xFFE6E1E5, false);
+    }
+
+    /** Android's warning before a service gets turned on; returns where "Allow" is. */
+    private float warningDialog(Canvas c, float alpha) {
+        int a = (int) (255 * alpha);
+        p.setColor(Color.argb((int) (150 * alpha), 0, 0, 0));
+        c.drawRect(SCREEN, p);
+        float left = SCREEN.left + u(24), right = SCREEN.right - u(24);
+        if (dialogText == null) {
+            TextPaint tp = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+            tp.setTextSize(u(19));
+            String s = Tr.f("%1$s에서 기기를 완전히 제어하도록 허용하시겠습니까?", serviceLabel);
+            dialogText = StaticLayout.Builder.obtain(s, 0, s.length(), tp, Math.round(right - left - u(48)))
+                    .setAlignment(Layout.Alignment.ALIGN_CENTER).setLineSpacing(0, 1.1f).build();
+        }
+        float top = SCREEN.top + u(150);
+        float textH = dialogText.getHeight();
+        r.set(left, top, right, top + u(64) + textH + u(150));
+        p.setColor(Color.argb(a, 50, 47, 55));
+        c.drawRoundRect(r, u(28), u(28), p);
+        p.setColor(Color.argb(a, 208, 188, 255));
+        c.drawCircle(SCREEN.centerX(), top + u(34), u(14), p);
+        dialogText.getPaint().setColor(Color.argb(a, 230, 225, 229));
+        c.save();
+        c.translate(left + u(24), top + u(60));
+        dialogText.draw(c);
+        c.restore();
+        float y = top + u(76) + textH;
+        RectF allow = box;
+        allow.set(left + u(24), y, right - u(24), y + u(48));
+        p.setColor(Color.argb(a, 208, 188, 255));
+        c.drawRoundRect(allow, u(24), u(24), p);
+        label(c, Tr.t("허용"), allow.centerX(), allow.centerY() + u(6), u(16), Color.argb(a, 56, 30, 114), true);
+        label(c, Tr.t("거부"), allow.centerX(), allow.bottom + u(42), u(16), Color.argb(a, 208, 188, 255), true);
+        return allow.centerY();
+    }
+
+    /** The command palette over the screen, opened by {@code open}: the query and rows of {title, subtitle}. */
+    private void palette(Canvas c, float open, String query, String[][] rows, int[] colors, int highlight) {
+        p.setColor(Color.argb((int) (140 * open), 0, 0, 0));
+        c.drawRect(SCREEN, p);
+        float rowH = u(56);
+        RectF box = this.box;
+        box.set(SCREEN.left + u(16), SCREEN.top + u(80), SCREEN.right - u(16), SCREEN.top + u(80) + u(56) + rowH * Math.max(rows.length, 3));
+        p.setColor(Color.argb((int) (255 * open), 43, 45, 48));
+        c.drawRoundRect(box, u(24), u(24), p);
+        label(c, query.isEmpty() ? Tr.t("앱 · 연락처 · 설정 · 계산 · 웹") : query, box.left + u(24), box.top + u(36), u(17),
+                query.isEmpty() ? 0xFF9AA0A6 : 0xFFE3E3E3, false);
+        for (int i = 0; i < rows.length; i++) {
+            float y = box.top + u(56) + rowH * i;
+            if (i == highlight) {
+                p.setColor(0x33FFFFFF);
+                c.drawRect(box.left, y, box.right, y + rowH, p);
+            }
+            p.setColor(colors[i]);
+            c.drawCircle(box.left + u(36), y + rowH / 2f, u(13), p);
+            boolean sub = rows[i].length > 1 && rows[i][1] != null;
+            labelFit(c, rows[i][0], box.left + u(64), y + (sub ? u(25) : u(34)), u(16), 0xFFE3E3E3, box.width() - u(80));
+            if (sub) labelFit(c, rows[i][1], box.left + u(64), y + u(44), u(12), 0xFF9AA0A6, box.width() - u(80));
+        }
+    }
+
+    /** A second rectangle for drawing ({@link #r} is often in use). */
+    private final RectF box = new RectF();
+
+    /** The language as the status bar shows it: white bold letters right after the clock. */
+    private void statusLang(Canvas c, String lang, float alpha) {
+        if (alpha <= 0f) return;
+        text.setFakeBoldText(true);
+        label(c, lang, SCREEN.left + u(58), SCREEN.top + u(17), u(12.5f), Color.argb((int) (255 * alpha), 255, 255, 255), false);
+        text.setFakeBoldText(false);
+    }
+
+    /** A callout under the status bar with its left end enlarged: the clock and the language. */
+    private void magnifier(Canvas c, String lang, float alpha, float langAlpha, float pop) {
+        if (alpha <= 0f) return;
+        int a = (int) (255 * alpha);
+        float tipX = SCREEN.left + u(66), top = SCREEN.top + u(34);
+        p.setColor(Color.argb(a, 48, 49, 52));
+        shape.reset();
+        shape.moveTo(tipX - u(10), top + u(1));
+        shape.lineTo(tipX, top - u(11));
+        shape.lineTo(tipX + u(10), top + u(1));
+        shape.close();
+        c.drawPath(shape, p);
+        r.set(SCREEN.left + u(14), top, SCREEN.left + u(196), top + u(76));
+        c.drawRoundRect(r, u(18), u(18), p);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(u(1.5f));
+        p.setColor((accent & 0x00FFFFFF) | ((int) (200 * alpha) << 24));
+        c.drawRoundRect(r, u(18), u(18), p);
+        p.setStyle(Paint.Style.FILL);
+        label(c, "12:30", r.left + u(18), r.centerY() + u(9), u(25), Color.argb(a, 227, 227, 227), false);
+        if (langAlpha > 0f) {
+            text.setFakeBoldText(true);
+            label(c, lang, r.left + u(112), r.centerY() + u(11), u(30) * (1f + 0.18f * pop),
+                    Color.argb((int) (a * langAlpha), 255, 255, 255), false);
+            text.setFakeBoldText(false);
+        }
+    }
+
+    /** The keyboard's on-screen bar (word suggestions), slid up by {@code open}; the compose field moves up with it. */
+    private void keyboardBar(Canvas c, float open) {
+        composeLift = open * u(44);
+        if (open <= 0f) return;
+        float top = SCREEN.bottom - u(44) * open;
+        p.setColor(0xFF2A2A2D);
+        c.drawRect(SCREEN.left, top, SCREEN.right, SCREEN.bottom, p);
+        float w = SCREEN.width() / 3f;
+        for (int i = 0; i < 3; i++) {
+            p.setColor(0xFF5F6368);
+            r.set(SCREEN.left + w * i + w * 0.3f, top + u(19), SCREEN.left + w * (i + 1) - w * 0.3f, top + u(25));
+            c.drawRoundRect(r, u(3), u(3), p);
+            if (i > 0) {
+                p.setColor(0xFF3C4043);
+                c.drawRect(SCREEN.left + w * i, top + u(12), SCREEN.left + w * i + u(1), top + u(32), p);
+            }
+        }
+    }
+
+    /** A speaker with sound waves, by {@code amount} (the switch beep). */
+    private void sound(Canvas c, float x, float y, float amount) {
+        if (amount <= 0f) return;
+        int a = (int) (255 * amount);
+        p.setColor(Color.argb(a, 255, 255, 255));
+        shape.reset();
+        shape.moveTo(x - u(14), y - u(6));
+        shape.lineTo(x - u(7), y - u(6));
+        shape.lineTo(x + u(2), y - u(14));
+        shape.lineTo(x + u(2), y + u(14));
+        shape.lineTo(x - u(7), y + u(6));
+        shape.lineTo(x - u(14), y + u(6));
+        shape.close();
+        c.drawPath(shape, p);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(u(2.5f));
+        p.setStrokeCap(Paint.Cap.ROUND);
+        for (int i = 1; i <= 2; i++) {
+            float rad = u(6 + 8 * i) * (0.85f + 0.15f * amount);
+            r.set(x + u(2) - rad, y - rad, x + u(2) + rad, y + rad);
+            c.drawArc(r, -40, 80, false, p);
+        }
+        p.setStyle(Paint.Style.FILL);
+        p.setStrokeCap(Paint.Cap.BUTT);
+    }
+
+    /** A fingertip on the screen, by {@code amount} (0..1). */
+    private void tap(Canvas c, float x, float y, float amount) {
+        if (amount <= 0f) return;
+        float rad = u(14 + 6 * amount);
+        p.setColor(Color.argb((int) (110 * amount), 255, 255, 255));
+        c.drawCircle(x, y, rad, p);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(u(1.8f));
+        p.setColor(Color.argb((int) (255 * amount), 138, 180, 255));
+        c.drawCircle(x, y, rad, p);
+        p.setStyle(Paint.Style.FILL);
+    }
+
+    /** Sideways offset of the whole phone while it buzzes (the Korean/English key's feedback). */
+    private float shake(float t) {
+        if (scene != LANG_KEY) return 0f;
+        float k = Math.max(Math.max(bump(t, 0.3f, 0.335f), bump(t, 0.355f, 0.39f)), bump(t, 0.72f, 0.755f));
+        return k <= 0f ? 0f : (float) Math.sin(t * SECONDS[scene] * 1000f / 40f * 2f * Math.PI) * 22f * k;
+    }
+
+    /** The first part of {@code s}, {@code k} (0..1) of the way through typing it. */
+    private static String typing(String s, float k) {
+        return k <= 0f ? "" : s.substring(0, Math.min(s.length(), (int) (k * s.length() + 0.99f)));
     }
 
     /** Speed + M from anywhere: the map app opens. */
@@ -344,26 +798,12 @@ public final class DemoView extends View {
         composeText(c, "");
         float open = ease(seg(t, 0.14f, 0.26f)) * (1f - seg(t, 0.9f, 0.98f));
         if (open <= 0f) return;
-        p.setColor(Color.argb((int) (140 * open), 0, 0, 0));
-        c.drawRect(SCREEN, p);
-        p.setColor(Color.argb((int) (255 * open), 43, 45, 48));
-        r.set(SCREEN.left + u(16), SCREEN.top + u(80), SCREEN.right - u(16), SCREEN.top + u(80) + u(56 + 52 * 3));
-        c.drawRoundRect(r, u(24), u(24), p);
-        String q = Tr.t("지도").substring(0, Math.min(2, (int) (seg(t, 0.34f, 0.5f) * 2.99f)));
-        label(c, q.isEmpty() ? Tr.t("앱 · 연락처 · 설정 · 계산 · 웹") : q, r.left + u(24), r.top + u(36), u(17),
-                q.isEmpty() ? 0xFF9AA0A6 : 0xFFE3E3E3, false);
-        if (!q.isEmpty()) {
-            String[] rows = {Tr.t("지도"), Tr.t("지도에서 '지도' 검색"), Tr.t("웹에서 '지도' 검색")};
-            for (int i = 0; i < 3; i++) {
-                float y = r.top + u(56 + 52 * i);
-                if (i == 0 && t > 0.6f) {
-                    p.setColor(0x33FFFFFF);
-                    c.drawRect(r.left, y, r.right, y + u(52), p);
-                }
-                p.setColor(i == 0 ? 0xFF1E8E3E : 0xFF5F6368);
-                c.drawCircle(r.left + u(36), y + u(26), u(13), p);
-                label(c, rows[i], r.left + u(64), y + u(32), u(16), 0xFFE3E3E3, false);
-            }
+        String q = typing(Tr.t("지도"), seg(t, 0.34f, 0.5f));
+        if (q.isEmpty()) {
+            palette(c, open, q, new String[0][], new int[0], -1);
+        } else {
+            palette(c, open, q, new String[][] {{Tr.t("지도"), Tr.t("앱")}, {Tr.t("지도에서 '지도' 검색"), null},
+                    {Tr.t("웹에서 '") + q + Tr.t("' 검색"), null}}, new int[] {0xFF1E8E3E, 0xFF5F6368, 0xFF5F6368}, t > 0.6f ? 0 : -1);
         }
     }
 
@@ -635,7 +1075,7 @@ public final class DemoView extends View {
     /** The compose field with this text and a caret after it. */
     private void composeText(Canvas c, String s) {
         p.setColor(0xFF2D2F31);
-        r.set(SCREEN.left + u(12), SCREEN.bottom - u(70), SCREEN.right - u(60), SCREEN.bottom - u(22));
+        r.set(SCREEN.left + u(12), SCREEN.bottom - u(70) - composeLift, SCREEN.right - u(60), SCREEN.bottom - u(22) - composeLift);
         c.drawRoundRect(r, u(24), u(24), p);
         float tx = r.left + u(18), ty = r.centerY() + u(6);
         label(c, s.isEmpty() ? Tr.t("메시지 입력") : s, tx, ty, u(16), s.isEmpty() ? 0xFF9AA0A6 : 0xFFE3E3E3, false);
@@ -643,7 +1083,19 @@ public final class DemoView extends View {
         float cx = tx + (s.isEmpty() ? 0 : text.measureText(s));
         p.setColor(accent);
         c.drawRect(cx, ty - u(16), cx + u(2), ty + u(4), p);
-        c.drawCircle(SCREEN.right - u(34), SCREEN.bottom - u(46), u(20), p);
+        c.drawCircle(SCREEN.right - u(34), SCREEN.bottom - u(46) - composeLift, u(20), p);
+    }
+
+    /** Like {@link #label} (left aligned), cut with "…" to fit {@code max}. */
+    private void labelFit(Canvas c, String s, float x, float y, float size, int color, float max) {
+        text.setTextSize(size);
+        if (text.measureText(s) > max) {
+            float dots = text.measureText("…");
+            int n = s.length();
+            while (n > 1 && text.measureText(s, 0, n) + dots > max) n--;
+            s = s.substring(0, n) + "…";
+        }
+        label(c, s, x, y, size, color, false);
     }
 
     private void chip(Canvas c, String s, float cx, float cy) {
@@ -679,10 +1131,34 @@ public final class DemoView extends View {
             case SPEED_TOGGLE:
                 speedKey(c, Math.max(bump(t, 0.1f, 0.2f), bump(t, 0.26f, 0.36f)));
                 break;
-            case IME: {
-                float press = Math.max(bump(t, 0.25f, 0.4f), bump(t, 0.65f, 0.8f));
-                glow(c, SHIFT, press);
-                glow(c, SPACE, press);
+            case INDICATOR: {
+                typingKeys(c, t, 0.27f, 0.38f);
+                typingKeys(c, t, 0.53f, 0.63f);
+                shiftSpace(c, bump(t, 0.42f, 0.52f));
+                float back = bump(t, 0.76f, 0.84f);
+                glow(c, BACK, back);
+                if (back > 0f) finger(c, BACK.centerX(), BACK.centerY(), 0.75f);
+                break;
+            }
+            case LANG_KEY:
+                typingKeys(c, t, 0.06f, 0.14f);
+                typingKeys(c, t, 0.4f, 0.52f);
+                typingKeys(c, t, 0.8f, 0.92f);
+                shiftSpace(c, Math.max(bump(t, 0.26f, 0.36f), bump(t, 0.68f, 0.78f)));
+                break;
+            case CALC:
+                speedKey(c, t > 0.06f && t < 0.24f ? 1f : 0f);
+                glow(c, SPACE, bump(t, 0.1f, 0.22f));
+                typingKeys(c, t, 0.3f, 0.52f);
+                key(c, 2, 9, bump(t, 0.58f, 0.68f));   // Enter
+                break;
+            case CONTACT: {
+                speedKey(c, t > 0.04f && t < 0.22f ? 1f : 0f);
+                glow(c, SPACE, bump(t, 0.08f, 0.2f));
+                typingKeys(c, t, 0.28f, 0.44f);
+                float send = bump(t, 0.54f, 0.66f);
+                key(c, 2, 0, send);   // Alt
+                key(c, 2, 9, send);   // Enter
                 break;
             }
             case SHORTCUT: {
@@ -700,6 +1176,8 @@ public final class DemoView extends View {
             }
             case DOTS:
             case SHADE:
+            case ACCESSIBILITY:
+            case RESTRICTED:
                 break;   // nothing on the keyboard
             case APP_KEYS:
                 glow(c, SPACE, Math.max(bump(t, 0.12f, 0.24f), bump(t, 0.38f, 0.5f)));
@@ -758,6 +1236,7 @@ public final class DemoView extends View {
                 key(c, 1, 0, bump(t, 0.4f, 0.48f));    // A
                 break;
             }
+            case SNIPPET:
             case EXPAND: {
                 float k = seg(t, 0.08f, 0.55f);
                 int typed = (int) (k * 4.99f);
@@ -876,6 +1355,21 @@ public final class DemoView extends View {
         float x = KEY_X0 + col * KEY_PITCH, y = ROW_Y[row];
         keyRect.set(x, y, x + KEY_W, y + KEY_H);
         glow(c, keyRect, amount);
+    }
+
+    /** Letter keys lighting up one after another between {@code a} and {@code b}: typing. */
+    private void typingKeys(Canvas c, float t, float a, float b) {
+        if (t > a && t < b) key(c, (int) (t * 40) % 3, 1 + (int) (t * 37) % 8, 0.8f);
+    }
+
+    /** Shift and Space pressed together, with a thumb on each. */
+    private void shiftSpace(Canvas c, float press) {
+        glow(c, SHIFT, press);
+        glow(c, SPACE, press);
+        if (press > 0f) {
+            finger(c, SHIFT.centerX(), SHIFT.centerY(), 0.8f);
+            finger(c, SPACE.centerX() - 60, SPACE.centerY(), 0.8f);
+        }
     }
 
     private void label(Canvas c, String s, float x, float y, float size, int color, boolean center) {
