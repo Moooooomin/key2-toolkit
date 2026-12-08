@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">KEY2 런처</string>
+    <string name="settings">런처 설정</string>
+    <string name="search_hint">앱 검색 · 초성도 돼요 (ㅋㅋㅇ)</string>
+    <string name="label_letter_shortcuts">글자 단축키</string>
+    <string name="label_hidden_apps">숨긴 앱 · 보호된 앱</string>
+    <string name="label_weather_view">날씨 보기</string>
+    <string name="label_onboarding">사용법</string>
+</resources>

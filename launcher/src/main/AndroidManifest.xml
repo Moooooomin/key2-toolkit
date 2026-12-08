@@ -88,13 +88,13 @@
             android:name=".ShortcutSettingsActivity"
             android:exported="true"
             android:permission="io.github.moooooomin.key2.permission.KEY2_APPS"
-            android:label="글자 단축키"
+            android:label="@string/label_letter_shortcuts"
             android:theme="@style/Theme.Key2Launcher.Settings" />
 
         <activity
             android:name=".HiddenAppsActivity"
             android:exported="false"
-            android:label="숨긴 앱 · 보호된 앱"
+            android:label="@string/label_hidden_apps"
             android:excludeFromRecents="true"
             android:theme="@style/Theme.Key2Launcher.Settings" />
 
@@ -116,7 +116,7 @@
         <activity
             android:name=".weather.WeatherViewerActivity"
             android:exported="false"
-            android:label="날씨 보기"
+            android:label="@string/label_weather_view"
             android:taskAffinity="io.github.moooooomin.key2launcher.weather"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|density"
             android:theme="@style/Theme.Key2Launcher.Viewer" />
@@ -124,7 +124,7 @@
             android:name=".WeatherViewer"
             android:targetActivity=".weather.WeatherViewerActivity"
             android:exported="true"
-            android:label="날씨 보기"
+            android:label="@string/label_weather_view"
             android:icon="@drawable/ic_weather_viewer">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -135,7 +135,7 @@
         <activity
             android:name=".onboarding.OnboardingActivity"
             android:exported="false"
-            android:label="사용법"
+            android:label="@string/label_onboarding"
             android:theme="@style/Theme.Key2Launcher.Settings" />
     </application>
 </manifest>

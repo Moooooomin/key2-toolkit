@@ -26,6 +26,8 @@ import io.github.moooooomin.key2toolkit.ToolkitPrefs;
 public final class KeyTweaks {
 
     public static final String STICKY_SHIFT = "sticky_shift", STICKY_ALT = "sticky_alt";
+    /** Peek: hold the Speed key alone for the newest notifications (on by default). */
+    public static final String PEEK = "peek";
     private static final String REMAP = "key_remap";
     /** Remap targets that are not keys: the next key gets Shift / Alt. */
     public static final String TO_SHIFT = "shift", TO_ALT = "alt";
@@ -37,6 +39,10 @@ public final class KeyTweaks {
 
     public static boolean sticky(Context c, String which) {
         return ToolkitPrefs.get(c).getBoolean(which, false);
+    }
+
+    public static boolean peek(Context c) {
+        return ToolkitPrefs.get(c).getBoolean(PEEK, true);
     }
 
     public static void setSticky(Context c, String which, boolean on) {

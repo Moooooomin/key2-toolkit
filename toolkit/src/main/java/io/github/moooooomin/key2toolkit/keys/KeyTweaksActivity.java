@@ -34,6 +34,11 @@ public class KeyTweaksActivity extends AppCompatActivity {
         screen.note("글자를 입력하는 중에만 동작합니다. 고정되면 화면 위에 ⇧ 또는 Alt가 표시되고, 한 번 더 누르면 풀립니다. "
                 + "Shift를 누른 채 치는 원래 방법도 그대로 됩니다.");
 
+        SettingsScreen.Group peek = screen.group("Peek");
+        peek.switchRow(R.drawable.ic_m3_notifications, "Speed 키를 누르고 있으면 최근 알림",
+                "입력 중이 아닐 때 Speed 키만 0.7초 누르고 있으면 화면 위에 최근 알림이 뜨고, 떼면 사라집니다 (키보드 허브가 켜져 있어야 내용이 보임)",
+                KeyTweaks.peek(this), (b, on) -> KeyTweaks.setSticky(this, KeyTweaks.PEEK, on));
+
         SettingsScreen.Group remap = screen.group("키 바꾸기");
         for (Map.Entry<Integer, String> e : KeyTweaks.remaps(this).entrySet()) {
             int from = e.getKey();

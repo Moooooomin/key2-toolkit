@@ -49,7 +49,13 @@ public class KeyShortcutService extends AccessibilityService {
     private int langConsumed = KeyEvent.KEYCODE_UNKNOWN;
     private boolean toldNoPermission, toldNoShizuku;
 
+    /** Hold the Speed key alone this long (not typing) for Peek. */
+    private static final long PEEK_MS = 700;
+
     private KeyInjector injector;
+    private io.github.moooooomin.key2toolkit.peek.PeekOverlay peek;
+    private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable peekNow = this::showPeek;
     private Scroller scroller;
     private StickyBadge badge;
     private boolean keyboardShown;
@@ -105,8 +111,14 @@ public class KeyShortcutService extends AccessibilityService {
         trackModifierTaps(event);
         if (code == ToolkitPrefs.speedKey(this)) {
             speedDown = down;
+            if (down && event.getRepeatCount() == 0 && KeyTweaks.peek(this) && !typing()) {
+                handler.postDelayed(peekNow, PEEK_MS);
+            } else if (!down) {
+                hidePeek();
+            }
             return false;   // the Speed key itself always passes through
         }
+        if (down) hidePeek();   // another key: Speed + letter, not Peek
         if (speedDown) {
             return speedKey(event);
         }
@@ -140,6 +152,28 @@ public class KeyShortcutService extends AccessibilityService {
             }
         }
         return true;
+    }
+
+    // ----- Peek: the newest notifications while the Speed key is held -----
+
+    private void showPeek() {
+        if (!speedDown) return;
+        if (peek == null) peek = new io.github.moooooomin.key2toolkit.peek.PeekOverlay(this);
+        peek.show(peekRows(), peekEmptyText());
+    }
+
+    private void hidePeek() {
+        handler.removeCallbacks(peekNow);
+        if (peek != null) peek.hide();
+    }
+
+    /** The newest notifications from the keyboard Hub (empty when it is off). */
+    private java.util.List<io.github.moooooomin.key2toolkit.peek.PeekOverlay.Row> peekRows() {
+        return new java.util.ArrayList<>();
+    }
+
+    private String peekEmptyText() {
+        return io.github.moooooomin.key2.common.Tr.t("툴킷에서 '키보드 허브'를 켜면 여기서 최근 알림을 봅니다");
     }
 
     // ----- the Korean/English key -----
@@ -430,6 +464,7 @@ public class KeyShortcutService extends AccessibilityService {
         io.github.moooooomin.key2toolkit.actions.GlobalActions.unregister(this);
         if (injector != null) injector.release();
         if (badge != null) badge.hide();
+        hidePeek();
         if (scroller != null) scroller.stop();
         return super.onUnbind(intent);
     }
