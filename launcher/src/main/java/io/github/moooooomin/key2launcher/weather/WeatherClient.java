@@ -41,7 +41,10 @@ public final class WeatherClient {
         String url = String.format(Locale.US,
                 "https://api.open-meteo.com/v1/forecast?latitude=%.2f&longitude=%.2f"
                         + "&current=temperature_2m,weather_code,is_day"
-                        + "&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=auto&forecast_days=1",
+                        + "&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=auto&forecast_days=1"
+                        // A few hours back (did it just stop raining?) and ahead (is rain coming?).
+                        + "&hourly=precipitation,precipitation_probability,weather_code,temperature_2m"
+                        + "&past_hours=3&forecast_hours=6",
                 lat, lon);
         JSONObject root = new JSONObject(get(url));
         JSONObject current = root.getJSONObject("current");
@@ -69,14 +72,47 @@ public final class WeatherClient {
                 System.currentTimeMillis(),
                 localTime(daily.optJSONArray("sunrise"), offset),
                 localTime(daily.optJSONArray("sunset"), offset),
-                pm10, pm25, dust);
+                pm10, pm25, dust, hourly(root.optJSONObject("hourly"), offset), 0L);
+    }
+
+    /** The hourly block; anything missing or unreadable just leaves those values unknown. */
+    static WeatherState.Hourly hourly(JSONObject hourly, int utcOffsetSeconds) {
+        JSONArray time = hourly == null ? null : hourly.optJSONArray("time");
+        if (time == null || time.length() == 0) return WeatherState.Hourly.NONE;
+        JSONArray precip = hourly.optJSONArray("precipitation");
+        JSONArray prob = hourly.optJSONArray("precipitation_probability");
+        JSONArray code = hourly.optJSONArray("weather_code");
+        JSONArray temp = hourly.optJSONArray("temperature_2m");
+        int n = time.length();
+        long[] t = new long[n];
+        float[] p = new float[n], tp = new float[n];
+        int[] pr = new int[n], c = new int[n];
+        int count = 0;
+        for (int i = 0; i < n; i++) {
+            long at = localTime(time, i, utcOffsetSeconds);
+            if (at <= 0 || (count > 0 && at <= t[count - 1])) continue;
+            t[count] = at;
+            p[count] = precip == null ? Float.NaN : (float) precip.optDouble(i, Double.NaN);
+            pr[count] = prob == null ? -1 : prob.optInt(i, -1);
+            c[count] = code == null ? -1 : code.optInt(i, -1);
+            tp[count] = temp == null ? Float.NaN : (float) temp.optDouble(i, Double.NaN);
+            count++;
+        }
+        if (count == 0) return WeatherState.Hourly.NONE;
+        return new WeatherState.Hourly(java.util.Arrays.copyOf(t, count), java.util.Arrays.copyOf(p, count),
+                java.util.Arrays.copyOf(pr, count), java.util.Arrays.copyOf(c, count), java.util.Arrays.copyOf(tp, count));
     }
 
     /** "2026-12-04T07:33" in the place's time zone -> epoch ms; 0 when missing. */
     static long localTime(JSONArray array, int utcOffsetSeconds) {
-        if (array == null || array.length() == 0) return 0L;
+        return localTime(array, 0, utcOffsetSeconds);
+    }
+
+    /** The same for item {@code index}. */
+    static long localTime(JSONArray array, int index, int utcOffsetSeconds) {
+        if (array == null || array.length() <= index) return 0L;
         try {
-            return java.time.LocalDateTime.parse(array.getString(0))
+            return java.time.LocalDateTime.parse(array.getString(index))
                     .toEpochSecond(java.time.ZoneOffset.ofTotalSeconds(utcOffsetSeconds)) * 1000L;
         } catch (JSONException | java.time.DateTimeException e) {
             return 0L;

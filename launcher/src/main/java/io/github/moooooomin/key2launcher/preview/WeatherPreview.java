@@ -193,6 +193,8 @@ public final class WeatherPreview extends LinearLayout {
         scene.setBriefKeepsEffects(LauncherPrefs.briefKeepEffects(ctx));
         scene.setWiper(LauncherPrefs.weatherWiper(ctx));
         scene.setBreath(LauncherPrefs.weatherBreath(ctx));
+        scene.setPetals(LauncherPrefs.weatherPetals(ctx));
+        scene.setRainEnded(SCENES[sceneIndex] == null && now != null ? now.rainEndedAt() : 0L);
         scene.setQuality(LauncherPrefs.weatherQualityScale(ctx));
         removeCallbacks(loop);
         if (isAttachedToWindow()) post(loop); else scene.playIntro();

@@ -19,7 +19,8 @@ import java.util.Random;
 
 /**
  * Animated weather behind the home screen: sky, sun/moon and stars, drifting clouds, rain with
- * drops on the glass, snow, fog, and lightning.
+ * drops on the glass, snow, fog, and lightning; a rainbow after rain and cherry blossom petals in
+ * spring (shader only).
  *
  * <p>On Android 13+ the scene is drawn by a realistic GPU shader ({@link WeatherShaderRenderer});
  * older devices, or the "effects only over the wallpaper" mode, use the Canvas drawing below.
@@ -89,6 +90,11 @@ public class WeatherSceneView extends View {
     private long breathStartMs = -1, nextBreathMs = -1;
     /** Where the breath is (uv) and what the finger draws: 0 "^_^", 1 "^^", 2 a heart; -1 = none yet. */
     private float breathX = 0.5f, breathY = 0.45f, breathKind = -1f;
+    /** Spring petals: the setting, a debug override, and whether today is in the blossom season. */
+    private boolean petalsEnabled = true, petalsForced, petalSeason;
+    /** When the rain stopped (epoch ms, 0 = not lately), for the rainbow; and a debug override. */
+    private long rainEndedAt;
+    private boolean rainbowForced;
     private float time;
 
     private final Paint skyPaint = new Paint();
@@ -144,6 +150,7 @@ public class WeatherSceneView extends View {
         super(context);
         dp = context.getResources().getDisplayMetrics().density;
         shaderRenderer = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ? WeatherShaderRenderer.create(context) : null;
+        updateSeason();
         rainPaint.setStrokeWidth(1.6f * dp);
         rayPaint.setStrokeWidth(3 * dp);
         boltPaint.setStrokeWidth(3 * dp);
@@ -230,6 +237,54 @@ public class WeatherSceneView extends View {
     public void setBreath(boolean enabled) {
         breathEnabled = enabled;
         if (!enabled) breathStartMs = -1;
+    }
+
+    /** Cherry blossom petals drift by in the blossom season on dry days (on by default). */
+    public void setPetals(boolean enabled) {
+        petalsEnabled = enabled;
+        updateSeason();
+        invalidate();
+    }
+
+    /** Debug: petals whatever the date, weather or setting. */
+    public void setPetalsForced(boolean forced) {
+        petalsForced = forced;
+        invalidate();
+    }
+
+    /** When the rain stopped (epoch ms, 0 = it hasn't lately): a rainbow shows for up to an hour after, while the sun is up. */
+    public void setRainEnded(long at) {
+        rainEndedAt = at;
+        invalidate();
+    }
+
+    /** Debug: a rainbow whatever the weather and the rain's timing (still only by day). */
+    public void setRainbowForced(boolean forced) {
+        rainbowForced = forced;
+        invalidate();
+    }
+
+    private void updateSeason() {
+        java.time.LocalDate today = java.time.LocalDate.now();
+        petalSeason = WeatherState.petalSeason(today.getMonthValue(), today.getDayOfMonth());
+    }
+
+    private boolean petalsOn() {
+        return shaderRenderer != null
+                && (petalsForced || (petalsEnabled && petalSeason && WeatherState.petalWeather(scene)));
+    }
+
+    /** Rainbow strength now (0..1): fading out over the hour after the rain, gone once the sun is down. */
+    private float rainbowNow(float night) {
+        float day = 1f - smoothstep(0.05f, 0.35f, night);
+        if (rainbowForced) return day;
+        if (!WeatherState.rainbowSky(scene)) return 0f;
+        return WeatherState.rainbowFade(System.currentTimeMillis(), rainEndedAt) * day;
+    }
+
+    private static float smoothstep(float lo, float hi, float v) {
+        float t = Math.max(0f, Math.min(1f, (v - lo) / (hi - lo)));
+        return t * t * (3f - 2f * t);
     }
 
     private void startBreath(long at) {
@@ -339,6 +394,7 @@ public class WeatherSceneView extends View {
 
     /** Full-strength effects for a few seconds, e.g. each time the home screen is shown. */
     public void playIntro() {
+        updateSeason();
         introStartMs = SystemClock.uptimeMillis();
         briefStartMs = introStartMs;
         startWiper(introStartMs + WIPER_DELAY_MS);
@@ -583,6 +639,8 @@ public class WeatherSceneView extends View {
             wipeAgainIfDue(now, sky <= 0f && effects);
             breatheAgainIfDue(now, sky <= 0f && effects);
             shaderRenderer.setBreath(breathTime(now), breathX, breathY, breathKind);
+            shaderRenderer.setRainbow(rainbowNow(light[0]));
+            shaderRenderer.setPetals(petalsOn() ? 1f : 0f);
             shaderRenderer.draw(canvas, w, h, scene, light[0], light[1], haze, hazeTint, time % 600f, k,
                     storm ? flash * k : 0f, storm ? boltAlpha * k : 0f, flashX, flashY, sky, effects, wiperTime(now));
             drawScrims(canvas, w, h);
@@ -696,7 +754,7 @@ public class WeatherSceneView extends View {
             boolean sweeping = wiperStartMs >= 0 && now - wiperStartMs < WIPER_SWEEP_MS
                     || breathStartMs >= 0 && now - breathStartMs < BREATH_DRAWN_MS;   // (or a finger drawing in the mist)
             long period = introStartMs >= 0 || sweeping ? (maxFps > 0 ? 1000L / maxFps : 0) : IDLE_FRAME_MS;
-            if (!hasFastEffects(scene)) {   // (the wiper only comes with rain)
+            if (!hasFastEffects(scene) && !petalsOn()) {   // (the wiper only comes with rain)
                 period = Math.max(period, CALM_FRAME_MS);   // clouds drift slowly: 15 fps looks the same and costs half
             }
             // Count from when this frame started, not from now: waiting the whole period after a

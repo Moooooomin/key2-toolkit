@@ -147,6 +147,8 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
     private GestureDetector gestures;
     private ImageView weatherIcon;
     private TextView weatherLine;
+    /** "1시간 안에 비 소식 (70%)" under the weather line; only there when the weather line is. */
+    private TextView rainSoonLine;
     private WeatherState lastWeather;
     private int dockHover = -1;
     private String appliedTheme;
@@ -345,7 +347,7 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        if (intent.hasExtra("dbg_scene")) {
+        if (hasDebugExtra(intent)) {
             readDebugScene(intent);
             return;
         }
@@ -506,6 +508,7 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
 
         weatherIcon = null;
         weatherLine = null;
+        rainSoonLine = null;
         if (LauncherPrefs.clockWeather(this) && LauncherPrefs.weatherEnabled(this)) {
             LinearLayout glance = new LinearLayout(this);
             glance.setGravity(Gravity.CENTER_VERTICAL);
@@ -520,6 +523,8 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
             weatherLine.setPadding(M3.dp(this, 6), 0, 0, 0);
             glance.addView(weatherLine);
             box.addView(glance, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            rainSoonLine = glanceLine(io.github.moooooomin.key2.common.R.drawable.ic_m3_rain);
+            box.addView(rainSoonLine, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
         glanceAlarm = glanceLine(io.github.moooooomin.key2.common.R.drawable.ic_m3_alarm);
         glanceEvent = glanceLine(io.github.moooooomin.key2.common.R.drawable.ic_m3_event);
@@ -637,6 +642,7 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
         sceneView.setBriefKeepsEffects(LauncherPrefs.briefKeepEffects(this));
         sceneView.setWiper(LauncherPrefs.weatherWiper(this));
         sceneView.setBreath(LauncherPrefs.weatherBreath(this));
+        sceneView.setPetals(LauncherPrefs.weatherPetals(this));
         applyAir();
         sceneView.setQuality(LauncherPrefs.weatherQualityScale(this));
         applySearchBar();
@@ -2339,29 +2345,59 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
         showWeatherLine(state);
         sceneView.setWeather(debugScene != null ? debugScene : state.scene(), !state.isDay);
         sceneView.setSunTimes(state.sunrise, state.sunset);
+        sceneView.setRainEnded(state.rainEndedAt());
         applyAir();
     }
 
     /** Debug builds only: a weather scene forced from adb, for screen recordings; null = the real weather. */
     private WeatherState.Scene debugScene;
+    /** Debug builds only: a forced "rain soon" line (null = the real forecast). */
+    private WeatherState.Soon debugSoon;
+
+    private static final String[] DEBUG_EXTRAS = {"dbg_scene", "dbg_rainbow", "dbg_petals", "dbg_rain_soon", "dbg_snow_soon"};
+
+    private static boolean hasDebugExtra(Intent intent) {
+        for (String e : DEBUG_EXTRAS) if (intent.hasExtra(e)) return true;
+        return false;
+    }
 
     /**
      * Debug builds: {@code am start -n …/.LauncherActivity --ei dbg_scene 7} shows that scene
      * (WeatherState.Scene order: 0 맑음 … 5 비, 6 눈, 7 뇌우) and plays the intro; -1 goes back to the
-     * real weather.
+     * real weather. More extras, each kept until changed (combine them in one command if you like):
+     * <ul>
+     * <li>{@code --ez dbg_rainbow true}: the rainbow after rain, whatever the weather and the rain's
+     *     timing (by day only: it fades out after sunset; use dbg_scene 0 or 1 for a clear sky);
+     *     {@code false} = the real thing again.</li>
+     * <li>{@code --ez dbg_petals true}: spring petals, whatever the date, weather or the "봄 꽃잎"
+     *     setting; {@code false} = the real thing again.</li>
+     * <li>{@code --ei dbg_rain_soon 70}: the line "1시간 안에 비 소식 (70%)" under the weather line
+     *     (only where the weather line is shown); {@code --ei dbg_snow_soon 70} the same for snow
+     *     ("곧 눈 소식 (70%)"); 0 = the real forecast again.</li>
+     * </ul>
      */
     private void readDebugScene(Intent intent) {
         if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) == 0
-                || intent == null || !intent.hasExtra("dbg_scene")) {
+                || intent == null || !hasDebugExtra(intent)) {
             return;
         }
-        int i = intent.getIntExtra("dbg_scene", -1);
-        WeatherState.Scene[] all = WeatherState.Scene.values();
-        debugScene = i >= 0 && i < all.length ? all[i] : null;
+        if (intent.hasExtra("dbg_scene")) {
+            int i = intent.getIntExtra("dbg_scene", -1);
+            WeatherState.Scene[] all = WeatherState.Scene.values();
+            debugScene = i >= 0 && i < all.length ? all[i] : null;
+        }
+        if (intent.hasExtra("dbg_rainbow")) sceneView.setRainbowForced(intent.getBooleanExtra("dbg_rainbow", false));
+        if (intent.hasExtra("dbg_petals")) sceneView.setPetalsForced(intent.getBooleanExtra("dbg_petals", false));
+        if (intent.hasExtra("dbg_rain_soon") || intent.hasExtra("dbg_snow_soon")) {
+            boolean snow = intent.hasExtra("dbg_snow_soon");
+            int chance = intent.getIntExtra(snow ? "dbg_snow_soon" : "dbg_rain_soon", 0);
+            debugSoon = chance > 0 ? new WeatherState.Soon(1, Math.min(chance, 100), snow) : null;
+        }
         if (lastWeather != null) {
             onWeather(lastWeather);
-        } else if (debugScene != null) {
-            sceneView.setWeather(debugScene, false);
+        } else {
+            if (debugScene != null) sceneView.setWeather(debugScene, false);
+            showRainSoon();
         }
         sceneView.playIntro();
     }
@@ -2373,6 +2409,7 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
     }
 
     private void showWeatherLine(WeatherState state) {
+        showRainSoon();
         if (debugScene != null) {
             String[] names = {"맑음", "구름 조금", "흐림", "안개", "이슬비", "비", "눈", "뇌우"};
             if (weatherLine != null) weatherLine.setText(String.format(java.util.Locale.KOREA, "%s %d° %s · %d° / %d°", state.place,
@@ -2382,6 +2419,24 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
         }
         if (weatherLine != null) weatherLine.setText(state.glance(LauncherPrefs.weatherAir(this)));
         if (weatherIcon != null) weatherIcon.setImageResource(iconFor(state));
+    }
+
+    /** The "rain soon" line under the weather line: dry now, but rain or snow likely within two hours. */
+    private void showRainSoon() {
+        if (rainSoonLine == null) return;
+        WeatherState.Soon soon = debugSoon != null ? debugSoon
+                : lastWeather != null ? lastWeather.precipitationSoon(System.currentTimeMillis()) : null;
+        rainSoonLine.setVisibility(soon == null ? View.GONE : View.VISIBLE);
+        if (soon == null) return;
+        rainSoonLine.setText(soon.text());
+        Drawable d = getDrawable(soon.snow ? io.github.moooooomin.key2.common.R.drawable.ic_m3_snow
+                : io.github.moooooomin.key2.common.R.drawable.ic_m3_rain);
+        if (d != null) {
+            d = d.mutate();
+            d.setTint(Color.WHITE);
+            d.setBounds(0, 0, M3.dp(this, 16), M3.dp(this, 16));
+            rainSoonLine.setCompoundDrawablesRelative(d, null, null, null);
+        }
     }
 
     private static int iconFor(WeatherState state) {
@@ -2528,8 +2583,9 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
         wm.setWallpaperOffsets(root.getWindowToken(), pages > 1 ? fraction : 0.5f, 0.5f);
     }
 
-    /** Next alarm and next event lines in the clock block. */
+    /** Next alarm and next event lines in the clock block (and "rain soon", which moves on with the clock). */
     private void refreshGlanceExtra() {
+        showRainSoon();
         if (glanceAlarm != null) {
             showGlanceItem(glanceAlarm, LauncherPrefs.clockAlarm(this) ? AtAGlance.nextAlarm(this) : null);
         }

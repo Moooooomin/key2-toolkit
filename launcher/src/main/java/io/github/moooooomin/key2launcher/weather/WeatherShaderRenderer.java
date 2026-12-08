@@ -108,6 +108,19 @@ final class WeatherShaderRenderer {
         breathKind = kind;
     }
 
+    /** Rainbow after rain (0..1, 0 = none) and spring petals (0..1, 0 = none). */
+    private float rainbow, petals;
+
+    /** A rainbow after rain, 0..1 (it doesn't move: drawn with the sky). */
+    void setRainbow(float amount) {
+        rainbow = amount;
+    }
+
+    /** Cherry blossom petals drifting by, 0..1 (they move: drawn every frame in the fast pass). */
+    void setPetals(float amount) {
+        petals = amount;
+    }
+
     /** Fraction of the screen resolution the shader runs at (0.35 .. 1); lower quality also uses fewer noise octaves. */
     void setQuality(float quality) {
         this.quality = Math.max(0.2f, Math.min(1f, quality));
@@ -122,7 +135,7 @@ final class WeatherShaderRenderer {
         int w = scaled ? Math.max(1, Math.round(width * quality)) : width;
         int h = scaled ? Math.max(1, Math.round(height * quality)) : height;
         float[] p = preset(scene);
-        boolean fast = p[2] > 0f || p[3] > 0f || p[4] > 0f;   // rain, water on the glass (and its wiper), snow
+        boolean fast = p[2] > 0f || p[3] > 0f || p[4] > 0f || petals > 0f;   // rain, water on the glass (and its wiper), snow, petals
         boolean fullSky = skyAlpha >= 0.999f, wallpaper = skyAlpha <= 0.001f && effects;
         if (!scaled || !fast || !(fullSky || wallpaper)) {
             // One pass: everything at once (a sky fading in or out, or nothing fast to split off).
@@ -138,15 +151,16 @@ final class WeatherShaderRenderer {
             drawScaled(canvas, layer, width, height, w, h);
             return;
         }
-        // Two passes. The sky, clouds, fog and the drops resting on the glass change slowly: draw them
-        // a few times a second and keep the result; only the rain streaks, the running drops, the
-        // snowfall and the moving wiper are drawn every frame, on top. On the KEY2 this takes a rainy
-        // sky from ~17 to ~27 fps, and rain over the wallpaper from a busy GPU to a light load.
+        // Two passes. The sky, clouds, fog, a rainbow and the drops resting on the glass change slowly:
+        // draw them a few times a second and keep the result; only the rain streaks, the running drops,
+        // the snowfall, petals and the moving wiper are drawn every frame, on top. On the KEY2 this
+        // takes a rainy sky from ~17 to ~27 fps, and rain over the wallpaper from a busy GPU to a light load.
         long now = android.os.SystemClock.uptimeMillis();
         int sw = Math.max(1, Math.round(w * SKY_SCALE)), sh = Math.max(1, Math.round(h * SKY_SCALE));
         // Inputs that change the sky (rounded: the light changes a little every frame around sunset).
         String key = scene.name() + '/' + w + 'x' + h + '/' + Math.round(night * 40) + '/' + Math.round(twilight * 40) + '/'
-                + Math.round(haze * 40) + '/' + Math.round(hazeTint * 40) + '/' + detail + '/' + fullSky + '/' + (wiper >= 0f);
+                + Math.round(haze * 40) + '/' + Math.round(hazeTint * 40) + '/' + detail + '/' + fullSky + '/' + (wiper >= 0f)
+                + '/' + Math.round(rainbow * 40);
         if (skyDrawnMs < 0 || now - skyDrawnMs >= SKY_FRAME_MS || !key.equals(skyKey)) {
             skyDrawnMs = now;
             skyKey = key;
@@ -191,6 +205,8 @@ final class WeatherShaderRenderer {
         s.setFloatUniform("uBreath", breath);
         s.setFloatUniform("uBreathPos", breathX, breathY);
         s.setFloatUniform("uBreathKind", breathKind);
+        s.setFloatUniform("uRainbow", rainbow);
+        s.setFloatUniform("uPetals", petals);
     }
 
     private static void record(RenderNode node, Paint paint, int w, int h) {

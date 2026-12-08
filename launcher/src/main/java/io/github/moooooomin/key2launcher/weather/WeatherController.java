@@ -54,7 +54,18 @@ public final class WeatherController {
                 cache.getInt("code", 3), cache.getBoolean("day", true),
                 cache.getString("place", LauncherPrefs.DEFAULT_CITY), cache.getLong("at", 0L),
                 cache.getLong("sunrise", 0L), cache.getLong("sunset", 0L),
-                cache.getFloat("pm10", Float.NaN), cache.getFloat("pm25", Float.NaN), cache.getFloat("dust", Float.NaN));
+                cache.getFloat("pm10", Float.NaN), cache.getFloat("pm25", Float.NaN), cache.getFloat("dust", Float.NaN),
+                WeatherState.Hourly.decode(cache.getString("hourly", "")), cache.getLong("wet_at", 0L));
+    }
+
+    /**
+     * Remembers the last update that saw rain, so a sky that cleared up between two updates still
+     * counts as "just after rain" (for the rainbow) even if the hourly data has nothing.
+     */
+    private WeatherState withLastWet(WeatherState s) {
+        WeatherState.Scene scene = s.scene();
+        boolean rain = scene == WeatherState.Scene.DRIZZLE || scene == WeatherState.Scene.RAIN || scene == WeatherState.Scene.THUNDER;
+        return s.withLastWetAt(rain ? s.fetchedAt : cache.getLong("wet_at", 0L));
     }
 
     public void refreshIfStale() {
@@ -81,7 +92,7 @@ public final class WeatherController {
                     lon = location.getLongitude();
                     place = placeName(location);
                 }
-                state = WeatherClient.fetch(lat, lon, place);
+                state = withLastWet(WeatherClient.fetch(lat, lon, place));
                 save(state);
             } catch (Exception ignored) {
                 // Offline or service error: keep showing the cached weather.
@@ -102,6 +113,7 @@ public final class WeatherController {
                 .putInt("code", s.code).putBoolean("day", s.isDay).putString("place", s.place).putLong("at", s.fetchedAt)
                 .putLong("sunrise", s.sunrise).putLong("sunset", s.sunset)
                 .putFloat("pm10", (float) s.pm10).putFloat("pm25", (float) s.pm25).putFloat("dust", (float) s.dust)
+                .putString("hourly", s.hourly.encode()).putLong("wet_at", s.lastWetAt)
                 .apply();
     }
 
