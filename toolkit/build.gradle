@@ -21,6 +21,7 @@ android {
         unitTests {
             includeAndroidResources = true   // Robolectric renders of the tutorial (build/shots)
             all { systemProperty 'key2.lang', (project.findProperty('lang') ?: 'ko') }   // texts as written (Korean); see common Tr
+            all { systemProperty 'key2.promo', (project.findProperty('promo') ?: '') }   // PromoFramesTest: frames per second
         }
     }
     compileOptions {
