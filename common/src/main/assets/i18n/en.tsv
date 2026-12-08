@@ -985,3 +985,13 @@ Shift + Space 등 원하는 키로 언어 바꾸기 · 진동으로 알림	Switc
 키보드를 닫으면 사라지고, 상단바를 내리면 '한국어 입력 중'처럼 글로도 보입니다.	It goes away when the keyboard closes; pull down the status bar to see it in words ('Typing Korean').
 툴킷은 어떤 앱에 알림이 몇 개 있는지만 KEY2 런처에 알려 줍니다. 	The toolkit only tells KEY2 Launcher how many notifications each app has. 
 함께 쓰면 좋은 기능	Goes well with
+KEY2 터치패드 서비스가 꺼져 있습니다	The KEY2 Touchpad service is off
+글자를 입력하는 중에는 키보드 앱의 쓸기 동작이 그대로이고, Speed 키를 누른 채 쓸면 띠가 움직입니다. 셰이드를 닫으면 터치패드는 원래대로 돌아옵니다.	While typing, the keyboard app's own slides keep working, and sliding with the Speed key held moves the band. Close the shade and the touch pad is back to normal.
+띠를 터치패드로 옮기려면 접근성에서 'KEY2 터치패드'를 켜 주세요	To move the band with the touch pad, turn on 'KEY2 Touchpad' in Accessibility
+셰이드 설정에서 '터치패드로 띠 옮기기'를 켜면 쓸어서 띠를 옮기고, 그동안 다른 터치패드 기능은 쉽니다	Turn on 'Move the band with the touch pad' in the shade settings: sliding moves the band and the other touch pad features rest meanwhile
+셰이드가 떠 있는 동안 키보드를 위아래로 쓸어 띠를 옮깁니다. 그동안 스크롤 · 커서 · 누르기 같은 다른 터치패드 기능은 쉽니다	While the shade is up, slide up or down on the keyboard to move the band. Other touch pad features like scrolling, the pointer and taps rest meanwhile
+켜 두면 셰이드가 떠 있는 동안 키보드를 위아래로 쓸어 띠를 옮깁니다. 그동안 스크롤 · 커서 같은 다른 터치패드 기능은 쉽니다.	When on, slide up or down on the keyboard while the shade is up to move the band. Other touch pad features like scrolling and the pointer rest meanwhile.
+키보드를 쓸어 띠 옮기기	Slide on the keyboard to move the band
+터치패드로 띠 옮기기	Move the band with the touch pad
+프라이버시 셰이드가 켜져 있는 동안 터치패드는 띠만 옮깁니다	While the privacy shade is up, the touch pad only moves the band
+프라이버시 셰이드가 켜져 있을 때	While the privacy shade is on

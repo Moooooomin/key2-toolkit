@@ -30,7 +30,7 @@ public final class DemoView extends View {
     public static final int POINTER = 0, SCROLL = 1, SPEED_TOGGLE = 2, TEXT_CURSOR = 3, INDICATOR = 4, SHORTCUT = 5,
             COMMAND = 6, EXPAND = 7, DOTS = 8, APP_KEYS = 9, PC_LAYER = 10, STICKY = 11, SELECT = 12, PEEK = 13,
             SHADE = 14, HUB = 15, REMAP = 16, LANG_KEY = 17, CALC = 18, CONTACT = 19, ACCESSIBILITY = 20, SNIPPET = 21,
-            RESTRICTED = 22;
+            RESTRICTED = 22, SHADE_PAD = 23;
     /** Every feature's scene, for an overview. */
     public static final int[] ALL = {INDICATOR, LANG_KEY, SHORTCUT, COMMAND, APP_KEYS, PC_LAYER, POINTER, SCROLL, TEXT_CURSOR,
             SELECT, STICKY, EXPAND, PEEK, HUB, SHADE, DOTS};
@@ -46,6 +46,8 @@ public final class DemoView extends View {
     public static final int[] COMMAND_SCENES = {COMMAND, CALC, CONTACT};
     /** Text expansion: an emoji and a longer text. */
     public static final int[] TEXT_SCENES = {EXPAND, SNIPPET};
+    /** The privacy shade: its handle, and (when set) the touch pad moving the band. */
+    public static final int[] SHADE_SCENES = {SHADE, SHADE_PAD};
     /** The keyboard Hub in the launcher and Peek, which shows the same notifications. */
     public static final int[] HUB_SCENES = {HUB, PEEK};
 
@@ -84,9 +86,10 @@ public final class DemoView extends View {
             {Tr.t("켜는 방법"), ""},   // built from the service's name, see layoutCaption
             {Tr.t("긴 글도"), Tr.t("주소 · 메일 · 인사말처럼 자주 쓰는 글을 ';메일' 같은 말에 넣어 두면 띄어쓰기 한 번에 펼쳐집니다.")},
             {Tr.t("'제한된 설정'이라고 나오면"), Tr.t("스토어 밖에서 설치한 앱은 Android가 접근성을 막아 둡니다. 앱 정보 → 오른쪽 위 ⋮ → '제한된 설정 허용'을 누른 뒤 다시 켭니다.")},
+            {Tr.t("터치패드로 띠 옮기기"), Tr.t("켜 두면 셰이드가 떠 있는 동안 키보드를 위아래로 쓸어 띠를 옮깁니다. 그동안 스크롤 · 커서 같은 다른 터치패드 기능은 쉽니다.")},
     };
     private static final float[] SECONDS = {6f, 5f, 4.5f, 5.5f, 7f, 4.6f, 5.4f, 4.8f, 5f, 6.4f, 6f, 6f, 5f, 5f, 5.4f, 6.4f, 4.6f,
-            6.4f, 5.2f, 5.8f, 8.5f, 4.8f, 6f};
+            6.4f, 5.2f, 5.8f, 8.5f, 4.8f, 6f, 5.6f};
     /** Section headers in the drawn Settings screens (dark, like the phone's). */
     private static final int SETTINGS_ACCENT = 0xFFD0BCFF;
     /** The back key under the screen, on the drawing. */
@@ -247,6 +250,7 @@ public final class DemoView extends View {
             case ACCESSIBILITY: accessibilityScene(canvas, t); break;
             case SNIPPET: snippetScene(canvas, t); break;
             case RESTRICTED: restrictedScene(canvas, t); break;
+            case SHADE_PAD: shadePadScene(canvas, t); break;
             case SHORTCUT: shortcutScene(canvas, t); break;
             case COMMAND: commandScene(canvas, t); break;
             case DOTS: dotsScene(canvas, t); break;
@@ -939,6 +943,21 @@ public final class DemoView extends View {
         float on = ease(seg(t, 0.1f, 0.22f)) * (1f - ease(seg(t, 0.84f, 0.94f)));
         if (on <= 0f) return;
         float center = SCREEN.top + u(150) + ease(seg(t, 0.46f, 0.7f)) * u(300);
+        shadeBand(c, center, on);
+        if (t > 0.42f && t < 0.74f) finger(c, SCREEN.right - u(10), center, 0.8f);
+    }
+
+    /** The shade moved with the touch pad: a finger slides down the keys and the band follows, then back up. */
+    private void shadePadScene(Canvas c, float t) {
+        messageScreen(c, "", 0f);
+        composeText(c, Tr.t("내일 봐요"));
+        float center = SCREEN.top + u(150) + ease(seg(t, 0.14f, 0.46f)) * u(320) - ease(seg(t, 0.58f, 0.84f)) * u(200);
+        shadeBand(c, center, 1f);
+        if (t > 0.1f && t < 0.9f) chip(c, Tr.t("키보드를 쓸어 띠 옮기기"), SCREEN.centerX(), SCREEN.bottom - u(110));
+    }
+
+    /** The dark shade with a clear band around {@code center} and its handle, faded by {@code on}. */
+    private void shadeBand(Canvas c, float center, float on) {
         float half = u(70), soft = u(18);
         int dark = Color.argb((int) (225 * on), 0, 0, 0);
         p.setColor(dark);
@@ -952,7 +971,6 @@ public final class DemoView extends View {
         p.setColor(Color.argb((int) (190 * on), 255, 255, 255));
         r.set(SCREEN.right - u(14), center - u(32), SCREEN.right - u(6), center + u(32));
         c.drawRoundRect(r, u(4), u(4), p);
-        if (t > 0.42f && t < 0.74f) finger(c, SCREEN.right - u(10), center, 0.8f);
     }
 
     /** The launcher's notification tab: J, J moves down, R opens a reply, Enter sends it. */
@@ -1172,6 +1190,11 @@ public final class DemoView extends View {
                 glow(c, SPACE, bump(t, 0.1f, 0.22f));
                 // then "지도" typed
                 key(c, 2, 7, bump(t, 0.38f, 0.46f));
+                break;
+            }
+            case SHADE_PAD: {
+                if (t > 0.12f && t < 0.48f) finger(c, 480, 1540 + ease(seg(t, 0.14f, 0.46f)) * 260, 1f);
+                if (t > 0.56f && t < 0.86f) finger(c, 480, 1800 - ease(seg(t, 0.58f, 0.84f)) * 200, 1f);
                 break;
             }
             case DOTS:

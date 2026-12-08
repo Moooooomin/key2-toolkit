@@ -30,6 +30,8 @@ import io.github.moooooomin.key2.common.Tr;
 public final class PrivacyShade {
 
     public static final String OPACITY = "shade_opacity", BAND = "shade_band";
+    /** On: while the shade is up, sliding on the keyboard (touch pad) moves the band and the pad does nothing else. */
+    public static final String PAD = "shade_pad";
     private static View shade, handle;
     private static float bandCenter = 0.45f;
 
@@ -60,6 +62,20 @@ public final class PrivacyShade {
         remove(handle);
         shade = handle = null;
         ShadeTile.requestUpdate();
+        io.github.moooooomin.key2toolkit.touchpad.TouchpadService.shadeChanged();
+    }
+
+    /** Whether the touch pad moves the band while the shade is up (off by default). */
+    public static boolean padMoves(Context c) {
+        return ToolkitPrefs.get(c).getBoolean(PAD, false);
+    }
+
+    /** Moves the clear band by {@code fraction} of the screen height (down is positive). */
+    public static void moveBand(float fraction) {
+        if (shade == null) return;
+        bandCenter = Math.max(0.05f, Math.min(0.95f, bandCenter + fraction));
+        shade.invalidate();
+        placeHandle();
     }
 
     /** Opacity of the dark part, 0.5..0.97. */
@@ -136,7 +152,11 @@ public final class PrivacyShade {
         } catch (RuntimeException e) {
             handle = null;
         }
-        shade.post(PrivacyShade::placeHandle);
+        shade.post(() -> {
+            // Runs once the shade is on the screen: the touch pad may take over moving the band now.
+            placeHandle();
+            io.github.moooooomin.key2toolkit.touchpad.TouchpadService.shadeChanged();
+        });
         ShadeTile.requestUpdate();
     }
 

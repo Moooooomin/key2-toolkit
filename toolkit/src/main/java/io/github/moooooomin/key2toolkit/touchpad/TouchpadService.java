@@ -44,6 +44,10 @@ import io.github.moooooomin.key2.common.Tr;
  * </ul>
  * Pressing keys also touches the pad, so a touch that comes with a key press is ignored. Double-press
  * the Speed key to switch modes.
+ * <p>
+ * While the privacy shade is up and set to move with the pad, sliding up or down moves its clear band
+ * and the pad does nothing else (no scrolling, pointer, clicks or mode switch); while typing, the
+ * keyboard keeps its own slides and the Speed key held with a slide moves the band.
  */
 public class TouchpadService extends AccessibilityService
         implements SharedPreferences.OnSharedPreferenceChangeListener, MouseBridge.Listener {
@@ -62,6 +66,8 @@ public class TouchpadService extends AccessibilityService
     /** Two-finger scrolling with the virtual finger: screen pixels per pad unit. */
     private static final float DRAG_SCALE = 1.7f;
     private static final String DEBUG_MOUSE = "io.github.moooooomin.key2toolkit.DEBUG_MOUSE";
+    /** Privacy shade: pad units for the band to cross the whole screen (about a slide over the keyboard and a half). */
+    private static final float SHADE_UNITS = 1100f;
 
     private static TouchpadService running;
 
@@ -85,7 +91,9 @@ public class TouchpadService extends AccessibilityService
     private float fingerX, fingerY;
     private long downMs, lastMoveMs;
     private int action;   // what this touch does once it moves
-    private static final int ACT_NONE = 0, ACT_CURSOR = 2, ACT_TEXT = 3, ACT_WHEEL = 4;
+    private static final int ACT_NONE = 0, ACT_CURSOR = 2, ACT_TEXT = 3, ACT_WHEEL = 4, ACT_SHADE = 5;
+    /** The pad is taken to move the privacy shade's band. */
+    private boolean shadeTaken;
 
     private final Runnable click = this::click;
     private final Runnable longPress = this::longPress;
@@ -93,6 +101,18 @@ public class TouchpadService extends AccessibilityService
     /** The running service, or null; the tile and settings use it to apply a new mode at once. */
     static TouchpadService running() {
         return running;
+    }
+
+    /** The privacy shade came up or went away, or its touch pad setting changed. */
+    public static void shadeChanged() {
+        TouchpadService s = running;
+        if (s != null) s.handler.post(s::updateSources);
+    }
+
+    /** The privacy shade is up and set to move with the pad: the pad moves its band and does nothing else. */
+    private boolean shadeMode() {
+        return io.github.moooooomin.key2toolkit.shade.PrivacyShade.shown()
+                && io.github.moooooomin.key2toolkit.shade.PrivacyShade.padMoves(this);
     }
 
     @Override
@@ -131,6 +151,8 @@ public class TouchpadService extends AccessibilityService
     public void onSharedPreferenceChanged(SharedPreferences prefs, String key) {
         if (key != null && key.startsWith("touchpad_")) {
             loadPrefs();
+            updateSources();
+        } else if (io.github.moooooomin.key2toolkit.shade.PrivacyShade.PAD.equals(key)) {
             updateSources();
         }
     }
@@ -233,8 +255,10 @@ public class TouchpadService extends AccessibilityService
      * first finger go down.)
      */
     private void updateSources() {
-        boolean cursor = mode == TouchpadPrefs.MODE_CURSOR && !keyboardShown;
-        boolean take = cursor || (keyboardShown && (speedDown || shiftDown));
+        boolean shade = shadeMode();
+        boolean cursor = !shade && mode == TouchpadPrefs.MODE_CURSOR && !keyboardShown;
+        boolean take = shade ? !keyboardShown || speedDown : cursor || (keyboardShown && (speedDown || shiftDown));
+        shadeTaken = shade && take;
         int want = take ? PAD_SOURCES : 0;
         int watch = 0;
         if (!cursor && pointer != null) {
@@ -259,7 +283,7 @@ public class TouchpadService extends AccessibilityService
             sources = want;
             observed = watch;
             Log.i(TAG, "touch pad " + (want == 0 ? "left to the system" : watch != 0 ? "watched" : "taken")
-                    + " (mode " + mode + ", keyboard " + keyboardShown + ", speed " + speedDown + ")");
+                    + " (mode " + mode + ", keyboard " + keyboardShown + ", speed " + speedDown + ", shade " + shadeTaken + ")");
         } catch (RuntimeException e) {
             Log.w(TAG, "motion event sources " + want + "/" + watch + " refused", e);
         }
@@ -296,7 +320,11 @@ public class TouchpadService extends AccessibilityService
                 boolean alone = !otherKeyWithSpeed && now - speedDownMs < 300;
                 if (alone && now - lastSpeedTapMs < DOUBLE_SPEED_MS) {
                     lastSpeedTapMs = 0;
-                    toggleMode();
+                    if (shadeMode()) {
+                        Toast.makeText(this, Tr.t("프라이버시 셰이드가 켜져 있는 동안 터치패드는 띠만 옮깁니다"), Toast.LENGTH_SHORT).show();
+                    } else {
+                        toggleMode();
+                    }
                 } else {
                     lastSpeedTapMs = alone ? now : 0;
                 }
@@ -365,7 +393,8 @@ public class TouchpadService extends AccessibilityService
                 if (fingerDown) liftFinger();
                 ignoring = now - lastKeyDownMs < TYPING_GUARD_MS;
                 handler.removeCallbacks(click);
-                if (!ignoring && mode == TouchpadPrefs.MODE_CURSOR && !keyboardShown && !speedDown) {
+                if (shadeTaken != shadeMode()) updateSources();   // the shade went away without telling (its service stopped)
+                if (!ignoring && mode == TouchpadPrefs.MODE_CURSOR && !keyboardShown && !speedDown && !shadeTaken) {
                     handler.postDelayed(longPress, ViewConfiguration.getLongPressTimeout() + 150L);
                 }
                 break;
@@ -373,7 +402,7 @@ public class TouchpadService extends AccessibilityService
             case MotionEvent.ACTION_POINTER_DOWN:
                 handler.removeCallbacks(longPress);
                 longPressed = false;
-                if (mode == TouchpadPrefs.MODE_CURSOR && !keyboardShown && !ignoring) {
+                if (mode == TouchpadPrefs.MODE_CURSOR && !keyboardShown && !ignoring && !shadeTaken) {
                     // Two fingers: scroll with the mouse wheel.
                     twoFingers = true;
                     moved = true;
@@ -415,7 +444,7 @@ public class TouchpadService extends AccessibilityService
                 boolean up = masked == MotionEvent.ACTION_UP;
                 handler.removeCallbacks(longPress);
                 boolean cursorTouch = up && !moved && !twoFingers && !ignoring && mode == TouchpadPrefs.MODE_CURSOR
-                        && !keyboardShown && !speedDown;
+                        && !keyboardShown && !speedDown && !shadeTaken;
                 if (cursorTouch && longPressed) {
                     handler.postDelayed(this::sendLongPress, CLICK_DELAY_MS);
                 } else if (cursorTouch && now - downMs < TAP_MS) {
@@ -438,7 +467,9 @@ public class TouchpadService extends AccessibilityService
         if (speedDown) {
             otherKeyWithSpeed = true;   // Speed + slide: not a Speed key tap
         }
-        if (keyboardShown) {
+        if (shadeTaken) {
+            action = ACT_SHADE;
+        } else if (keyboardShown) {
             action = speedDown || shiftDown ? ACT_TEXT : ACT_NONE;   // (Shift: the move extends the selection)
         } else if (mode == TouchpadPrefs.MODE_CURSOR) {
             action = ACT_CURSOR;
@@ -486,6 +517,9 @@ public class TouchpadService extends AccessibilityService
                 }
                 break;
             }
+            case ACT_SHADE:
+                io.github.moooooomin.key2toolkit.shade.PrivacyShade.moveBand(dy / SHADE_UNITS);
+                break;
             case ACT_TEXT:
                 textAccX += dx;
                 textAccY += dy;
@@ -562,7 +596,7 @@ public class TouchpadService extends AccessibilityService
     // while the touch pad is still sending events) -----
 
     private void click() {
-        if (mode != TouchpadPrefs.MODE_CURSOR || SystemClock.uptimeMillis() - lastKeyDownMs < TYPING_GUARD_MS) {
+        if (mode != TouchpadPrefs.MODE_CURSOR || shadeTaken || SystemClock.uptimeMillis() - lastKeyDownMs < TYPING_GUARD_MS) {
             return;
         }
         if (realMouse()) {
@@ -581,7 +615,7 @@ public class TouchpadService extends AccessibilityService
 
     /** The finger rested long enough: show it on the pointer now, press when it lifts. */
     private void longPress() {
-        if (!touching || moved || ignoring || mode != TouchpadPrefs.MODE_CURSOR || keyboardShown) {
+        if (!touching || moved || ignoring || mode != TouchpadPrefs.MODE_CURSOR || keyboardShown || shadeTaken) {
             return;
         }
         longPressed = true;

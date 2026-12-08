@@ -74,7 +74,7 @@ public class OnboardingActivity extends AppCompatActivity {
         DemoView.TOUCHPAD,
         DemoView.TWEAK_SCENES,
         DemoView.TEXT_SCENES,
-        {DemoView.SHADE},
+        DemoView.SHADE_SCENES,
         {DemoView.DOTS, DemoView.HUB},
         DemoView.ALL,
     };
