@@ -76,10 +76,18 @@ public class KeyShortcutService extends AccessibilityService {
 
     /** A swallowed key: the key sent in its place (0: none), its meta state, a modifier around it, an action to repeat. */
     private static final class Held {
-        final int out, meta, modifier;
+        final int out, meta, modifier, device, scan;
+        /** Run when the key is let go (a scroll: by then the finger is off the touch pad, which would cancel a drag). */
+        String upAction;
         final String repeatAction;
 
         Held(int out, int meta, int modifier, String repeatAction) {
+            this(out, meta, modifier, repeatAction, KeyCharacterMap.VIRTUAL_KEYBOARD, 0);
+        }
+
+        Held(int out, int meta, int modifier, String repeatAction, int device, int scan) {
+            this.device = device;
+            this.scan = scan;
             this.out = out;
             this.meta = meta;
             this.modifier = modifier;
@@ -93,15 +101,25 @@ public class KeyShortcutService extends AccessibilityService {
             return false;   // sent by us (or another tool): already handled
         }
         int code = event.getKeyCode();
+        if (debugReceiver != null && event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0 && !event.isPrintingKey()) {
+            // Debug builds: which code a special key (Sym, $, …) sends; letters and what is typed are never logged.
+            android.util.Log.i("KEY2Keys", "key " + KeyEvent.keyCodeToString(code) + " scan " + event.getScanCode() + " device " + event.getDeviceId());
+        }
+        int expected = sentAsKeyboard.get(code);
+        if (expected > 0) {
+            sentAsKeyboard.put(code, expected - 1);
+            return false;   // a key we gave back to the keyboard app, as if from the built-in keyboard
+        }
         boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
         Held h = held.get(code);
         if (h != null) {
             if (!down) {
                 held.remove(code);
-                if (h.out != 0) injector.key(KeyEvent.ACTION_UP, h.out, h.meta, 0);
-                if (h.modifier != 0) injector.key(KeyEvent.ACTION_UP, h.modifier, 0, 0);
+                if (h.upAction != null) perform(h.upAction);
+                if (h.out != 0) send(KeyEvent.ACTION_UP, h.out, h.meta, 0, h.device, h.scan);
+                if (h.modifier != 0) send(KeyEvent.ACTION_UP, h.modifier, 0, 0, h.device, 0);
             } else if (event.getRepeatCount() > 0) {
-                if (h.out != 0) injector.key(KeyEvent.ACTION_DOWN, h.out, h.meta, event.getRepeatCount());
+                if (h.out != 0) send(KeyEvent.ACTION_DOWN, h.out, h.meta, event.getRepeatCount(), h.device, h.scan);
                 else if (h.repeatAction != null) perform(h.repeatAction);
             }
             return true;
@@ -244,7 +262,9 @@ public class KeyShortcutService extends AccessibilityService {
             if (!layerDown) return false;
             layerDown = false;
             if (!layerUsed && event.getEventTime() - layerDownMs < LAYER_TAP_MS) {
-                injector.tap(code, 0);   // tapped alone: its own meaning (e.g. Sym's symbol menu)
+                // Tapped alone: its own meaning (e.g. Sym's symbol menu), as if from the built-in keyboard.
+                send(KeyEvent.ACTION_DOWN, code, 0, 0, event.getDeviceId(), event.getScanCode());
+                send(KeyEvent.ACTION_UP, code, 0, 0, event.getDeviceId(), event.getScanCode());
             }
             return true;
         }
@@ -332,16 +352,31 @@ public class KeyShortcutService extends AccessibilityService {
         int meta = (event.getMetaState() & KeyEvent.META_SHIFT_MASK)
                 | (shift ? KeyEvent.META_SHIFT_ON | KeyEvent.META_SHIFT_LEFT_ON : 0)
                 | (alt ? KeyEvent.META_ALT_ON | KeyEvent.META_ALT_LEFT_ON : 0);
-        if (shift && alt) injector.key(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_SHIFT_LEFT, meta, 0);
-        injector.key(KeyEvent.ACTION_DOWN, modifier, meta, 0);
-        injector.key(KeyEvent.ACTION_DOWN, code, meta, 0);
-        held.put(code, new Held(code, meta, modifier, null));
+        // As if typed on the built-in keyboard (its own symbol map applies to Alt + key).
+        int device = event.getDeviceId(), scan = event.getScanCode();
+        if (shift && alt) send(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_SHIFT_LEFT, meta, 0, device, 0);
+        send(KeyEvent.ACTION_DOWN, modifier, meta, 0, device, 0);
+        send(KeyEvent.ACTION_DOWN, code, meta, 0, device, scan);
+        held.put(code, new Held(code, meta, modifier, null, device, scan));
         if (shift && alt) {
             // (rare) release the extra Shift right away: the key and Alt are released on key up
-            injector.key(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_SHIFT_LEFT, 0, 0);
+            send(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_SHIFT_LEFT, 0, 0, device, 0);
         }
         setSticky(stickyShift == STICKY_ONCE ? STICKY_NONE : stickyShift, stickyAlt == STICKY_ONCE ? STICKY_NONE : stickyAlt);
         return true;
+    }
+
+    /** Keys we sent as if from the built-in keyboard, still to come back through here (let them pass). */
+    private final android.util.SparseIntArray sentAsKeyboard = new android.util.SparseIntArray();
+
+    /** Sends a key; one marked as from a real keyboard is let through when it comes back to this service. */
+    private void send(int action, int keyCode, int meta, int repeat, int device, int scan) {
+        if (device == KeyCharacterMap.VIRTUAL_KEYBOARD) {
+            injector.key(action, keyCode, meta, repeat);
+            return;
+        }
+        sentAsKeyboard.put(keyCode, sentAsKeyboard.get(keyCode) + 1);
+        injector.keyFrom(action, keyCode, meta, repeat, device, scan);
     }
 
     private void setSticky(int shift, int alt) {
@@ -388,8 +423,11 @@ public class KeyShortcutService extends AccessibilityService {
             return;
         }
         boolean repeats = AppKeys.SCROLL_DOWN.equals(action) || AppKeys.SCROLL_UP.equals(action);
-        held.put(code, new Held(0, 0, 0, repeats ? action : null));
-        if (action != null) perform(action);
+        Held h = new Held(0, 0, 0, repeats ? action : null);
+        held.put(code, h);
+        if (action == null) return;
+        if (action.startsWith("scroll_") && !repeats) h.upAction = action;   // on key up (see Held.upAction)
+        else perform(action);
     }
 
     private void perform(String action) {
@@ -399,8 +437,13 @@ public class KeyShortcutService extends AccessibilityService {
             case AppKeys.SCROLL_PAGE_UP: scroller.scroll(false, true, false); break;
             case AppKeys.SCROLL_DOWN: scroller.scroll(true, false, false); break;
             case AppKeys.SCROLL_UP: scroller.scroll(false, false, false); break;
-            case AppKeys.SCROLL_TOP: scroller.scroll(false, true, true); break;
-            case AppKeys.SCROLL_BOTTOM: scroller.scroll(true, true, true); break;
+            case AppKeys.SCROLL_TOP:
+            case AppKeys.SCROLL_BOTTOM:
+                boolean bottom = AppKeys.SCROLL_BOTTOM.equals(action);
+                // Web pages jump at once on Home / End; lists ignore them and are scrolled step by step.
+                if (injector != null && injector.ready()) injector.tap(bottom ? KeyEvent.KEYCODE_MOVE_END : KeyEvent.KEYCODE_MOVE_HOME, 0);
+                scroller.scroll(bottom, true, true);
+                break;
             case AppKeys.BACK: performGlobalAction(GLOBAL_ACTION_BACK); break;
             case AppKeys.HOME: performGlobalAction(GLOBAL_ACTION_HOME); break;
             case AppKeys.RECENTS: performGlobalAction(GLOBAL_ACTION_RECENTS); break;
@@ -460,9 +503,38 @@ public class KeyShortcutService extends AccessibilityService {
         Toast.makeText(this, Tr.t("PC 키·키 바꾸기는 Shizuku가 켜져 있어야 동작합니다"), Toast.LENGTH_LONG).show();
     }
 
+    private android.content.BroadcastReceiver debugReceiver;
+
+    /**
+     * Debug builds: adb shell am broadcast -a io.github.moooooomin.key2toolkit.DEBUG_KEYS --es action scroll_top
+     * runs an action as if its key was pressed (--ei inject 63 sends a key), and logs what keys would do in the app in front.
+     */
+    private void registerDebugReceiver() {
+        if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) == 0) return;
+        debugReceiver = new android.content.BroadcastReceiver() {
+            @Override
+            public void onReceive(android.content.Context context, Intent intent) {
+                String pkg = foregroundPackage();
+                android.util.Log.i("KEY2Keys", "debug: app " + pkg + " typing " + typing() + " single " + AppKeys.activeIn(KeyShortcutService.this, pkg, AppKeys.SINGLE)
+                        + " pc " + AppKeys.activeIn(KeyShortcutService.this, pkg, AppKeys.PC) + " injector " + injector.ready());
+                String action = intent.getStringExtra("action");
+                if (action != null) perform(action);
+                int tap = intent.getIntExtra("inject", 0);
+                int device = intent.getIntExtra("device", -1), scan = intent.getIntExtra("scan", 0);
+                if (tap != 0) {
+                    send(KeyEvent.ACTION_DOWN, tap, 0, 0, device, scan);
+                    send(KeyEvent.ACTION_UP, tap, 0, 0, device, scan);
+                }
+            }
+        };
+        registerReceiver(debugReceiver, new android.content.IntentFilter("io.github.moooooomin.key2toolkit.DEBUG_KEYS"),
+                android.Manifest.permission.DUMP, null, RECEIVER_EXPORTED);
+    }
+
     @Override
     protected void onServiceConnected() {
         super.onServiceConnected();
+        registerDebugReceiver();
         io.github.moooooomin.key2toolkit.actions.GlobalActions.register(this);
         injector = KeyInjector.get(this);
         injector.acquire();
@@ -476,6 +548,7 @@ public class KeyShortcutService extends AccessibilityService {
         if (badge != null) badge.hide();
         hidePeek();
         if (scroller != null) scroller.stop();
+        if (debugReceiver != null) unregisterReceiver(debugReceiver);
         return super.onUnbind(intent);
     }
 
@@ -489,6 +562,7 @@ public class KeyShortcutService extends AccessibilityService {
 
     @Override
     public void onInterrupt() {
+        sentAsKeyboard.clear();
         speedDown = false;
         layerDown = false;
         held.clear();

@@ -23,8 +23,8 @@ public final class MouseBridge {
 
     private static final String TAG = "KEY2Touchpad";
     static final int PERMISSION_REQUEST = 4602;
-    /** Version of the Shizuku-side service; Shizuku restarts it when this changes (2: key injection). */
-    public static final int SERVICE_VERSION = 2;
+    /** Version of the Shizuku-side service; Shizuku restarts it when this changes (2: key injection, 3: from a device). */
+    public static final int SERVICE_VERSION = 3;
 
     private final Context context;
     private final Listener listener;

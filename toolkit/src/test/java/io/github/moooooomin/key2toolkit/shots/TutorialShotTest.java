@@ -46,10 +46,48 @@ public class TutorialShotTest {
     public void tutorialPages() throws Exception {
         OnboardingActivity activity = Robolectric.buildActivity(OnboardingActivity.class).setup().get();
         View decor = activity.getWindow().getDecorView();
-        for (int page = 0; page < 7; page++) {
+        for (int page = 0; page < 10; page++) {
             idle(2600);
             save(decor, "toolkit_tutorial_" + page + ".png");
             activity.onKeyUp(KeyEvent.KEYCODE_DPAD_RIGHT, new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_RIGHT));
+        }
+    }
+
+    /** The newer features' scenes, each at six moments, as one sheet per scene (looked at by hand). */
+    @Test
+    public void newerFeatureScenes() throws Exception {
+        OnboardingActivity activity = Robolectric.buildActivity(OnboardingActivity.class).setup().get();
+        int[] scenes = {io.github.moooooomin.key2toolkit.onboarding.DemoView.APP_KEYS, io.github.moooooomin.key2toolkit.onboarding.DemoView.PC_LAYER,
+                io.github.moooooomin.key2toolkit.onboarding.DemoView.STICKY, io.github.moooooomin.key2toolkit.onboarding.DemoView.SELECT,
+                io.github.moooooomin.key2toolkit.onboarding.DemoView.PEEK, io.github.moooooomin.key2toolkit.onboarding.DemoView.SHADE,
+                io.github.moooooomin.key2toolkit.onboarding.DemoView.HUB, io.github.moooooomin.key2toolkit.onboarding.DemoView.REMAP};
+        float[] seconds = {6.4f, 6f, 6f, 5f, 5f, 5.4f, 6.4f, 4.6f};
+        float[] at = {0.18f, 0.3f, 0.45f, 0.6f, 0.75f, 0.9f};
+        int w = 300, h = 621;
+        for (int i = 0; i < scenes.length; i++) {
+            io.github.moooooomin.key2toolkit.onboarding.DemoView demo =
+                    new io.github.moooooomin.key2toolkit.onboarding.DemoView(activity, new int[] {scenes[i]}, false);
+            demo.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+            demo.layout(0, 0, w, h);
+            Bitmap sheet = Bitmap.createBitmap(w * at.length, h, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(sheet);
+            c.drawColor(0xFF111111);
+            demo.setScenes(new int[] {scenes[i]});
+            long now = 0;
+            for (int k = 0; k < at.length; k++) {
+                long target = (long) (at[k] * seconds[i] * 1000);
+                idle(target - now);
+                now = target;
+                c.save();
+                c.translate(k * w, 0);
+                demo.draw(c);
+                c.restore();
+            }
+            File dir = new File("build/shots");
+            dir.mkdirs();
+            try (FileOutputStream out = new FileOutputStream(new File(dir, "scene_" + scenes[i] + ".png"))) {
+                sheet.compress(Bitmap.CompressFormat.PNG, 100, out);
+            }
         }
     }
 

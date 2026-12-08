@@ -31,6 +31,9 @@ public class AppKeysActivity extends AppCompatActivity {
         getWindow().setDecorFitsSystemWindows(false);
         pkg = getIntent().getStringExtra(EXTRA_PACKAGE);
         SettingsScreen screen = new SettingsScreen(this, pkg == null ? Tr.t("앱별 키") : KeyPickers.appLabel(this, pkg), true);
+        if (pkg == null) {
+            screen.group(null).custom(new io.github.moooooomin.key2toolkit.onboarding.DemoView(this, io.github.moooooomin.key2toolkit.onboarding.DemoView.APP_KEY_SCENES, true));
+        }
         status(screen.group(null));
         if (pkg == null) {
             screen.note(Tr.t("입력 중이 아닐 때 키 하나로 화면을 내리고(Space), 맨 위·아래로 가고(T·B), ")

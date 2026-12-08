@@ -31,4 +31,8 @@ interface IVirtualMouse {
     // Used for PC keys (Esc, Tab, arrows, ...), sticky Shift/Alt and remapped keys. The event comes
     // from the virtual keyboard (device id -1), so the toolkit's own key filter lets it pass.
     oneway void injectKey(int action, int keyCode, int metaState, int repeat) = 7;
+
+    // The same, as if from the given input device with the given scan code (a key given back to
+    // the keyboard app, e.g. Sym tapped alone, looks like it came from the built-in keyboard).
+    oneway void injectKeyFrom(int action, int keyCode, int metaState, int repeat, int deviceId, int scanCode) = 8;
 }

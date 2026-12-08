@@ -116,6 +116,11 @@ public class VirtualMouseService extends IVirtualMouse.Stub {
 
     @Override
     public synchronized void injectKey(int action, int keyCode, int metaState, int repeat) {
+        injectKeyFrom(action, keyCode, metaState, repeat, android.view.KeyCharacterMap.VIRTUAL_KEYBOARD, 0);
+    }
+
+    @Override
+    public synchronized void injectKeyFrom(int action, int keyCode, int metaState, int repeat, int deviceId, int scanCode) {
         long now = android.os.SystemClock.uptimeMillis();
         long downTime = now;
         if (action == android.view.KeyEvent.ACTION_DOWN) {
@@ -125,8 +130,7 @@ public class VirtualMouseService extends IVirtualMouse.Stub {
             keyDownTimes.delete(keyCode);
         }
         android.view.KeyEvent event = new android.view.KeyEvent(downTime, now, action, keyCode, repeat, metaState,
-                android.view.KeyCharacterMap.VIRTUAL_KEYBOARD, 0, android.view.KeyEvent.FLAG_FROM_SYSTEM,
-                android.view.InputDevice.SOURCE_KEYBOARD);
+                deviceId, scanCode, android.view.KeyEvent.FLAG_FROM_SYSTEM, android.view.InputDevice.SOURCE_KEYBOARD);
         try {
             if (injectInputEvent == null) {
                 // IInputManager through the service manager: the same on every Android version (the

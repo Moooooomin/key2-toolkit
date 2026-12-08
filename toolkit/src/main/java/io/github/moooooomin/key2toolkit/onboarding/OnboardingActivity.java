@@ -51,10 +51,16 @@ public class OnboardingActivity extends AppCompatActivity {
             Tr.t("키보드가 열려 있을 때 상단바에 지금 입력 언어(KR · EN)를 보여 줍니다. '한/영 전환 키'를 켜면 Shift + Space(또는 고른 키)로 언어를 바꾸고, 진동 · 소리로 알려 줍니다.")},
         {Tr.t("Speed 키 단축키 · 명령창"),
             Tr.t("Speed 키를 누른 채 글자를 누르면 그 글자의 앱이 어디서든 열립니다(글자는 KEY2 런처와 함께 씀). Speed + Space는 명령창입니다.")},
+        {Tr.t("앱별 키 · PC 키 레이어"),
+            Tr.t("입력 중이 아닐 때 Space로 한 화면 내리고 T · B로 맨 위 · 아래로 갑니다. Sym을 누른 채 W A S D는 방향키, Q는 Esc입니다(PC 키는 Shizuku 필요). 앱마다 켜고 끄거나 키를 바꿉니다.")},
         {Tr.t("터치패드"),
             Tr.t("Speed 키를 두 번 누르면 키보드가 마우스가 됩니다. 쓸어서 포인터 이동, 톡 치면 누르기, 두 손가락으로 스크롤. 입력 중엔 Speed 키를 누른 채 쓸어 글자 커서를 옮깁니다.")},
+        {Tr.t("키 편의 기능 · Peek"),
+            Tr.t("Shift · Alt를 한 번 톡 누르면 다음 글자에만 적용되고(두 번이면 고정), 잘 안 쓰는 키를 다른 키로 바꿉니다. 입력 중이 아닐 때 Speed 키만 누르고 있으면 최근 알림이 잠깐 뜹니다.")},
         {Tr.t("텍스트 확장"),
             Tr.t("':웃음'처럼 정해 둔 말을 치고 띄어쓰면 지정한 글로 바뀝니다. 비밀번호 칸은 건너뛰고, 입력한 글은 저장하거나 보내지 않습니다.")},
+        {Tr.t("프라이버시 셰이드"),
+            Tr.t("화면을 어둡게 가리고 띠 하나만 보이게 해서 옆 사람이 못 보게 합니다. 빠른 설정 타일이나 툴킷 아이콘을 길게 눌러 켭니다.")},
         {Tr.t("KEY2 런처와 함께"),
             Tr.t("알림 접근을 허용하면 KEY2 런처 아이콘에 새 알림 점과 개수가 뜹니다(알림 내용은 '키보드 허브'를 켰을 때만 읽음).런처의 화면 끄기 · 최근 앱 · 스크린샷 제스처도 툴킷이 대신 합니다.")},
         {Tr.t("준비됐습니다"),
@@ -64,12 +70,16 @@ public class OnboardingActivity extends AppCompatActivity {
         {DemoView.IME, DemoView.SHORTCUT, DemoView.POINTER},
         {DemoView.IME},
         {DemoView.SHORTCUT, DemoView.COMMAND},
+        DemoView.APP_KEY_SCENES,
         DemoView.TOUCHPAD,
+        DemoView.TWEAK_SCENES,
         {DemoView.EXPAND},
-        {DemoView.DOTS},
+        {DemoView.SHADE},
+        {DemoView.DOTS, DemoView.HUB},
         DemoView.ALL,
     };
-    private static final int[] SETUP = {SETUP_NONE, SETUP_IME, SETUP_KEYS, SETUP_TOUCHPAD, SETUP_TEXT, SETUP_DOTS, SETUP_NONE};
+    private static final int[] SETUP = {SETUP_NONE, SETUP_IME, SETUP_KEYS, SETUP_KEYS, SETUP_TOUCHPAD, SETUP_KEYS, SETUP_TEXT,
+            SETUP_NONE, SETUP_DOTS, SETUP_NONE};
 
     private DemoView demo;
     private TextView title, body, state;

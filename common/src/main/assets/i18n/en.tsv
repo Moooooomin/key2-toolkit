@@ -899,3 +899,23 @@ KEY2 툴킷을 함께 쓰면 알림 숫자, 화면 끄기 · 최근 앱 제스�
 홈 화면에 앱 이름 표시	Show app names on the home screen
 화면 끝으로 끌면 옆 페이지로 넘어갑니다.	Drag to the screen edge to go to the next page.
 화면 회전 허용	Allow screen rotation
+$ 키 → Shift	$ key → Shift
+Shift + 쓸기 → 선택	Shift + swipe → select
+Shift + 쓸기로 선택	Select with Shift + swipe
+Shift · Alt를 한 번 톡 누르면 다음 글자에만 적용되고(두 번이면 고정), 잘 안 쓰는 키를 다른 키로 바꿉니다. 입력 중이 아닐 때 Speed 키만 누르고 있으면 최근 알림이 잠깐 뜹니다.	Tap Shift · Alt once and it applies to the next key only (twice: locked), and remap keys you rarely use. While not typing, hold only the Speed key and recent notifications show for a moment.
+Shift를 톡 누르면 다음 글자 하나가 대문자가 되고, 두 번 누르면 고정됩니다. 화면 위에 ⇧ 표시가 뜹니다. Alt도 같습니다.	Tap Shift once and the next letter is a capital; tap it twice and it locks. ⇧ shows at the top of the screen. Alt works the same way.
+Space → 한 화면 아래	Space → one screen down
+Sym을 누른 채 W A S D는 방향키, Q는 Esc, E는 Tab, R/F는 Page Up/Down입니다. 터미널 · 문서 · 원격 앱에서 편합니다.	Hold Sym: W A S D are arrows, Q is Esc, E is Tab, R/F are Page Up/Down. Handy in terminals · documents · remote apps.
+T → 맨 위	T → top
+글자를 입력하는 중에 Shift를 누른 채 키보드를 쓸면 글자가 선택됩니다.	While typing, hold Shift and swipe on the keyboard to select text.
+답장을 보냈습니다	Reply sent
+런처 생산성 탭의 '알림'에서 J/K로 고르고 Enter로 열고, R로 그 자리에서 답장합니다.	In the launcher's productivity tab → 'Notifications', pick with J/K, open with Enter, and reply right there with R.
+앱별 키 · PC 키 레이어	Keys per app · PC key layer
+입력 중이 아닐 때 Space로 한 화면 내리고 T · B로 맨 위 · 아래로 갑니다. Sym을 누른 채 W A S D는 방향키, Q는 Esc입니다(PC 키는 Shizuku 필요). 앱마다 켜고 끄거나 키를 바꿉니다.	While not typing, Space goes one screen down and T · B go to the top · bottom. Hold Sym: W A S D are arrows, Q is Esc (PC keys need Shizuku). Turn it on or off or change keys per app.
+입력 중이 아닐 때 Space를 누르면 한 화면 내려가고, T는 맨 위, B는 맨 아래로 갑니다. 앱마다 켜고 끄거나 키를 바꿀 수 있습니다.	While not typing, Space goes one screen down, T to the top and B to the bottom. Turn it on or off or change keys per app.
+입력 중이 아닐 때 Speed 키만 누르고 있으면 최근 알림이 잠깐 뜨고, 떼면 사라집니다.	While not typing, hold only the Speed key and recent notifications show for a moment; let go and they disappear.
+잘 안 쓰는 키(예: $)를 오른쪽 Shift나 Esc 같은 다른 키로 바꿉니다.	Remap a key you rarely use (e.g. $) to a right Shift, Esc or another key.
+좋아요	Sounds good
+키 편의 기능 · Peek	Key helpers · Peek
+화면을 어둡게 가리고 띠 하나만 보이게 해서 옆 사람이 못 보게 합니다. 빠른 설정 타일이나 툴킷 아이콘을 길게 눌러 켭니다.	Darkens the screen except one band so people beside you can't see it. Turn it on from the quick settings tile or by long-pressing the Toolkit icon.
+화면을 어둡게 가리고 띠 하나만 보이게 해서 옆 사람이 못 보게 합니다. 오른쪽 손잡이로 띠를 옮깁니다.	Darkens the screen except one band so people beside you can't see it. Move the band with the handle on the right.

@@ -19,6 +19,7 @@ public class KeyTweaksActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         getWindow().setDecorFitsSystemWindows(false);
         SettingsScreen screen = new SettingsScreen(this, Tr.t("키 편의 기능"), true);
+        screen.group(null).custom(new io.github.moooooomin.key2toolkit.onboarding.DemoView(this, io.github.moooooomin.key2toolkit.onboarding.DemoView.TWEAK_SCENES, true));
         SettingsScreen.Group status = screen.group(null);
         status.actionRow(R.drawable.ic_m3_bolt, "Shizuku",
                 MouseBridge.permitted() ? Tr.t("켜짐") : MouseBridge.shizukuRunning() ? Tr.t("허용이 필요합니다 · 눌러서 허용")

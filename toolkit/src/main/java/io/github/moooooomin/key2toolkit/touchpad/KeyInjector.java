@@ -125,6 +125,17 @@ public final class KeyInjector {
         }
     }
 
+    /** One key event as if from the given device (scan code too); see {@link IVirtualMouse#injectKeyFrom}. */
+    public void keyFrom(int action, int keyCode, int metaState, int repeat, int deviceId, int scanCode) {
+        IVirtualMouse s = service;
+        if (s == null) return;
+        try {
+            s.injectKeyFrom(action, keyCode, metaState, repeat, deviceId, scanCode);
+        } catch (RemoteException | RuntimeException e) {
+            Log.w(TAG, "injectKeyFrom failed", e);
+        }
+    }
+
     /** Key down and up. */
     public void tap(int keyCode, int metaState) {
         key(KeyEvent.ACTION_DOWN, keyCode, metaState, 0);
