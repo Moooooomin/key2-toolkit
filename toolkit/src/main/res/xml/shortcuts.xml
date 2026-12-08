@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long-press the toolkit icon: turn the privacy shade on or off (a launcher can also assign it to a key). -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="privacy_shade"
+        android:enabled="true"
+        android:icon="@drawable/ic_m3_layers"
+        android:shortcutShortLabel="@string/shade_short"
+        android:shortcutLongLabel="@string/shade_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="io.github.moooooomin.key2toolkit"
+            android:targetClass="io.github.moooooomin.key2toolkit.shade.ShadeToggleActivity" />
+    </shortcut>
+</shortcuts>

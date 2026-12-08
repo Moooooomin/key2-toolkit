@@ -3,40 +3,120 @@ package io.github.moooooomin.key2toolkit.keys;
 import android.accessibilityservice.AccessibilityService;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.util.SparseArray;
+import android.view.KeyCharacterMap;
 import android.view.KeyEvent;
 import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityWindowInfo;
 import android.widget.Toast;
+
+import java.util.List;
+import java.util.Map;
 
 import io.github.moooooomin.key2.common.shortcut.LetterShortcuts;
 import io.github.moooooomin.key2toolkit.ToolkitPrefs;
 import io.github.moooooomin.key2toolkit.command.CommandActivity;
+import io.github.moooooomin.key2toolkit.lang.LangSwitch;
+import io.github.moooooomin.key2toolkit.touchpad.KeyInjector;
 
 /**
- * Speed key shortcuts: hold the Speed key and press a letter to open that letter's app from
- * anywhere; Speed + Space opens the command palette. Also the Korean/English key (Shift + Space or a
- * key of your choice, see {@link io.github.moooooomin.key2toolkit.lang.LangSwitch}). Only those key
- * presses are looked at; everything else passes through untouched. Screen content is not read.
+ * The toolkit's keys, in this order:
+ * <ol>
+ *   <li>the Korean/English key (Shift + Space or a key of your choice, see {@link LangSwitch});</li>
+ *   <li>Speed key shortcuts: hold Speed and press a letter to open that letter's app from anywhere;
+ *       Speed + Space opens the command palette;</li>
+ *   <li>the PC key layer: hold the layer key (Sym) and press a key to send Esc, Tab, arrows, … in
+ *       the apps where it is on ({@link AppKeys#PC}; needs Shizuku to send keys);</li>
+ *   <li>remapped keys, and sticky Shift / Alt ({@link KeyTweaks}; Shizuku);</li>
+ *   <li>single keys while nothing is being typed: Space = one screen down, T = top, … in the apps
+ *       where they are on ({@link AppKeys#SINGLE}).</li>
+ * </ol>
+ * Keys without a job here pass through untouched. To know which app is in front, whether a keyboard
+ * is open and what to scroll, the service looks at the window structure when such a key is pressed;
+ * nothing is kept or sent anywhere.
  */
 public class KeyShortcutService extends AccessibilityService {
+
+    private static final int STICKY_NONE = 0, STICKY_ONCE = 1, STICKY_LOCKED = 2;
+    /** A modifier pressed and let go within this long, with no other key, is a tap. */
+    private static final long TAP_MS = 350;
+    /** The layer key let go within this long, with no other key, keeps its own meaning. */
+    private static final long LAYER_TAP_MS = 500;
 
     private boolean speedDown;
     /** The Korean/English key went down here; its key up is swallowed too. */
     private int langConsumed = KeyEvent.KEYCODE_UNKNOWN;
-    private boolean toldNoPermission;
+    private boolean toldNoPermission, toldNoShizuku;
+
+    private KeyInjector injector;
+    private Scroller scroller;
+    private StickyBadge badge;
+    private boolean keyboardShown;
+
+    // The layer key held: its keys.
+    private boolean layerDown, layerUsed;
+    private long layerDownMs;
+    private Map<Integer, String> layerMap;
+
+    // Sticky modifiers.
+    private int stickyShift, stickyAlt;
+    private boolean shiftTap, altTap;
+    private long shiftDownMs, altDownMs;
+
+    /** Keys whose down this service swallowed: what to do with their repeats and key up. */
+    private final SparseArray<Held> held = new SparseArray<>();
+
+    /** A swallowed key: the key sent in its place (0: none), its meta state, a modifier around it, an action to repeat. */
+    private static final class Held {
+        final int out, meta, modifier;
+        final String repeatAction;
+
+        Held(int out, int meta, int modifier, String repeatAction) {
+            this.out = out;
+            this.meta = meta;
+            this.modifier = modifier;
+            this.repeatAction = repeatAction;
+        }
+    }
 
     @Override
     protected boolean onKeyEvent(KeyEvent event) {
+        if (event.getDeviceId() == KeyCharacterMap.VIRTUAL_KEYBOARD) {
+            return false;   // sent by us (or another tool): already handled
+        }
         int code = event.getKeyCode();
+        boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
+        Held h = held.get(code);
+        if (h != null) {
+            if (!down) {
+                held.remove(code);
+                if (h.out != 0) injector.key(KeyEvent.ACTION_UP, h.out, h.meta, 0);
+                if (h.modifier != 0) injector.key(KeyEvent.ACTION_UP, h.modifier, 0, 0);
+            } else if (event.getRepeatCount() > 0) {
+                if (h.out != 0) injector.key(KeyEvent.ACTION_DOWN, h.out, h.meta, event.getRepeatCount());
+                else if (h.repeatAction != null) perform(h.repeatAction);
+            }
+            return true;
+        }
         if (langKey(event)) {
             return true;
         }
+        trackModifierTaps(event);
         if (code == ToolkitPrefs.speedKey(this)) {
-            speedDown = event.getAction() == KeyEvent.ACTION_DOWN;
+            speedDown = down;
             return false;   // the Speed key itself always passes through
         }
-        if (!speedDown) {
-            return false;
+        if (speedDown) {
+            return speedKey(event);
         }
+        return layer(event) || remap(event) || sticky(event) || single(event);
+    }
+
+    // ----- Speed key shortcuts -----
+
+    private boolean speedKey(KeyEvent event) {
+        int code = event.getKeyCode();
         if (code == KeyEvent.KEYCODE_SPACE) {
             if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
                 startActivity(new Intent(this, CommandActivity.class)
@@ -62,6 +142,8 @@ public class KeyShortcutService extends AccessibilityService {
         return true;
     }
 
+    // ----- the Korean/English key -----
+
     /** The Korean/English key: switch the keyboard's language and keep the key from apps. */
     private boolean langKey(KeyEvent event) {
         int code = event.getKeyCode();
@@ -70,45 +152,300 @@ public class KeyShortcutService extends AccessibilityService {
             langConsumed = KeyEvent.KEYCODE_UNKNOWN;
             return true;
         }
-        int mode = io.github.moooooomin.key2toolkit.lang.LangSwitch.mode(this);
-        boolean match = (mode == io.github.moooooomin.key2toolkit.lang.LangSwitch.KEY_SHIFT_SPACE
-                        && code == KeyEvent.KEYCODE_SPACE && event.isShiftPressed() && !speedDown)
-                || (mode == io.github.moooooomin.key2toolkit.lang.LangSwitch.KEY_SINGLE
-                        && code == io.github.moooooomin.key2toolkit.lang.LangSwitch.keyCode(this));
+        int mode = LangSwitch.mode(this);
+        boolean shift = event.isShiftPressed() || (code == KeyEvent.KEYCODE_SPACE && stickyShift != STICKY_NONE);
+        boolean match = (mode == LangSwitch.KEY_SHIFT_SPACE && code == KeyEvent.KEYCODE_SPACE && shift && !speedDown)
+                || (mode == LangSwitch.KEY_SINGLE && code == LangSwitch.keyCode(this));
         if (!match || !down) {
             return false;
         }
-        // Only while typing, when the 한/영 indicator can tell; otherwise always.
-        Boolean typing = io.github.moooooomin.key2toolkit.ime.ImeIndicatorService.keyboardShown;
-        if (Boolean.FALSE.equals(typing)) {
-            return false;
+        if (!typing()) {
+            return false;   // not typing: Shift + Space may scroll up instead (single keys)
         }
         if (event.getRepeatCount() > 0) {
             return true;
         }
-        if (!io.github.moooooomin.key2toolkit.lang.LangSwitch.toggle(this)) {
+        if (!LangSwitch.toggle(this)) {
             if (!toldNoPermission) {
                 toldNoPermission = true;
                 Toast.makeText(this, "한/영 전환 키: 툴킷의 '한/영 전환 키'에서 권한을 받아 주세요", Toast.LENGTH_LONG).show();
             }
             return false;
         }
+        if (stickyShift == STICKY_ONCE) setSticky(STICKY_NONE, stickyAlt);
         langConsumed = code;
         return true;
+    }
+
+    // ----- the PC key layer -----
+
+    private boolean layer(KeyEvent event) {
+        int code = event.getKeyCode();
+        boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
+        if (code == AppKeys.layerKey(this)) {
+            if (down) {
+                if (event.getRepeatCount() > 0) return layerDown;
+                String pkg = foregroundPackage();
+                if (isOwnApp(pkg) || !AppKeys.activeIn(this, pkg, AppKeys.PC)) return false;   // (own app: keys can be picked)
+                if (!injector.ready()) {
+                    tellNoShizuku();
+                    return false;
+                }
+                layerDown = true;
+                layerUsed = false;
+                layerDownMs = event.getEventTime();
+                layerMap = AppKeys.effectiveMap(this, pkg, AppKeys.PC);
+                return true;
+            }
+            if (!layerDown) return false;
+            layerDown = false;
+            if (!layerUsed && event.getEventTime() - layerDownMs < LAYER_TAP_MS) {
+                injector.tap(code, 0);   // tapped alone: its own meaning (e.g. Sym's symbol menu)
+            }
+            return true;
+        }
+        if (!layerDown || KeyEvent.isModifierKey(code)) {
+            return false;   // Shift/Alt pass, so Shift + layer + Tab sends Shift + Tab
+        }
+        if (!down) {
+            return true;
+        }
+        layerUsed = true;
+        String action = layerMap.get(code | (event.isShiftPressed() ? AppKeys.SHIFT : 0));
+        if (action == null && event.isShiftPressed()) action = layerMap.get(code);
+        start(code, action, event);
+        return true;
+    }
+
+    // ----- remapped keys and sticky modifiers -----
+
+    private boolean remap(KeyEvent event) {
+        int code = event.getKeyCode();
+        String to = KeyTweaks.remaps(this).get(code);
+        if (to == null || event.getAction() != KeyEvent.ACTION_DOWN || KeyTweaks.protectedKey(code)
+                || isOwnApp(foregroundPackage())) return false;   // (own app: keys can be picked)
+        if (!injector.ready()) {
+            tellNoShizuku();
+            return false;
+        }
+        if (KeyTweaks.TO_SHIFT.equals(to) || KeyTweaks.TO_ALT.equals(to)) {
+            boolean shift = KeyTweaks.TO_SHIFT.equals(to);
+            int now = shift ? stickyShift : stickyAlt;
+            int next = now == STICKY_NONE ? STICKY_ONCE : now == STICKY_ONCE ? STICKY_LOCKED : STICKY_NONE;
+            setSticky(shift ? next : stickyShift, shift ? stickyAlt : next);
+            held.put(code, new Held(0, 0, 0, null));
+            return true;
+        }
+        start(code, to, event);
+        return true;
+    }
+
+    /** Notices Shift / Alt being tapped alone (never swallows them). */
+    private void trackModifierTaps(KeyEvent event) {
+        int code = event.getKeyCode();
+        boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
+        boolean shift = code == KeyEvent.KEYCODE_SHIFT_LEFT || code == KeyEvent.KEYCODE_SHIFT_RIGHT;
+        boolean alt = code == KeyEvent.KEYCODE_ALT_LEFT || code == KeyEvent.KEYCODE_ALT_RIGHT;
+        if (!shift && !alt) {
+            if (down) shiftTap = altTap = false;
+            return;
+        }
+        if (down) {
+            if (event.getRepeatCount() > 0) return;
+            if (shift) {
+                shiftTap = true;
+                shiftDownMs = event.getEventTime();
+            } else {
+                altTap = true;
+                altDownMs = event.getEventTime();
+            }
+            return;
+        }
+        boolean tapped = shift ? shiftTap && event.getEventTime() - shiftDownMs < TAP_MS
+                : altTap && event.getEventTime() - altDownMs < TAP_MS;
+        if (!tapped || !KeyTweaks.sticky(this, shift ? KeyTweaks.STICKY_SHIFT : KeyTweaks.STICKY_ALT)
+                || !injector.ready() || !typing()) {
+            return;
+        }
+        int now = shift ? stickyShift : stickyAlt;
+        int next = now == STICKY_NONE ? STICKY_ONCE : now == STICKY_ONCE ? STICKY_LOCKED : STICKY_NONE;
+        setSticky(shift ? next : stickyShift, shift ? stickyAlt : next);
+    }
+
+    /** A printing key while Shift / Alt is stuck: typed again with the modifier. */
+    private boolean sticky(KeyEvent event) {
+        if (stickyShift == STICKY_NONE && stickyAlt == STICKY_NONE) return false;
+        int code = event.getKeyCode();
+        if (event.getAction() != KeyEvent.ACTION_DOWN || !event.isPrintingKey() || code == KeyEvent.KEYCODE_SPACE) return false;
+        if (!injector.ready() || !typing()) {
+            setSticky(STICKY_NONE, STICKY_NONE);
+            return false;
+        }
+        boolean shift = stickyShift != STICKY_NONE && !event.isShiftPressed();
+        boolean alt = stickyAlt != STICKY_NONE && !event.isAltPressed();
+        if (!shift && !alt) return false;
+        int modifier = alt ? KeyEvent.KEYCODE_ALT_LEFT : KeyEvent.KEYCODE_SHIFT_LEFT;
+        int meta = (event.getMetaState() & KeyEvent.META_SHIFT_MASK)
+                | (shift ? KeyEvent.META_SHIFT_ON | KeyEvent.META_SHIFT_LEFT_ON : 0)
+                | (alt ? KeyEvent.META_ALT_ON | KeyEvent.META_ALT_LEFT_ON : 0);
+        if (shift && alt) injector.key(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_SHIFT_LEFT, meta, 0);
+        injector.key(KeyEvent.ACTION_DOWN, modifier, meta, 0);
+        injector.key(KeyEvent.ACTION_DOWN, code, meta, 0);
+        held.put(code, new Held(code, meta, modifier, null));
+        if (shift && alt) {
+            // (rare) release the extra Shift right away: the key and Alt are released on key up
+            injector.key(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_SHIFT_LEFT, 0, 0);
+        }
+        setSticky(stickyShift == STICKY_ONCE ? STICKY_NONE : stickyShift, stickyAlt == STICKY_ONCE ? STICKY_NONE : stickyAlt);
+        return true;
+    }
+
+    private void setSticky(int shift, int alt) {
+        if (shift == stickyShift && alt == stickyAlt) return;
+        stickyShift = shift;
+        stickyAlt = alt;
+        if (badge == null) badge = new StickyBadge(this);
+        String text = (shift == STICKY_NONE ? "" : shift == STICKY_LOCKED ? "⇧ 고정" : "⇧")
+                + (shift != STICKY_NONE && alt != STICKY_NONE ? "  " : "")
+                + (alt == STICKY_NONE ? "" : alt == STICKY_LOCKED ? "Alt 고정" : "Alt");
+        badge.show(text);
+    }
+
+    // ----- single keys while not typing -----
+
+    private boolean single(KeyEvent event) {
+        if (event.getAction() != KeyEvent.ACTION_DOWN || event.getRepeatCount() > 0) return false;
+        if (event.isCtrlPressed() || event.isAltPressed() || event.isMetaPressed() || event.isSymPressed() || event.isFunctionPressed()) {
+            return false;
+        }
+        if (KeyEvent.isModifierKey(event.getKeyCode()) || typing()) return false;
+        String pkg = foregroundPackage();
+        if (!AppKeys.activeIn(this, pkg, AppKeys.SINGLE)) return false;
+        String action = AppKeys.effectiveMap(this, pkg, AppKeys.SINGLE)
+                .get(event.getKeyCode() | (event.isShiftPressed() ? AppKeys.SHIFT : 0));
+        if (action == null) return false;
+        if (AppKeys.needsShizuku(action) && !injector.ready()) {
+            tellNoShizuku();
+            return false;
+        }
+        start(event.getKeyCode(), action, event);
+        return true;
+    }
+
+    // ----- doing an action -----
+
+    /** Starts the action for a key that went down (null: the key is just swallowed). */
+    private void start(int code, String action, KeyEvent event) {
+        int out = AppKeys.pcKeyCode(action);
+        if (out != 0) {
+            int meta = event.getMetaState() & (KeyEvent.META_SHIFT_MASK | KeyEvent.META_ALT_MASK | KeyEvent.META_CTRL_MASK);
+            injector.key(KeyEvent.ACTION_DOWN, out, meta, 0);
+            held.put(code, new Held(out, meta, 0, null));
+            return;
+        }
+        boolean repeats = AppKeys.SCROLL_DOWN.equals(action) || AppKeys.SCROLL_UP.equals(action);
+        held.put(code, new Held(0, 0, 0, repeats ? action : null));
+        if (action != null) perform(action);
+    }
+
+    private void perform(String action) {
+        if (scroller == null) scroller = new Scroller(this);
+        switch (action) {
+            case AppKeys.SCROLL_PAGE_DOWN: scroller.scroll(true, true, false); break;
+            case AppKeys.SCROLL_PAGE_UP: scroller.scroll(false, true, false); break;
+            case AppKeys.SCROLL_DOWN: scroller.scroll(true, false, false); break;
+            case AppKeys.SCROLL_UP: scroller.scroll(false, false, false); break;
+            case AppKeys.SCROLL_TOP: scroller.scroll(false, true, true); break;
+            case AppKeys.SCROLL_BOTTOM: scroller.scroll(true, true, true); break;
+            case AppKeys.BACK: performGlobalAction(GLOBAL_ACTION_BACK); break;
+            case AppKeys.HOME: performGlobalAction(GLOBAL_ACTION_HOME); break;
+            case AppKeys.RECENTS: performGlobalAction(GLOBAL_ACTION_RECENTS); break;
+            case AppKeys.NOTIFICATIONS: performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS); break;
+            case AppKeys.QUICK_SETTINGS: performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS); break;
+            case AppKeys.SCREENSHOT: performGlobalAction(GLOBAL_ACTION_TAKE_SCREENSHOT); break;
+            default: break;
+        }
+    }
+
+    // ----- what is on screen -----
+
+    private String foregroundPackage() {
+        try {
+            AccessibilityNodeInfo root = getRootInActiveWindow();
+            return root == null || root.getPackageName() == null ? null : root.getPackageName().toString();
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    private boolean isOwnApp(String pkg) {
+        return getPackageName().equals(pkg);
+    }
+
+    /** True while something is being typed: a keyboard window is open or an input field has focus. */
+    private boolean typing() {
+        if (keyboardShown) return true;
+        try {
+            AccessibilityNodeInfo focus = findFocus(AccessibilityNodeInfo.FOCUS_INPUT);
+            return focus != null && focus.isEditable();
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    private void refreshKeyboard() {
+        boolean shown = false;
+        try {
+            List<AccessibilityWindowInfo> windows = getWindows();
+            for (AccessibilityWindowInfo w : windows) {
+                if (w.getType() == AccessibilityWindowInfo.TYPE_INPUT_METHOD) {
+                    shown = true;
+                    break;
+                }
+            }
+        } catch (RuntimeException ignored) {
+            // keep false
+        }
+        keyboardShown = shown;
+        if (!shown && (stickyShift != STICKY_NONE || stickyAlt != STICKY_NONE)) setSticky(STICKY_NONE, STICKY_NONE);
+    }
+
+    private void tellNoShizuku() {
+        if (toldNoShizuku) return;
+        toldNoShizuku = true;
+        Toast.makeText(this, "PC 키·키 바꾸기는 Shizuku가 켜져 있어야 동작합니다", Toast.LENGTH_LONG).show();
     }
 
     @Override
     protected void onServiceConnected() {
         super.onServiceConnected();
         io.github.moooooomin.key2toolkit.actions.GlobalActions.register(this);
+        injector = KeyInjector.get(this);
+        injector.acquire();
+        refreshKeyboard();
     }
 
     @Override
     public boolean onUnbind(Intent intent) {
         io.github.moooooomin.key2toolkit.actions.GlobalActions.unregister(this);
+        if (injector != null) injector.release();
+        if (badge != null) badge.hide();
+        if (scroller != null) scroller.stop();
         return super.onUnbind(intent);
     }
 
-    @Override public void onAccessibilityEvent(AccessibilityEvent event) { }
-    @Override public void onInterrupt() { speedDown = false; }
+    @Override
+    public void onAccessibilityEvent(AccessibilityEvent event) {
+        int type = event.getEventType();
+        if (type == AccessibilityEvent.TYPE_WINDOWS_CHANGED || type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            refreshKeyboard();
+        }
+    }
+
+    @Override
+    public void onInterrupt() {
+        speedDown = false;
+        layerDown = false;
+        held.clear();
+    }
 }

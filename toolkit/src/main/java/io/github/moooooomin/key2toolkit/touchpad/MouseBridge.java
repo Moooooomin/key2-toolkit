@@ -15,7 +15,7 @@ import rikka.shizuku.Shizuku;
  * Shizuku process, and passes mouse reports to it. Without Shizuku (not running, or not allowed)
  * it is simply not ready, and the touch pad uses its own on-screen pointer instead.
  */
-final class MouseBridge {
+public final class MouseBridge {
 
     interface Listener {
         void onMouseReadyChanged(boolean ready);
@@ -23,6 +23,8 @@ final class MouseBridge {
 
     private static final String TAG = "KEY2Touchpad";
     static final int PERMISSION_REQUEST = 4602;
+    /** Version of the Shizuku-side service; Shizuku restarts it when this changes (2: key injection). */
+    public static final int SERVICE_VERSION = 2;
 
     private final Context context;
     private final Listener listener;
@@ -70,11 +72,11 @@ final class MouseBridge {
                 .daemon(false)
                 .processNameSuffix("mouse")
                 .debuggable(false)
-                .version(1);
+                .version(SERVICE_VERSION);
     }
 
     /** True when the Shizuku service is running. */
-    static boolean shizukuRunning() {
+    public static boolean shizukuRunning() {
         try {
             return Shizuku.pingBinder();
         } catch (Throwable t) {
@@ -83,7 +85,7 @@ final class MouseBridge {
     }
 
     /** True when Shizuku runs and lets this app use it. */
-    static boolean permitted() {
+    public static boolean permitted() {
         try {
             return Shizuku.pingBinder() && !Shizuku.isPreV11()
                     && Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED;
@@ -93,7 +95,7 @@ final class MouseBridge {
     }
 
     /** Shows Shizuku's "allow this app" dialog. */
-    static void requestPermission() {
+    public static void requestPermission() {
         try {
             if (Shizuku.pingBinder() && !Shizuku.isPreV11()) {
                 Shizuku.requestPermission(PERMISSION_REQUEST);

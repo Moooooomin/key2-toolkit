@@ -38,7 +38,8 @@ import io.github.moooooomin.key2toolkit.ToolkitPrefs;
  *       by {@link VirtualMouseService}: the phone's own pointer, instant clicks, wheel scrolling.
  *       Without it, an on-screen arrow and clicks sent as gestures (no two-finger scrolling).</li>
  *   <li>While typing the pad is left to the keyboard app (BlackBerry keyboard flicks keep working);
- *       holding the Speed key and sliding moves the text cursor instead.</li>
+ *       holding the Speed key and sliding moves the text cursor instead, and holding Shift (with or
+ *       without the Speed key) and sliding selects text.</li>
  * </ul>
  * Pressing keys also touches the pad, so a touch that comes with a key press is ignored. Double-press
  * the Speed key to switch modes.
@@ -226,13 +227,13 @@ public class TouchpadService extends AccessibilityService
 
     /**
      * Takes the touch pad only when this service has something to do with it: the cursor mode
-     * (not while typing), or the Speed key held while typing (text cursor). (Handing a two-finger
+     * (not while typing), or the Speed key or Shift held while typing (text cursor, selection). (Handing a two-finger
      * touch back to the phone by only watching it doesn't make the phone scroll: it never saw the
      * first finger go down.)
      */
     private void updateSources() {
         boolean cursor = mode == TouchpadPrefs.MODE_CURSOR && !keyboardShown;
-        boolean take = cursor || (keyboardShown && speedDown);
+        boolean take = cursor || (keyboardShown && (speedDown || shiftDown));
         int want = take ? PAD_SOURCES : 0;
         int watch = 0;
         if (!cursor && pointer != null) {
@@ -302,7 +303,10 @@ public class TouchpadService extends AccessibilityService
             return false;   // the Speed key always reaches apps too
         }
         if (code == KeyEvent.KEYCODE_SHIFT_LEFT || code == KeyEvent.KEYCODE_SHIFT_RIGHT) {
-            shiftDown = down;
+            if (shiftDown != down) {
+                shiftDown = down;
+                updateSources();   // Shift + slide while typing selects text
+            }
             return false;
         }
         if (down) {
@@ -434,7 +438,7 @@ public class TouchpadService extends AccessibilityService
             otherKeyWithSpeed = true;   // Speed + slide: not a Speed key tap
         }
         if (keyboardShown) {
-            action = speedDown ? ACT_TEXT : ACT_NONE;
+            action = speedDown || shiftDown ? ACT_TEXT : ACT_NONE;   // (Shift: the move extends the selection)
         } else if (mode == TouchpadPrefs.MODE_CURSOR) {
             action = ACT_CURSOR;
         } else {

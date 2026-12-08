@@ -1,0 +1,62 @@
+package io.github.moooooomin.key2toolkit.keys;
+
+import android.os.Bundle;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+import java.util.Map;
+
+import io.github.moooooomin.key2.common.R;
+import io.github.moooooomin.key2.common.ui.SettingsScreen;
+import io.github.moooooomin.key2toolkit.touchpad.MouseBridge;
+
+/** Typing helpers ({@link KeyTweaks}): sticky Shift / Alt and remapped keys. */
+public class KeyTweaksActivity extends AppCompatActivity {
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        getWindow().setDecorFitsSystemWindows(false);
+        SettingsScreen screen = new SettingsScreen(this, "키 편의 기능", true);
+        SettingsScreen.Group status = screen.group(null);
+        status.actionRow(R.drawable.ic_m3_bolt, "Shizuku",
+                MouseBridge.permitted() ? "켜짐" : MouseBridge.shizukuRunning() ? "허용이 필요합니다 · 눌러서 허용"
+                        : "꺼짐 · 이 화면의 기능은 Shizuku가 켜져 있어야 동작합니다",
+                v -> {
+                    if (MouseBridge.shizukuRunning() && !MouseBridge.permitted()) MouseBridge.requestPermission();
+                });
+
+        SettingsScreen.Group sticky = screen.group("한 번 눌러 고정");
+        sticky.switchRow(R.drawable.ic_m3_keyboard, "Shift", "톡 누르면 다음 글자 하나가 대문자 · 두 번이면 고정",
+                KeyTweaks.sticky(this, KeyTweaks.STICKY_SHIFT), (b, on) -> KeyTweaks.setSticky(this, KeyTweaks.STICKY_SHIFT, on));
+        sticky.switchRow(R.drawable.ic_m3_keyboard, "Alt", "톡 누르면 다음 글자 하나가 기호·숫자 · 두 번이면 고정",
+                KeyTweaks.sticky(this, KeyTweaks.STICKY_ALT), (b, on) -> KeyTweaks.setSticky(this, KeyTweaks.STICKY_ALT, on));
+        screen.note("글자를 입력하는 중에만 동작합니다. 고정되면 화면 위에 ⇧ 또는 Alt가 표시되고, 한 번 더 누르면 풀립니다. "
+                + "Shift를 누른 채 치는 원래 방법도 그대로 됩니다.");
+
+        SettingsScreen.Group remap = screen.group("키 바꾸기");
+        for (Map.Entry<Integer, String> e : KeyTweaks.remaps(this).entrySet()) {
+            int from = e.getKey();
+            String to = e.getValue();
+            remap.actionRow(R.drawable.ic_m3_keyboard, AppKeys.keyName(from) + " → " + KeyTweaks.targetName(to), "눌러서 바꾸기 · 지우기",
+                    v -> pickTarget(from, to));
+        }
+        remap.actionRow(R.drawable.ic_m3_keyboard, "+ 키 추가", "잘 안 쓰는 키(예: $)를 다른 키나 오른쪽 Shift로",
+                v -> KeyPickers.captureKey(this, "바꿀 키", "바꿀 키를 한 번 누르세요", false, from -> {
+                    if (KeyTweaks.protectedKey(from)) {
+                        android.widget.Toast.makeText(this, "이 키는 바꿀 수 없습니다", android.widget.Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    pickTarget(from, null);
+                }));
+        setContentView(screen.root);
+    }
+
+    private void pickTarget(int from, String current) {
+        KeyPickers.pick(this, AppKeys.keyName(from) + " 키를", KeyTweaks.targets(), KeyTweaks::targetName, current,
+                current != null ? "바꾸지 않기 (지우기)" : null, to -> {
+                    KeyTweaks.setRemap(this, from, to);
+                    recreate();
+                });
+    }
+}

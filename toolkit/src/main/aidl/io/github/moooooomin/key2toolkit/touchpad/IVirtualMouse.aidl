@@ -25,4 +25,10 @@ interface IVirtualMouse {
     // Runs "pm grant <package> <permission>" with the shell's rights (only for this app's own
     // package; used for WRITE_SECURE_SETTINGS, which the Korean/English key needs). True if granted.
     boolean grantPermission(String packageName, String permission) = 6;
+
+    // One key event, as if typed on a keyboard (with the shell's right to inject input): action is
+    // KeyEvent.ACTION_DOWN or ACTION_UP, metaState KeyEvent.META_* flags, repeat the repeat count.
+    // Used for PC keys (Esc, Tab, arrows, ...), sticky Shift/Alt and remapped keys. The event comes
+    // from the virtual keyboard (device id -1), so the toolkit's own key filter lets it pass.
+    oneway void injectKey(int action, int keyCode, int metaState, int repeat) = 7;
 }

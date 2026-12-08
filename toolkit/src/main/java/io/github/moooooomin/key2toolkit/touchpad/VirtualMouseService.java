@@ -109,6 +109,41 @@ public class VirtualMouseService extends IVirtualMouse.Stub {
         }
     }
 
+    /** When each injected key went down (the matching key up carries the same down time). */
+    private final android.util.SparseLongArray keyDownTimes = new android.util.SparseLongArray();
+    private Object inputManager;
+    private java.lang.reflect.Method injectInputEvent;
+
+    @Override
+    public synchronized void injectKey(int action, int keyCode, int metaState, int repeat) {
+        long now = android.os.SystemClock.uptimeMillis();
+        long downTime = now;
+        if (action == android.view.KeyEvent.ACTION_DOWN) {
+            if (repeat == 0) keyDownTimes.put(keyCode, now); else downTime = keyDownTimes.get(keyCode, now);
+        } else {
+            downTime = keyDownTimes.get(keyCode, now);
+            keyDownTimes.delete(keyCode);
+        }
+        android.view.KeyEvent event = new android.view.KeyEvent(downTime, now, action, keyCode, repeat, metaState,
+                android.view.KeyCharacterMap.VIRTUAL_KEYBOARD, 0, android.view.KeyEvent.FLAG_FROM_SYSTEM,
+                android.view.InputDevice.SOURCE_KEYBOARD);
+        try {
+            if (injectInputEvent == null) {
+                // IInputManager through the service manager: the same on every Android version (the
+                // InputManager wrappers moved around in 14). Shell has INJECT_EVENTS.
+                Class<?> sm = Class.forName("android.os.ServiceManager");
+                android.os.IBinder binder = (android.os.IBinder) sm.getMethod("getService", String.class).invoke(null, "input");
+                Class<?> stub = Class.forName("android.hardware.input.IInputManager$Stub");
+                inputManager = stub.getMethod("asInterface", android.os.IBinder.class).invoke(null, binder);
+                injectInputEvent = inputManager.getClass().getMethod("injectInputEvent", android.view.InputEvent.class, int.class);
+            }
+            injectInputEvent.invoke(inputManager, event, 0);   // 0 = INJECT_INPUT_EVENT_MODE_ASYNC
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            Log.w(TAG, "key injection failed", e);
+            injectInputEvent = null;
+        }
+    }
+
     /** One uhid device: its file, and a reader that answers the kernel's report requests. */
     private static final class Device {
         private final String name;

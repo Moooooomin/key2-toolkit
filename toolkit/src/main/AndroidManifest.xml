@@ -23,6 +23,10 @@
         <package android:name="io.github.moooooomin.key2launcher" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
     </queries>
@@ -41,6 +45,9 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
 
         <service
@@ -65,6 +72,31 @@
             android:name=".keys.SpeedKeyActivity"
             android:exported="false"
             android:label="Speed 키 단축키" />
+
+        <activity
+            android:name=".keys.AppKeysActivity"
+            android:exported="false"
+            android:label="앱별 키" />
+
+        <activity
+            android:name=".keys.KeyTweaksActivity"
+            android:exported="false"
+            android:label="키 편의 기능" />
+
+        <activity
+            android:name=".shade.PrivacyShadeActivity"
+            android:exported="false"
+            android:label="프라이버시 셰이드" />
+
+        <!-- No screen: toggles the privacy shade (app shortcut; exported so launchers can start it). -->
+        <activity
+            android:name=".shade.ShadeToggleActivity"
+            android:exported="true"
+            android:label="프라이버시 셰이드"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
 
         <activity
             android:name=".lang.LangKeyActivity"
@@ -124,6 +156,17 @@
             <meta-data
                 android:name="android.accessibilityservice"
                 android:resource="@xml/touchpad_service" />
+        </service>
+
+        <service
+            android:name=".shade.ShadeTile"
+            android:label="프라이버시 셰이드"
+            android:icon="@drawable/ic_m3_layers"
+            android:exported="true"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
         </service>
 
         <service

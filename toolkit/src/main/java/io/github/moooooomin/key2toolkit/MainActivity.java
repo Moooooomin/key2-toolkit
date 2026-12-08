@@ -30,6 +30,7 @@ public class MainActivity extends AppCompatActivity {
     private TextView dotsSummary;
     private TextView touchpadSummary;
     private TextView langSummary;
+    private TextView appKeysSummary;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -50,6 +51,12 @@ public class MainActivity extends AppCompatActivity {
                 v -> startActivity(new Intent(this, io.github.moooooomin.key2toolkit.lang.LangKeyActivity.class)));
         speedSummary = features.actionRow(R.drawable.ic_m3_bolt, "Speed 키 단축키", "",
                 v -> startActivity(new Intent(this, io.github.moooooomin.key2toolkit.keys.SpeedKeyActivity.class)));
+        appKeysSummary = features.actionRow(R.drawable.ic_m3_keyboard, "앱별 키", "",
+                v -> startActivity(new Intent(this, io.github.moooooomin.key2toolkit.keys.AppKeysActivity.class)));
+        features.actionRow(R.drawable.ic_m3_keyboard, "키 편의 기능", "한 번 눌러 고정하는 Shift·Alt · 키 바꾸기",
+                v -> startActivity(new Intent(this, io.github.moooooomin.key2toolkit.keys.KeyTweaksActivity.class)));
+        features.actionRow(R.drawable.ic_m3_layers, "프라이버시 셰이드", "화면을 가리고 띠 하나만 보이게",
+                v -> startActivity(new Intent(this, io.github.moooooomin.key2toolkit.shade.PrivacyShadeActivity.class)));
         features.actionRow(R.drawable.ic_m3_search, "명령창", "Speed + Space · 앱 · 연락처 · 설정 · 계산 · 웹 검색",
                 v -> startActivity(new Intent(this, io.github.moooooomin.key2toolkit.command.CommandActivity.class)));
         textSummary = features.actionRow(R.drawable.ic_m3_keyboard, "텍스트 확장", "",
@@ -62,7 +69,7 @@ public class MainActivity extends AppCompatActivity {
         accessibilitySummary = permissions.actionRow(R.drawable.ic_m3_accessibility, "접근성 서비스", "", v -> openAccessibilitySettings());
         notificationSummary = permissions.actionRow(R.drawable.ic_m3_notifications, "알림", "", v -> requestNotifications());
         screen.note("접근성 서비스는 기능마다 따로 켭니다. 한/영 표시는 키보드 창이 떠 있는지만 확인하고, "
-                + "키 단축키는 Speed 키와 함께 누른 키만 봅니다. 텍스트 확장만 입력창의 글자를 보고 정해 둔 말을 바꿉니다(저장·전송 없음). "
+                + "키 단축키는 툴킷이 쓰는 키(Speed 키 조합 · 앱별 키 · PC 키 · 고정 Shift/Alt)를 누를 때만 어느 앱이 앞에 있는지와 스크롤할 곳을 확인합니다(저장·전송 없음). 텍스트 확장만 입력창의 글자를 보고 정해 둔 말을 바꿉니다(저장·전송 없음). "
                 + "런처 알림 점은 어떤 앱에 알림이 몇 개 있는지만 KEY2 런처에 알려 줍니다(내용은 보지 않음). "
                 + "터치패드는 키보드 위 터치를 받아 화면에 끌기·누르기를 대신 보내고, 키보드 창과 입력 칸의 커서만 확인합니다. "
                 + "런처의 제스처 중 화면 끄기 · 최근 앱 · 스크린샷은 툴킷의 접근성 서비스 중 하나가 켜져 있어야 동작합니다.");
@@ -95,6 +102,9 @@ public class MainActivity extends AppCompatActivity {
         boolean notificationsOn = getSystemService(NotificationManager.class).areNotificationsEnabled();
         speedSummary.setText(ToolkitPrefs.serviceEnabled(this, io.github.moooooomin.key2toolkit.keys.KeyShortcutService.class)
                 ? "켜짐 · Speed 키 + 글자로 앱 실행" : "꺼짐 · Speed 키 + 글자로 어디서든 앱 실행");
+        appKeysSummary.setText(ToolkitPrefs.serviceEnabled(this, io.github.moooooomin.key2toolkit.keys.KeyShortcutService.class)
+                ? "켜짐 · Space로 한 화면 내리기 · Sym + 글자로 Esc·Tab·방향키"
+                : "꺼짐 · 'KEY2 키 단축키' 서비스를 켜면 동작");
         textSummary.setText(ToolkitPrefs.serviceEnabled(this, io.github.moooooomin.key2toolkit.text.TextExpandService.class)
                 ? "켜짐 · ':웃음 ' → 😄" : "꺼짐 · ':웃음 ' → 😄 같은 상용구");
         accessibilitySummary.setText(serviceOn ? "켜짐"

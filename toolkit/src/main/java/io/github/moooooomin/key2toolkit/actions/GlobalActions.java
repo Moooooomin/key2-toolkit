@@ -26,6 +26,15 @@ public final class GlobalActions {
         services.removeIf(r -> r.get() == null || r.get() == service);
     }
 
+    /** One of the toolkit's accessibility services that is on (for overlays), or null. */
+    public static synchronized AccessibilityService host() {
+        for (WeakReference<AccessibilityService> r : services) {
+            AccessibilityService s = r.get();
+            if (s != null) return s;
+        }
+        return null;
+    }
+
     /** Runs a GLOBAL_ACTION_*; false when no toolkit accessibility service is on. */
     public static synchronized boolean perform(int action) {
         for (WeakReference<AccessibilityService> r : services) {
