@@ -26,7 +26,8 @@ import io.github.moooooomin.key2.common.Tr;
  * <ol>
  *   <li>the Korean/English key (Shift + Space or a key of your choice, see {@link LangSwitch});</li>
  *   <li>Speed key shortcuts: hold Speed and press a letter to open that letter's app from anywhere;
- *       Speed + Space opens the command palette;</li>
+ *       Speed + Space opens the command palette; Speed + Sym (or the key set in the privacy shade's
+ *       settings) shows or hides the privacy shade;</li>
  *   <li>the PC key layer: hold the layer key (Sym) and press a key to send Esc, Tab, arrows, … in
  *       the apps where it is on ({@link AppKeys#PC}; needs Shizuku to send keys);</li>
  *   <li>remapped keys, and sticky Shift / Alt ({@link KeyTweaks}; Shizuku);</li>
@@ -148,6 +149,13 @@ public class KeyShortcutService extends AccessibilityService {
 
     private boolean speedKey(KeyEvent event) {
         int code = event.getKeyCode();
+        int shadeKey = io.github.moooooomin.key2toolkit.shade.PrivacyShade.shortcutKey(this);
+        if (shadeKey != 0 && code == shadeKey) {
+            if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
+                io.github.moooooomin.key2toolkit.shade.PrivacyShade.toggle(this);
+            }
+            return true;
+        }
         if (code == KeyEvent.KEYCODE_SPACE) {
             if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
                 startActivity(new Intent(this, CommandActivity.class)

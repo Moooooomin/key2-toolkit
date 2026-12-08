@@ -45,9 +45,10 @@ import io.github.moooooomin.key2.common.Tr;
  * Pressing keys also touches the pad, so a touch that comes with a key press is ignored. Double-press
  * the Speed key to switch modes.
  * <p>
- * While the privacy shade is up and set to move with the pad, sliding up or down moves its clear band
- * and the pad does nothing else (no scrolling, pointer, clicks or mode switch); while typing, the
- * keyboard keeps its own slides and the Speed key held with a slide moves the band.
+ * While the privacy shade is up and set to move with the pad, sliding one finger up or down moves its
+ * clear band and two fingers scroll (as in the cursor mode); the pad does nothing else (no pointer,
+ * clicks or mode switch). While typing, the keyboard keeps its own slides and the Speed key held with
+ * a slide moves the band.
  */
 public class TouchpadService extends AccessibilityService
         implements SharedPreferences.OnSharedPreferenceChangeListener, MouseBridge.Listener {
@@ -265,7 +266,7 @@ public class TouchpadService extends AccessibilityService
             pointer.hide();
         }
         if (mouse != null) {
-            mouse.setWanted(cursor);
+            mouse.setWanted(cursor || (shade && !keyboardShown));   // (the shade: for two-finger scrolling)
         }
         if ((want == sources && watch == observed) || Build.VERSION.SDK_INT < 34) {
             return;
@@ -321,7 +322,8 @@ public class TouchpadService extends AccessibilityService
                 if (alone && now - lastSpeedTapMs < DOUBLE_SPEED_MS) {
                     lastSpeedTapMs = 0;
                     if (shadeMode()) {
-                        Toast.makeText(this, Tr.t("프라이버시 셰이드가 켜져 있는 동안 터치패드는 띠만 옮깁니다"), Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, Tr.t("프라이버시 셰이드가 켜져 있는 동안 터치패드는 한 손가락으로 띠를 옮기고 두 손가락으로 스크롤합니다"),
+                                Toast.LENGTH_LONG).show();
                     } else {
                         toggleMode();
                     }
@@ -402,8 +404,8 @@ public class TouchpadService extends AccessibilityService
             case MotionEvent.ACTION_POINTER_DOWN:
                 handler.removeCallbacks(longPress);
                 longPressed = false;
-                if (mode == TouchpadPrefs.MODE_CURSOR && !keyboardShown && !ignoring && !shadeTaken) {
-                    // Two fingers: scroll with the mouse wheel.
+                if (!keyboardShown && !ignoring && (shadeTaken || mode == TouchpadPrefs.MODE_CURSOR)) {
+                    // Two fingers: scroll with the mouse wheel (the cursor mode, and the shade's band on one finger).
                     twoFingers = true;
                     moved = true;
                     action = ACT_WHEEL;

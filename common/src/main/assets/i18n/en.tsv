@@ -918,7 +918,6 @@ T → 맨 위	T → top
 좋아요	Sounds good
 키 편의 기능 · Peek	Key helpers · Peek
 화면을 어둡게 가리고 띠 하나만 보이게 해서 옆 사람이 못 보게 합니다. 빠른 설정 타일이나 툴킷 아이콘을 길게 눌러 켭니다.	Darkens the screen except one band so people beside you can't see it. Turn it on from the quick settings tile or by long-pressing the Toolkit icon.
-화면을 어둡게 가리고 띠 하나만 보이게 해서 옆 사람이 못 보게 합니다. 오른쪽 손잡이로 띠를 옮깁니다.	Darkens the screen except one band so people beside you can't see it. Move the band with the handle on the right.
 %1$s 바로가기	%1$s shortcut
 %1$s 사용	Use %1$s
 %1$s에서 기기를 완전히 제어하도록 허용하시겠습니까?	Allow %1$s to have full control of your device?
@@ -988,10 +987,32 @@ Shift + Space 등 원하는 키로 언어 바꾸기 · 진동으로 알림	Switc
 KEY2 터치패드 서비스가 꺼져 있습니다	The KEY2 Touchpad service is off
 글자를 입력하는 중에는 키보드 앱의 쓸기 동작이 그대로이고, Speed 키를 누른 채 쓸면 띠가 움직입니다. 셰이드를 닫으면 터치패드는 원래대로 돌아옵니다.	While typing, the keyboard app's own slides keep working, and sliding with the Speed key held moves the band. Close the shade and the touch pad is back to normal.
 띠를 터치패드로 옮기려면 접근성에서 'KEY2 터치패드'를 켜 주세요	To move the band with the touch pad, turn on 'KEY2 Touchpad' in Accessibility
-셰이드 설정에서 '터치패드로 띠 옮기기'를 켜면 쓸어서 띠를 옮기고, 그동안 다른 터치패드 기능은 쉽니다	Turn on 'Move the band with the touch pad' in the shade settings: sliding moves the band and the other touch pad features rest meanwhile
-셰이드가 떠 있는 동안 키보드를 위아래로 쓸어 띠를 옮깁니다. 그동안 스크롤 · 커서 · 누르기 같은 다른 터치패드 기능은 쉽니다	While the shade is up, slide up or down on the keyboard to move the band. Other touch pad features like scrolling, the pointer and taps rest meanwhile
-켜 두면 셰이드가 떠 있는 동안 키보드를 위아래로 쓸어 띠를 옮깁니다. 그동안 스크롤 · 커서 같은 다른 터치패드 기능은 쉽니다.	When on, slide up or down on the keyboard while the shade is up to move the band. Other touch pad features like scrolling and the pointer rest meanwhile.
-키보드를 쓸어 띠 옮기기	Slide on the keyboard to move the band
 터치패드로 띠 옮기기	Move the band with the touch pad
-프라이버시 셰이드가 켜져 있는 동안 터치패드는 띠만 옮깁니다	While the privacy shade is up, the touch pad only moves the band
 프라이버시 셰이드가 켜져 있을 때	While the privacy shade is on
+ · 셰이드 설정에서 바꿈	 · change it in the shade settings
+ · 어디서든 켜고 끕니다 · 눌러서 바꾸기	 · turns it on and off anywhere · tap to change
+ · 접근성에서 'KEY2 키 단축키'를 켜야 동작합니다	 · works once 'KEY2 Key shortcuts' is on in Accessibility
+Shizuku가 없으면 띠만 옮기고, 셰이드가 떠 있는 동안 스크롤은 되지 않습니다 · 눌러서 터치패드 설정	Without Shizuku only the band moves; scrolling doesn't work while the shade is up · tap for touch pad settings
+Speed + Space는 명령창입니다. 다른 키를 눌러 주세요	Speed + Space is the command palette. Please press another key
+Speed 키와 함께 누를 키 하나만 눌러 주세요	Press just the one key to use with the Speed key
+고마워요	Thanks
+곧 출발해요	Leaving soon
+늦으면 연락 주세요	Let me know if you're late
+단축키 없음	No shortcut
+단축키 없음 · 셰이드 설정에서 지정	No shortcut · set one in the shade settings
+단축키(처음엔 Speed + Sym)나 빠른 설정 타일로 켜고 끕니다. 화면을 어둡게 가리고 띠 하나만 보이게 하며, 오른쪽 손잡이로 띠를 옮깁니다.	Turn it on and off with its shortcut (Speed + Sym at first) or the quick settings tile. It darkens the screen except one band, which the handle on the right moves.
+두 손가락 스크롤은 Shizuku가 있어야 합니다	Two-finger scrolling needs Shizuku
+두 손가락: 스크롤	Two fingers: scroll
+셰이드 단축키	Shade shortcut
+셰이드 설정에서 '터치패드로 띠 옮기기'를 켜면 한 손가락으로 띠를 옮기고, 스크롤은 두 손가락으로 합니다	Turn on 'Move the band with the touch pad' in the shade settings: one finger moves the band and two fingers scroll
+셰이드가 떠 있는 동안 한 손가락으로 위아래로 쓸어 띠를 옮기고, 두 손가락으로 쓸면 스크롤합니다. 커서 · 누르기 같은 다른 터치패드 기능은 쉽니다	While the shade is up, slide one finger up or down to move the band; slide two fingers to scroll. Other touch pad features like the pointer and taps rest meanwhile
+알겠어요, 이따 봐요	OK, see you then
+없음 · 눌러서 지정	None · tap to set
+역 앞 카페요	The café by the station
+조심히 와요	Take care on the way
+좋아요, 어디서요?	Sure, where?
+창가 자리 잡아 둘게요	I'll save a window seat
+켜 두면 셰이드가 떠 있는 동안 한 손가락으로 쓸면 띠가 움직이고, 두 손가락으로 쓸면 화면이 스크롤됩니다.	When on, slide one finger while the shade is up to move the band, or two fingers to scroll the screen.
+프라이버시 셰이드 켜기 / 끄기	Privacy shade on / off
+프라이버시 셰이드가 켜져 있는 동안 터치패드는 한 손가락으로 띠를 옮기고 두 손가락으로 스크롤합니다	While the privacy shade is up, the touch pad moves the band with one finger and scrolls with two
+한 손가락: 띠 옮기기	One finger: move the band

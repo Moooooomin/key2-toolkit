@@ -87,7 +87,7 @@ Each feature has its own accessibility service, so turn on only the ones you wan
 | Key helpers | Sticky Shift/Alt (tap once for the next key, twice to lock), remap a rarely used key (Shizuku) |
 | Peek | Hold Speed alone while not typing to see the newest notifications |
 | Keyboard Hub | Optional: notifications as an inbox in the launcher's productivity tab, driven by keys (J/K, Enter, R reply, D dismiss) |
-| Privacy shade | Darkens the screen except one band you can move; quick settings tile and app shortcut |
+| Privacy shade | Darkens the screen except one band you can move; Speed + Sym (changeable), quick settings tile and app shortcut. Optionally one finger on the touch pad moves the band and two fingers scroll |
 | Text expansion | Type a set word like `:smile` and a space to get the text you chose |
 | Touch pad | Press Speed twice and the keyboard becomes a mouse (see below) |
 | Launcher notification dots | Dots with counts on KEY2 Launcher icons |

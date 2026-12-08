@@ -26,7 +26,7 @@ import io.github.moooooomin.key2.common.Tr;
 public class SpeedKeyActivity extends AppCompatActivity {
 
     private SettingsScreen.Group status;
-    private TextView keySummary;
+    private TextView keySummary, shadeSummary;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -50,6 +50,8 @@ public class SpeedKeyActivity extends AppCompatActivity {
                 });
         keys.actionRow(io.github.moooooomin.key2.common.R.drawable.ic_m3_search, Tr.t("명령창 열어 보기"), "Speed + Space",
                 v -> startActivity(new Intent(this, CommandActivity.class)));
+        shadeSummary = keys.actionRow(io.github.moooooomin.key2.common.R.drawable.ic_m3_layers, Tr.t("프라이버시 셰이드 켜기 / 끄기"), "",
+                v -> startActivity(new Intent(this, io.github.moooooomin.key2toolkit.shade.PrivacyShadeActivity.class)));
         setContentView(screen.root);
     }
 
@@ -67,6 +69,8 @@ public class SpeedKeyActivity extends AppCompatActivity {
                     Tr.t("글자 단축키는 KEY2 런처에서 지정합니다"), null);
         }
         keySummary.setText(Tr.t("지금: ") + ToolkitPrefs.keyName(ToolkitPrefs.speedKey(this)) + Tr.t(" · 눌러서 다시 지정"));
+        String shade = io.github.moooooomin.key2toolkit.shade.PrivacyShade.shortcutName(this);
+        shadeSummary.setText(shade.isEmpty() ? Tr.t("단축키 없음 · 셰이드 설정에서 지정") : shade + Tr.t(" · 셰이드 설정에서 바꿈"));
     }
 
     /** Waits for one key press and stores it as the Speed key. */

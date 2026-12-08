@@ -48,7 +48,7 @@ public class TouchpadActivity extends AppCompatActivity {
         how.row(R.drawable.ic_m3_keyboard, Tr.t("글자 입력 중"), Tr.t("키보드 앱의 쓸기 동작(단어 고르기 등)은 그대로입니다. ")
                 + Tr.t("Speed 키를 누른 채 좌우로 쓸면 글자 커서, 위아래는 줄 이동 · Shift도 누르면 선택"), null);
         how.actionRow(R.drawable.ic_m3_layers, Tr.t("프라이버시 셰이드가 켜져 있을 때"),
-                Tr.t("셰이드 설정에서 '터치패드로 띠 옮기기'를 켜면 쓸어서 띠를 옮기고, 그동안 다른 터치패드 기능은 쉽니다"),
+                Tr.t("셰이드 설정에서 '터치패드로 띠 옮기기'를 켜면 한 손가락으로 띠를 옮기고, 스크롤은 두 손가락으로 합니다"),
                 v -> startActivity(new Intent(this, io.github.moooooomin.key2toolkit.shade.PrivacyShadeActivity.class)));
         screen.note(Tr.t("키를 누를 때도 손가락이 키보드에 닿기 때문에, 키를 누른 직후의 터치와 키 입력이 섞인 터치는 무시합니다. ")
                 + Tr.t("누르기는 손가락을 뗀 뒤에 보냅니다(키보드를 만지는 동안 보낸 동작은 Android가 취소합니다). ")

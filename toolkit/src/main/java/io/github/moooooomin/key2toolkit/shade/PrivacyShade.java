@@ -32,6 +32,8 @@ public final class PrivacyShade {
     public static final String OPACITY = "shade_opacity", BAND = "shade_band";
     /** On: while the shade is up, sliding on the keyboard (touch pad) moves the band and the pad does nothing else. */
     public static final String PAD = "shade_pad";
+    /** The key pressed with the Speed key to show or hide the shade (0: no shortcut). */
+    public static final String KEY = "shade_key";
     private static View shade, handle;
     private static float bandCenter = 0.45f;
 
@@ -63,6 +65,25 @@ public final class PrivacyShade {
         shade = handle = null;
         ShadeTile.requestUpdate();
         io.github.moooooomin.key2toolkit.touchpad.TouchpadService.shadeChanged();
+    }
+
+    /** The key pressed with the Speed key to show or hide the shade: Sym unless changed, 0 for none. */
+    public static int shortcutKey(Context c) {
+        return ToolkitPrefs.get(c).getInt(KEY, android.view.KeyEvent.KEYCODE_SYM);
+    }
+
+    /** "Speed + Sym", or "" when there is no shortcut. */
+    public static String shortcutName(Context c) {
+        int key = shortcutKey(c);
+        if (key == 0) return "";
+        String name;
+        switch (key) {
+            case android.view.KeyEvent.KEYCODE_SYM: name = "Sym"; break;
+            case android.view.KeyEvent.KEYCODE_DEL: name = "Del"; break;
+            case android.view.KeyEvent.KEYCODE_ENTER: name = "Enter"; break;
+            default: name = ToolkitPrefs.keyName(key); break;
+        }
+        return "Speed + " + name;
     }
 
     /** Whether the touch pad moves the band while the shade is up (off by default). */

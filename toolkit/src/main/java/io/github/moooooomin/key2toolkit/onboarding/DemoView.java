@@ -77,7 +77,7 @@ public final class DemoView extends View {
             {Tr.t("한 번 눌러 고정"), Tr.t("Shift를 톡 누르면 다음 글자 하나가 대문자가 되고, 두 번 누르면 고정됩니다. 화면 위에 ⇧ 표시가 뜹니다. Alt도 같습니다.")},
             {Tr.t("Shift + 쓸기로 선택"), Tr.t("글자를 입력하는 중에 Shift를 누른 채 키보드를 쓸면 글자가 선택됩니다.")},
             {Tr.t("Peek"), Tr.t("입력 중이 아닐 때 Speed 키만 누르고 있으면 최근 알림이 잠깐 뜨고, 떼면 사라집니다.")},
-            {Tr.t("프라이버시 셰이드"), Tr.t("화면을 어둡게 가리고 띠 하나만 보이게 해서 옆 사람이 못 보게 합니다. 오른쪽 손잡이로 띠를 옮깁니다.")},
+            {Tr.t("프라이버시 셰이드"), Tr.t("단축키(처음엔 Speed + Sym)나 빠른 설정 타일로 켜고 끕니다. 화면을 어둡게 가리고 띠 하나만 보이게 하며, 오른쪽 손잡이로 띠를 옮깁니다.")},
             {Tr.t("키보드 허브"), Tr.t("런처 생산성 탭의 '알림'에서 J/K로 고르고 Enter로 열고, R로 그 자리에서 답장합니다.")},
             {Tr.t("키 바꾸기"), Tr.t("잘 안 쓰는 키(예: $)를 오른쪽 Shift나 Esc 같은 다른 키로 바꿉니다.")},
             {Tr.t("한/영 전환 키"), Tr.t("입력 중에 Shift + Space(또는 고른 키)를 누르면 한국어와 영어가 바뀝니다. 폰이 진동해서 알려 줍니다(한국어는 한 번, 영어는 두 번).")},
@@ -86,12 +86,16 @@ public final class DemoView extends View {
             {Tr.t("켜는 방법"), ""},   // built from the service's name, see layoutCaption
             {Tr.t("긴 글도"), Tr.t("주소 · 메일 · 인사말처럼 자주 쓰는 글을 ';메일' 같은 말에 넣어 두면 띄어쓰기 한 번에 펼쳐집니다.")},
             {Tr.t("'제한된 설정'이라고 나오면"), Tr.t("스토어 밖에서 설치한 앱은 Android가 접근성을 막아 둡니다. 앱 정보 → 오른쪽 위 ⋮ → '제한된 설정 허용'을 누른 뒤 다시 켭니다.")},
-            {Tr.t("터치패드로 띠 옮기기"), Tr.t("켜 두면 셰이드가 떠 있는 동안 키보드를 위아래로 쓸어 띠를 옮깁니다. 그동안 스크롤 · 커서 같은 다른 터치패드 기능은 쉽니다.")},
+            {Tr.t("터치패드로 띠 옮기기"), Tr.t("켜 두면 셰이드가 떠 있는 동안 한 손가락으로 쓸면 띠가 움직이고, 두 손가락으로 쓸면 화면이 스크롤됩니다.")},
     };
     private static final float[] SECONDS = {6f, 5f, 4.5f, 5.5f, 7f, 4.6f, 5.4f, 4.8f, 5f, 6.4f, 6f, 6f, 5f, 5f, 5.4f, 6.4f, 4.6f,
-            6.4f, 5.2f, 5.8f, 8.5f, 4.8f, 6f, 5.6f};
+            6.4f, 5.2f, 5.8f, 8.5f, 4.8f, 6f, 6.4f};
     /** Section headers in the drawn Settings screens (dark, like the phone's). */
     private static final int SETTINGS_ACCENT = 0xFFD0BCFF;
+    /** The conversation the privacy shade's touch pad scene scrolls through. */
+    private final String[] padChat = {Tr.t("몇 시에 볼까요?"), Tr.t("3시 어때요"), Tr.t("좋아요, 어디서요?"), Tr.t("역 앞 카페요"),
+            Tr.t("창가 자리 잡아 둘게요"), Tr.t("고마워요"), Tr.t("늦으면 연락 주세요"), Tr.t("알겠어요, 이따 봐요"),
+            Tr.t("조심히 와요"), Tr.t("곧 출발해요")};
     /** The back key under the screen, on the drawing. */
     private static final RectF BACK = new RectF(204, 1392, 304, 1466);
     private static final String[] ROWS = {Tr.t("네트워크 및 인터넷"), Tr.t("연결된 기기"), Tr.t("앱"), Tr.t("알림"), Tr.t("배터리"), Tr.t("저장용량"), Tr.t("소리 및 진동"),
@@ -941,19 +945,34 @@ public final class DemoView extends View {
         messageScreen(c, "", 0f);
         composeText(c, Tr.t("내일 봐요"));
         float on = ease(seg(t, 0.1f, 0.22f)) * (1f - ease(seg(t, 0.84f, 0.94f)));
-        if (on <= 0f) return;
-        float center = SCREEN.top + u(150) + ease(seg(t, 0.46f, 0.7f)) * u(300);
-        shadeBand(c, center, on);
-        if (t > 0.42f && t < 0.74f) finger(c, SCREEN.right - u(10), center, 0.8f);
+        if (on > 0f) {
+            float center = SCREEN.top + u(150) + ease(seg(t, 0.46f, 0.7f)) * u(300);
+            shadeBand(c, center, on);
+            if (t > 0.42f && t < 0.74f) finger(c, SCREEN.right - u(10), center, 0.8f);
+        }
+        if (t > 0.02f && t < 0.3f || t > 0.74f && t < 0.96f) {
+            // The shortcut that turns it on and off (the one set now; none: no chip).
+            String keys = io.github.moooooomin.key2toolkit.shade.PrivacyShade.shortcutName(getContext());
+            if (!keys.isEmpty()) chip(c, keys, SCREEN.centerX(), SCREEN.bottom - u(110));
+        }
     }
 
-    /** The shade moved with the touch pad: a finger slides down the keys and the band follows, then back up. */
+    /** The shade moved with the touch pad: one finger slides the band down, then two fingers scroll the messages. */
     private void shadePadScene(Canvas c, float t) {
-        messageScreen(c, "", 0f);
+        p.setColor(0xFF1F1F1F);
+        c.drawRect(SCREEN, p);
+        float scroll = ease(seg(t, 0.52f, 0.8f)) * u(104);   // two bubbles
+        c.save();
+        c.clipRect(SCREEN.left, SCREEN.top + u(80), SCREEN.right, SCREEN.bottom - u(80));
+        for (int i = 0; i < padChat.length; i++) bubble(c, i % 2 == 1, padChat[i], SCREEN.top + u(110 + 52 * i) - scroll);
+        c.restore();
+        statusBar(c);
+        label(c, Tr.t("메시지"), SCREEN.left + u(56), SCREEN.top + u(24 + 36), u(20), 0xFFE3E3E3, false);
         composeText(c, Tr.t("내일 봐요"));
-        float center = SCREEN.top + u(150) + ease(seg(t, 0.14f, 0.46f)) * u(320) - ease(seg(t, 0.58f, 0.84f)) * u(200);
+        float center = SCREEN.top + u(150) + ease(seg(t, 0.1f, 0.38f)) * u(280);
         shadeBand(c, center, 1f);
-        if (t > 0.1f && t < 0.9f) chip(c, Tr.t("키보드를 쓸어 띠 옮기기"), SCREEN.centerX(), SCREEN.bottom - u(110));
+        if (t > 0.06f && t < 0.44f) chip(c, Tr.t("한 손가락: 띠 옮기기"), SCREEN.centerX(), SCREEN.bottom - u(110));
+        else if (t > 0.48f && t < 0.9f) chip(c, Tr.t("두 손가락: 스크롤"), SCREEN.centerX(), SCREEN.bottom - u(110));
     }
 
     /** The dark shade with a clear band around {@code center} and its handle, faded by {@code on}. */
@@ -1193,12 +1212,28 @@ public final class DemoView extends View {
                 break;
             }
             case SHADE_PAD: {
-                if (t > 0.12f && t < 0.48f) finger(c, 480, 1540 + ease(seg(t, 0.14f, 0.46f)) * 260, 1f);
-                if (t > 0.56f && t < 0.86f) finger(c, 480, 1800 - ease(seg(t, 0.58f, 0.84f)) * 200, 1f);
+                if (t > 0.08f && t < 0.42f) finger(c, 480, 1540 + ease(seg(t, 0.1f, 0.38f)) * 260, 1f);
+                if (t > 0.48f && t < 0.84f) {
+                    float m = ease(seg(t, 0.52f, 0.8f));
+                    finger(c, 400, 1830 - m * 300, 1f);
+                    finger(c, 560, 1830 - m * 300, 1f);
+                }
+                break;
+            }
+            case SHADE: {
+                // Speed + Sym (the shortcut) turns it on, and later off.
+                int key = io.github.moooooomin.key2toolkit.shade.PrivacyShade.shortcutKey(getContext());
+                float press = key == 0 ? 0f : Math.max(bump(t, 0.02f, 0.14f), bump(t, 0.75f, 0.87f));
+                boolean sym = key == android.view.KeyEvent.KEYCODE_SYM;
+                speedKey(c, press);
+                if (sym) glow(c, SYM, press);
+                if (press > 0f) {
+                    finger(c, SPEED.centerX() + 16, SPEED.centerY(), 0.75f);
+                    if (sym) finger(c, SYM.centerX() - 16, SYM.centerY(), 0.75f);
+                }
                 break;
             }
             case DOTS:
-            case SHADE:
             case ACCESSIBILITY:
             case RESTRICTED:
                 break;   // nothing on the keyboard
