@@ -11,8 +11,8 @@ android {
         applicationId 'io.github.moooooomin.key2toolkit'
         minSdk rootProject.ext.minSdk
         targetSdk rootProject.ext.targetSdk
-        versionCode 7
-        versionName '0.5.0'
+        versionCode 8
+        versionName '0.6.0'
     }
     buildFeatures {
         aidl true   // the Shizuku-side virtual mouse service

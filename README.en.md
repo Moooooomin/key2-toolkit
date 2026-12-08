@@ -127,7 +127,8 @@ them yourself ("Copy problem report").
   `./gradlew testDebugUnitTest`
 - Release signing reads `KEY2_RELEASE_KEYSTORE`, `KEY2_RELEASE_STORE_PASSWORD`,
   `KEY2_RELEASE_KEY_ALIAS`, `KEY2_RELEASE_KEY_PASSWORD` (`signing.gradle`). Key files are never
-  committed.
+  committed. On Windows, `tools/build-release.ps1` asks for the password, builds both apps and checks the
+  signature matches the earlier releases.
 - Translations: texts in code are Korean and go through `Tr.t(...)` (common module); the English
   lines are in `common/src/main/assets/i18n/en.tsv` (Korean TAB English).
 
