@@ -389,7 +389,7 @@ public class SettingsActivity extends AppCompatActivity {
     private void openNotificationAccess() {
         new MaterialAlertDialogBuilder(this)
                 .setTitle("알림 접근 허용")
-                .setMessage("다음 화면에서 'KEY2 런처 알림 점'(KEY2 툴킷)의 알림 접근을 켜 주세요. 어떤 앱에 알림이 있는지만 보고, 알림 내용은 저장하지 않습니다.\n\n"
+                .setMessage("다음 화면에서 'KEY2 런처 알림 점'(KEY2 툴킷)의 알림 접근을 켜 주세요. 알림 점에는 어떤 앱에 알림이 있는지만 쓰고, 알림 내용은 툴킷에서 '키보드 허브'를 켰을 때만 읽으며 저장하지 않습니다.\n\n"
                         + "'제한된 설정'이라며 켜지지 않으면: 설정 → 앱 → KEY2 툴킷 → 오른쪽 위 ⋮ → '제한된 설정 허용' 후 다시 켜 주세요.")
                 .setPositiveButton("허용하러 가기", (d, w) -> {
                     Intent detail = new Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS)

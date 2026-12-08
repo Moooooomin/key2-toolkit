@@ -198,7 +198,9 @@
             </intent-filter>
         </activity>
 
-        <!-- Notification dots for the KEY2 launcher: only which apps have notifications, never their content. -->
+        <!-- Notification dots for the KEY2 launcher: only which apps have notifications. Their titles and
+             text are read only while '키보드 허브' is on (off by default), kept in memory for the
+             launcher's Hub, never stored or sent. -->
         <service
             android:name=".dots.DotListenerService"
             android:exported="true"
@@ -224,5 +226,14 @@
             android:authorities="io.github.moooooomin.key2toolkit.dots"
             android:exported="true"
             android:readPermission="io.github.moooooomin.key2.permission.KEY2_APPS" />
+
+        <!-- The keyboard Hub for the KEY2 launcher (only while '키보드 허브' is on): notifications to
+             list, open, answer and clear. Same signing key only. -->
+        <provider
+            android:name=".hub.HubProvider"
+            android:authorities="io.github.moooooomin.key2toolkit.hub"
+            android:exported="true"
+            android:readPermission="io.github.moooooomin.key2.permission.KEY2_APPS"
+            android:writePermission="io.github.moooooomin.key2.permission.KEY2_APPS" />
     </application>
 </manifest>

@@ -264,6 +264,7 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
+                if (productivity != null && productivity.onBack()) return;   // the Hub's reply field first
                 if (closeOverlays()) return;
                 if (drawer.isOpen()) drawer.close(); else goToDefaultPage();
             }
@@ -2223,15 +2224,27 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
         return event.isCtrlPressed() || event.isAltPressed() || event.isMetaPressed() || event.isFunctionPressed();
     }
 
+    /**
+     * While the productivity tab is open its notification Hub gets the keys first (J/K, Enter, R,
+     * D …), even when nothing in it has focus; otherwise they would reach onKeyDown below.
+     */
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        if (productivity != null && productivity.handleKey(event)) return true;
+        return super.dispatchKeyEvent(event);
+    }
+
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
-        if (!drawer.isOpen() && !editMode && !hasModifier(event)) {
+        if (!drawer.isOpen() && !editMode && productivity == null && !hasModifier(event)) {
             if (keyFocus == null) keyFocus = new KeyFocus(workspace, dock);
             if (keyFocus.onKeyDown(keyCode)) return true;
         }
         char letter = letterFor(keyCode);
         if (editMode && letter != 0) exitEditMode(false);
-        if (drawer.isOpen() || letter == 0 || hasModifier(event)) {
+        // Typing on the home screen searches apps, but not while the productivity tab covers it:
+        // the drawer would open hidden behind the panel and swallow the following keys.
+        if (drawer.isOpen() || productivity != null || letter == 0 || hasModifier(event)) {
             return super.onKeyDown(keyCode, event);
         }
         if (event.getRepeatCount() == 0) {
