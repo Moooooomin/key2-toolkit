@@ -222,8 +222,7 @@ public class KeyShortcutService extends AccessibilityService {
                 String pkg = foregroundPackage();
                 if (isOwnApp(pkg) || !AppKeys.activeIn(this, pkg, AppKeys.PC)) return false;   // (own app: keys can be picked)
                 if (!injector.ready()) {
-                    tellNoShizuku();
-                    return false;
+                    return false;   // no Shizuku: Sym keeps its normal meaning (the settings say why)
                 }
                 layerDown = true;
                 layerUsed = false;
