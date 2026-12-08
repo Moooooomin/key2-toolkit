@@ -55,6 +55,7 @@ public class MainActivity extends AppCompatActivity {
         textSummary = features.actionRow(R.drawable.ic_m3_keyboard, "텍스트 확장", "",
                 v -> startActivity(new Intent(this, io.github.moooooomin.key2toolkit.text.SnippetsActivity.class)));
         dotsSummary = features.actionRow(R.drawable.ic_m3_notifications, "런처 알림 점", "", v -> openDotsAccess());
+        addHubRow(features);
         touchpadSummary = features.actionRow(R.drawable.ic_m3_touch, "터치패드", "",
                 v -> startActivity(new Intent(this, io.github.moooooomin.key2toolkit.touchpad.TouchpadActivity.class)));
 
@@ -63,7 +64,8 @@ public class MainActivity extends AppCompatActivity {
         notificationSummary = permissions.actionRow(R.drawable.ic_m3_notifications, "알림", "", v -> requestNotifications());
         screen.note("접근성 서비스는 기능마다 따로 켭니다. 한/영 표시는 키보드 창이 떠 있는지만 확인하고, "
                 + "키 단축키는 Speed 키와 함께 누른 키만 봅니다. 텍스트 확장만 입력창의 글자를 보고 정해 둔 말을 바꿉니다(저장·전송 없음). "
-                + "런처 알림 점은 어떤 앱에 알림이 몇 개 있는지만 KEY2 런처에 알려 줍니다(내용은 보지 않음). "
+                + "런처 알림 점은 어떤 앱에 알림이 몇 개 있는지만 KEY2 런처에 알려 줍니다. "
+                + "알림 제목과 내용은 키보드 허브를 켰을 때만 읽고, 메모리에만 두며 저장하거나 보내지 않습니다. "
                 + "터치패드는 키보드 위 터치를 받아 화면에 끌기·누르기를 대신 보내고, 키보드 창과 입력 칸의 커서만 확인합니다. "
                 + "런처의 제스처 중 화면 끄기 · 최근 앱 · 스크린샷은 툴킷의 접근성 서비스 중 하나가 켜져 있어야 동작합니다.");
 
@@ -103,7 +105,8 @@ public class MainActivity extends AppCompatActivity {
         dotsSummary.setText(dotsAllowed()
                 ? "켜짐 · KEY2 런처 아이콘에 새 알림 점 표시"
                 : isRestrictedByAndroid() ? "막힘 · 앱 정보 → ⋮ → 제한된 설정 허용 후 켜기"
-                : "꺼짐 · 눌러서 알림 접근 허용 (알림 내용은 보지 않음)");
+                : "꺼짐 · 눌러서 알림 접근 허용 (내용은 키보드 허브를 켰을 때만 읽음)");
+        refreshHubRow();
         int langMode = io.github.moooooomin.key2toolkit.lang.LangSwitch.mode(this);
         langSummary.setText(langMode == io.github.moooooomin.key2toolkit.lang.LangSwitch.KEY_OFF
                 ? "꺼짐 · Shift + Space 등 원하는 키로 한/영 전환"
@@ -174,6 +177,38 @@ public class MainActivity extends AppCompatActivity {
             startActivity(detail);
         } catch (android.content.ActivityNotFoundException e) {
             startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+        }
+    }
+
+    // ----- 키보드 허브 (opt-in, see hub/HubStore): one switch row, self-contained -----
+
+    private TextView hubSummary;
+
+    /** The '키보드 허브' switch (off by default): on lets the toolkit read notification titles and text for the launcher's Hub. */
+    private void addHubRow(SettingsScreen.Group group) {
+        android.view.View sw = group.switchRow(R.drawable.ic_m3_sms, "키보드 허브", "",
+                io.github.moooooomin.key2toolkit.hub.HubStore.enabled(this), (b, on) -> {
+                    io.github.moooooomin.key2toolkit.hub.HubStore.setEnabled(this, on);
+                    if (on && !dotsAllowed()) openDotsAccess();
+                    refreshHubRow();
+                });
+        hubSummary = (TextView) ((android.view.View) sw.getParent().getParent()).getTag();
+    }
+
+    private void refreshHubRow() {
+        if (hubSummary == null) return;
+        boolean on = io.github.moooooomin.key2toolkit.hub.HubStore.enabled(this);
+        String why = "켜면 알림 제목·내용을 읽어 런처의 허브에 보여 줍니다 · 폰 메모리에만 두고 저장·전송 안 함(인터넷 권한 없음)";
+        String summary = on && !dotsAllowed() ? "알림 접근이 필요합니다 · 위 '런처 알림 점'을 눌러 허용\n" + why : why;
+        hubSummary.setText(summary);
+        if (on && dotsAllowed() && !io.github.moooooomin.key2toolkit.hub.HubStore.connected()) {
+            // Access is granted but the listener isn't running (e.g. after an update): ask Android to bind it again.
+            try {
+                android.service.notification.NotificationListenerService.requestRebind(
+                        new ComponentName(this, io.github.moooooomin.key2toolkit.dots.DotListenerService.class));
+            } catch (RuntimeException ignored) {
+                // Android will bind it on its own later.
+            }
         }
     }
 
