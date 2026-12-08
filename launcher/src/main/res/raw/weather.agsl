@@ -11,6 +11,7 @@
 //    wide-angle view, drops that slide down stop-and-go and wipe a trail; rain streaks in depth
 //  - snow in four depth layers (near flakes are soft bokeh), frost growing in from the corners
 //  - drifting fog banks, lightning that lights the clouds from inside and a jagged channel
+//  - a rainbow after a shower, and cherry blossom petals on the breeze in spring
 //
 // Written for this project (no third-party shader code). The same source is converted to WebGL
 // for PC previews (design/preview/weather.html), so keep to the GLSL/AGSL common subset:
@@ -39,10 +40,12 @@ uniform float uHaze;       // 0..1: fine dust or smog in the air (air quality)
 uniform float uHazeTint;   // 0 grey smog .. 1 yellow desert dust (황사)
 uniform float uPass;       // 0 = everything at once; 1 = the slow part only (sky, clouds, fog, frost),
                            // redrawn a few times a second; 2 = the fast part only (rain streaks, water
-                           // on the glass, wiper, falling snow, lightning), transparent, over pass 1
+                           // on the glass, wiper, falling snow, petals, lightning), transparent, over pass 1
 uniform float uBreath;     // snow: seconds since someone breathed on the glass; -1 = no breath
 uniform float2 uBreathPos; // middle of the breath (uv)
-uniform float uBreathKind; // what the finger draws in it: 0 "^_^", 1 "^^", 2 a heart
+uniform float uBreathKind; // what the finger draws in it: 0 ^_^, 1 ^^, 2 a heart
+uniform float uRainbow;    // 0..1: a rainbow after rain, with the sun out (0 = none)
+uniform float uPetals;     // 0..1: cherry blossom petals drifting by in spring (0 = none)
 
 const float HORIZON = 2.0;      // horizon line below the screen, in uv
 const float CLOUD_SCALE = 5.5;
@@ -395,6 +398,63 @@ float4 scud(float2 uv, float aspect) {
     return float4(c, m * 0.75);
 }
 
+// ----- rainbow -----
+// After a shower, with the sun out again: sunlight comes back out of the falling drops at about 42
+// degrees round the point opposite the sun. Our sun is top right, so that point is low on the left,
+// below the screen, and the upper right part of the bow crosses the sky. Red outside to violet
+// inside; outside it a much fainter secondary bow with the colours the other way round. The sky just
+// inside the bow is a little brighter and the band between the two bows a little darker
+// (Alexander's band). It doesn't move: drawn with the sky in the slow pass.
+const float BOW_X = -0.10;     // centre of the bows in g space (uv.x * aspect, uv.y): left of and
+const float BOW_Y = 1.18;      // below the screen
+const float BOW_R = 0.86;      // primary bow: radius to the middle of its band ...
+const float BOW_W = 0.030;     // ... and half the band's width
+const float BOW_R2 = 1.06;     // secondary bow (51 degrees against 42), wider and paler
+const float BOW_W2 = 0.050;
+
+float bowBump(float x, float c, float w) {
+    float t = clamp(1.0 - (x - c) * (x - c) / (w * w), 0.0, 1.0);
+    return t * t;
+}
+
+// Colours across a bow, x from -1 (inner edge: violet) to 1 (outer edge: red). Soft overlapping
+// bands, as in a real bow where the sun's width smears each colour into the next.
+float3 bowSpectrum(float x) {
+    return float3(1.15 * bowBump(x, 0.45, 0.70) + 0.25 * bowBump(x, -0.92, 0.30),
+                  bowBump(x, 0.12, 0.55),
+                  0.85 * bowBump(x, -0.52, 0.50));
+}
+
+// .rgb light the bows add (linear, before strength and clouds), .a how much they dim the sky behind
+// (Alexander's band). Zero away from the bows, which is most of the screen.
+float4 rainbow(float2 uv, float aspect) {
+    float2 d = float2(uv.x * aspect - BOW_X, uv.y - BOW_Y);
+    float r = length(d);
+    if (r < BOW_R - 0.2 || r > BOW_R2 + BOW_W2 * 1.2) {
+        return float4(0.0);
+    }
+    // Patchy along its length, where the rain behind is thinner, fading out toward its foot (lower
+    // right) and past the top of the arc, and lost in the glare near the sun. None once the sun is down.
+    float along = d.x / r;   // 0 at the top of the arc .. 1 at its side
+    float vis = smoothstep(0.97, 0.66, along) * smoothstep(-0.25, 0.25, along)
+            * (0.4 + 0.6 * smoothstep(0.3, 0.68, gnoise(float2(along * 4.2, 5.3))))
+            * smoothstep(0.12, 0.42, length((uv - uSun) * float2(aspect, 1.0)))
+            * (1.0 - smoothstep(0.15, 0.5, uNight));
+    float x1 = (r - BOW_R) / BOW_W;
+    float x2 = (BOW_R2 - r) / BOW_W2;   // reversed: red on the inside
+    float3 c = float3(0.0);
+    if (abs(x1) < 1.0) {
+        c += bowSpectrum(x1);
+    }
+    if (abs(x2) < 1.0) {
+        c += bowSpectrum(x2) * 0.24;
+    }
+    float inside = smoothstep(BOW_R - 0.2, BOW_R - BOW_W, r) * (1.0 - smoothstep(BOW_R - BOW_W, BOW_R - 0.2 * BOW_W, r));
+    c += float3(0.30, 0.31, 0.33) * inside;
+    float band = smoothstep(BOW_R + BOW_W * 0.5, BOW_R + BOW_W * 1.5, r) * (1.0 - smoothstep(BOW_R2 - BOW_W2 * 1.5, BOW_R2 - BOW_W2 * 0.6, r));
+    return float4(c, band * 0.12) * vis;
+}
+
 // The world behind the glass (also seen, flipped, through each drop).
 float3 scene(float2 uv, float aspect, float oct) {
     float2 dS = (uv - uSun) * float2(aspect, 1.0);
@@ -431,6 +491,13 @@ float3 scene(float2 uv, float aspect, float oct) {
     if (uDark > 0.2) {
         float4 sc = scud(uv, aspect);
         col = mix(col, sc.rgb, sc.a);
+    }
+    if (uRainbow > 0.0) {
+        // Thick cloud in front hides it; it glows most against a darker sky.
+        float4 bow = rainbow(uv, aspect);
+        float k = uRainbow * (1.0 - 0.9 * cl.a);
+        float lum = dot(col, float3(0.3, 0.55, 0.15));
+        col = col * (1.0 - bow.a * k) + bow.rgb * k * 0.13 * (1.0 + 1.6 * (1.0 - smoothstep(0.0, 0.5, lum)));
     }
     if (uHaze > 0.0) {
         // Dust and smog wash the colours out and veil everything, thicker toward the horizon,
@@ -1042,6 +1109,81 @@ float fogAmount(float2 uv, float aspect) {
     return clamp(0.48 + 0.30 * height + 0.45 * banks - 0.15, 0.0, 0.97) * uFog;
 }
 
+// ----- spring petals -----
+// Cherry blossom petals on the breeze: a few soft pink ovals with a notch in the tip, drifting across
+// the screen and tumbling as they go. Two depth layers of big cells, most of them empty; each column
+// of cells sinks at its own speed, so the petals never move in step. Which cells hold a petal follows
+// a golden-ratio sequence down each column rather than chance: always a few on screen, never a
+// crowd, never none for long.
+
+// sin(x) from two parabolas, corrected (within 0.1%): the petals sway and turn without the slow
+// trigonometry unit. Its slope is continuous, so nothing jerks.
+float qsin(float x) {
+    float t = fract(x * 0.15915494) * 2.0 - 1.0;
+    float y = -4.0 * t * (1.0 - abs(t));
+    return y + 0.225 * y * (abs(y) - 1.0);
+}
+
+// How far the breeze has carried the petals after t seconds: a steady drift with gusts and lulls.
+float petalDrift(float t) {
+    return 0.045 * t + 0.10 * qsin(0.29 * t) + 0.03 * qsin(0.83 * t + 2.0);
+}
+
+// The petals in front of this pixel, premultiplied: .rgb lit colour (linear) * coverage, .a coverage.
+float4 petalLayer(float2 uv, float aspect) {
+    float2 g = float2(uv.x * aspect, uv.y);
+    float drift = petalDrift(uTime);
+    float lift = 0.025 * qsin(0.37 * uTime + 1.0);   // gusts lift them a little, too
+    float4 acc = float4(0.0);
+    for (int i = 0; i < 2; i++) {
+        float fi = float(i);                          // 0 near, 1 far
+        float scale = mix(4.5, 8.0, fi);              // cells per screen height
+        float2 p = float2(g.x - drift * mix(1.4, 0.8, fi), g.y + lift * mix(1.2, 0.7, fi)) * scale;
+        float hc = hash21(float2(floor(p.x), 31.0 + fi));
+        p.y -= uTime * mix(0.30, 0.42, fi) * mix(0.7, 1.3, hc) + hc * 13.0;
+        float2 cell = floor(p);
+        if (fract(cell.y * 0.618034 + hc * 7.0) > mix(0.18, 0.09, fi)) {
+            continue;   // most cells are empty
+        }
+        float2 h = hash22(cell + float2(fi * 7.0, 3.0));
+        float h3 = hash21(cell + float2(5.1, fi));
+        float t = uTime * (0.5 + 0.7 * h.y) + h3 * 20.0;   // its own clock for swaying and tumbling
+        // Sways from side to side as it sinks, always inside its cell.
+        float2 ctr = cell + 0.5 + (float2(h.y, h3) - 0.5) * 0.3 + float2(0.22 * qsin(t * 0.8), 0.08 * qsin(t * 1.1 + 1.3));
+        float size = 0.095 * (0.8 + 0.4 * h3);        // half length, in cells
+        float2 d = p - ctr;
+        if (dot(d, d) > size * size) {
+            continue;
+        }
+        float a = h.y * TAU + uTime * (h3 - 0.5) * 2.2;   // turns slowly, either way
+        float ca = qsin(a + 1.5707963);
+        float sa = qsin(a);
+        float2 q = float2(ca * d.x + sa * d.y, ca * d.y - sa * d.x) / size;
+        float flip = qsin(t * 1.1);                    // tumbling: its face, its edge, its back
+        q.x /= 0.22 + 0.78 * abs(flip);                // (never quite a hairline edge-on)
+        // An oval a little wider toward the tip (+y), with a small notch in the tip.
+        float s = length(float2(q.x / (0.50 + 0.16 * q.y), q.y));
+        float notch = (q.y - 0.80) - 1.6 * abs(q.x);
+        float edge = clamp(2.0 * scale / (size * uResolution.y), 0.1, 0.6) + 0.12 * (1.0 - fi);   // near ones out of focus
+        float cover = smoothstep(1.0, 1.0 - edge, s) * (1.0 - smoothstep(-0.4 * edge, 0.4 * edge, notch))
+                * (0.80 + 0.12 * abs(flip));
+        if (cover <= 0.0) {
+            continue;
+        }
+        float3 pc = mix(lin(float3(0.94, 0.55, 0.68)), lin(float3(1.0, 0.85, 0.89)), smoothstep(-1.0, 0.1, q.y));   // pinker at the base
+        pc *= 0.86 + 0.14 * flip;                       // the side facing the light is brighter
+        acc += float4(pc, 1.0) * cover * (1.0 - acc.a); // the near layer comes first and stays in front
+    }
+    if (acc.a <= 0.0) {
+        return acc;
+    }
+    // Daylight, a warm low sun at dawn and dusk, city light at night; duller under a grey sky.
+    float3 light = mix(float3(1.12, 1.10, 1.06), float3(0.20, 0.18, 0.19), uNight);
+    light = mix(light, float3(1.25, 0.86, 0.70) * (1.0 - 0.8 * uNight), uTwilight * 0.6);
+    light *= 1.0 - 0.3 * smoothstep(0.5, 0.9, uCloud);
+    return float4(acc.rgb * light, acc.a);
+}
+
 // ----- lightning channel -----
 
 float boltOffset(float y, float seed) {
@@ -1309,6 +1451,11 @@ float3 fullScene(float2 uv, float aspect, float2 fragCoord) {
         col = mix(col, mix(lin(float3(0.90, 0.94, 0.98)) * 1.1, lin(float3(0.30, 0.33, 0.40)), uNight), frost * 0.75);
     }
 
+    if (uPetals > 0.0 && uPass < 0.5) {
+        float4 pl = petalLayer(uv, aspect) * uPetals;
+        col = col * (1.0 - pl.a) + pl.rgb;
+    }
+
     if (sunVis > 0.0) {
         col += lensFlare(uv, aspect) * sunVis * uStrength;   // lens ghosts only while the sun is out
     }
@@ -1357,6 +1504,14 @@ float4 overlayEffects(float2 uv, float aspect) {
         // A warm wash low down at dawn and dusk.
         ov = over(tint(mix(float3(1.0, 0.62, 0.42), float3(0.45, 0.32, 0.45), uNight), uTwilight * 0.24 * pow(uv.y, 1.5)), ov);
     }
+    if (uRainbow > 0.0) {
+        // Fainter than in the weather sky: a thin coloured veil over the wallpaper, gone under a grey sky.
+        float4 bow = rainbow(uv, aspect);
+        float m = max(bow.r, max(bow.g, bow.b));
+        if (m > 0.001) {
+            ov = over(tint(sqrt(bow.rgb / m), clamp(m * 0.09 * uRainbow * (1.0 - smoothstep(0.6, 0.95, uCloud)), 0.0, 1.0)), ov);
+        }
+    }
     if (uHaze > 0.0) {
         float3 hz = sqrt(hazeColor(uv, rS));
         float a = uHaze * (0.16 + 0.40 * pow(uv.y, 1.2)) * (0.8 + 0.4 * fbm(uv * float2(2.0, 4.0) + float2(uTime * 0.006, 0.0), 3.0));
@@ -1397,6 +1552,12 @@ float4 overlayEffects(float2 uv, float aspect) {
         ov = over(waterOverlay(sf.yzw, uSnow), ov);
         ov = over(tint(float3(0.95, 0.97, 1.0), sf.x * 0.9 * uSnow), ov);
         ov = over(tint(float3(0.94, 0.96, 0.99), frostAmount(uv, aspect) * 0.35 * uSnow), ov);
+    }
+    if (uPetals > 0.0 && uPass < 0.5) {
+        float4 pl = petalLayer(uv, aspect) * uPetals;
+        if (pl.a > 0.0) {
+            ov = over(tint(min(sqrt(pl.rgb / pl.a), float3(1.0)), pl.a), ov);
+        }
     }
     return ov;
 }
@@ -1447,6 +1608,13 @@ float4 fastLayer(float2 uv, float aspect) {
         float3 fc = skyBehind ? toDisplay(mix(lin(float3(0.96, 0.97, 1.0)) * 1.15, lin(float3(0.60, 0.64, 0.72)) * 0.5, uNight), uv)
                 : mix(float3(1.0), float3(0.78, 0.82, 0.88), uNight);
         ov = over(tint(fc, snowFall(uv, aspect) * uSnow * (skyBehind ? 0.7 + 0.3 * uStrength : 1.0)), ov);
+    }
+    if (uPetals > 0.0) {
+        float4 pl = petalLayer(uv, aspect) * uPetals;
+        if (pl.a > 0.0) {
+            float3 pc = pl.rgb / pl.a;
+            ov = over(tint(skyBehind ? toDisplay(pc, uv) : min(sqrt(pc), float3(1.0)), pl.a), ov);
+        }
     }
     if (uBreath >= 0.0) {
         ov = over(breathLayer(uv, aspect), ov);

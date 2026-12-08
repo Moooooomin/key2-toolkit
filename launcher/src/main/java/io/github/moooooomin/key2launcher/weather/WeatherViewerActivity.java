@@ -93,10 +93,13 @@ public class WeatherViewerActivity extends AppCompatActivity implements WeatherC
             sceneIndex = Math.max(0, Math.min(SCENES.length - 1, getIntent().getIntExtra("dbg_scene", 0)));
             if (getIntent().getBooleanExtra("dbg_wallpaper", false)) scene.setMode(WeatherSceneView.MODE_EFFECTS);
             if (!getIntent().getBooleanExtra("dbg_wiper", true)) scene.setWiper(false);
+            scene.setRainbowForced(getIntent().getBooleanExtra("dbg_rainbow", false));   // --ez dbg_rainbow true
+            scene.setPetalsForced(getIntent().getBooleanExtra("dbg_petals", false));     // --ez dbg_petals true
             repeat = getIntent().getBooleanExtra("dbg_repeat", true);
         }
         scene.setQuality(quality);
         scene.setMaxFps(30);
+        scene.setPetals(LauncherPrefs.weatherPetals(this));
         root.addView(scene, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         info = new LinearLayout(this);
@@ -171,6 +174,7 @@ public class WeatherViewerActivity extends AppCompatActivity implements WeatherC
         boolean nightNow = state != null && state.skyNow(now)[0] > 0.5f;
         scene.setWeather(chosen, timeChoice == 3 || (timeChoice == 0 && nightNow));
         if (state != null) scene.setSunTimes(state.sunrise, state.sunset);
+        scene.setRainEnded(sceneIndex == 0 && state != null ? state.rainEndedAt() : 0L);   // a rainbow only with the real weather
         scene.setSkyOverride(timeChoice == 0 ? Float.NaN : timeChoice == 3 ? 1f : 0f,
                 timeChoice == 0 ? Float.NaN : timeChoice == 2 ? 1f : 0f);
         float haze = airChoice == 0 ? (state != null ? state.haze() : 0f) : airChoice == 2 ? 0.7f : airChoice == 3 ? 0.85f : 0f;

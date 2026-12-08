@@ -525,6 +525,9 @@ public class SettingsActivity extends AppCompatActivity {
         weather.switchRow(io.github.moooooomin.key2.common.R.drawable.ic_m3_snow, "눈 올 때 입김 그림",
                 "누군가 차가운 유리에 입김을 불고 손가락으로 ^_^ 같은 그림을 그립니다. 김이 마르면 그림도 사라집니다",
                 LauncherPrefs.weatherBreath(this), (b, on) -> putBoolean(LauncherPrefs.WEATHER_BREATH, on));
+        weather.switchRow(io.github.moooooomin.key2.common.R.drawable.ic_m3_florist, "봄 꽃잎",
+                "벚꽃 철(3월 말~4월 중순)에 비나 눈이 오지 않는 날, 분홍 꽃잎 몇 장이 바람에 날립니다",
+                LauncherPrefs.weatherPetals(this), (b, on) -> putBoolean(LauncherPrefs.WEATHER_PETALS, on));
         weather.custom(labeled(io.github.moooooomin.key2.common.R.drawable.ic_m3_tune, "화질",
                 "높을수록 선명하지만 배터리를 조금 더 씁니다",
                 M3.segmented(this, new String[] {"낮음", "보통", "높음"}, LauncherPrefs.weatherQuality(this),
