@@ -169,11 +169,21 @@ public class KeyShortcutService extends AccessibilityService {
 
     /** The newest notifications from the keyboard Hub (empty when it is off). */
     private java.util.List<io.github.moooooomin.key2toolkit.peek.PeekOverlay.Row> peekRows() {
-        return new java.util.ArrayList<>();
+        java.util.List<io.github.moooooomin.key2toolkit.peek.PeekOverlay.Row> rows = new java.util.ArrayList<>();
+        for (io.github.moooooomin.key2toolkit.hub.HubItem item : io.github.moooooomin.key2toolkit.hub.HubStore.items()) {
+            rows.add(new io.github.moooooomin.key2toolkit.peek.PeekOverlay.Row(item.pkg, item.appLabel, item.title, item.text, item.when));
+            if (rows.size() >= 5) break;
+        }
+        return rows;
     }
 
     private String peekEmptyText() {
-        return io.github.moooooomin.key2.common.Tr.t("툴킷에서 '키보드 허브'를 켜면 여기서 최근 알림을 봅니다");
+        if (!io.github.moooooomin.key2toolkit.hub.HubStore.enabled(this)) {
+            return io.github.moooooomin.key2.common.Tr.t("툴킷에서 '키보드 허브'를 켜면 여기서 최근 알림을 봅니다");
+        }
+        return io.github.moooooomin.key2toolkit.hub.HubStore.connected()
+                ? io.github.moooooomin.key2.common.Tr.t("새 알림이 없습니다")
+                : io.github.moooooomin.key2.common.Tr.t("툴킷의 알림 접근을 허용해 주세요");
     }
 
     // ----- the Korean/English key -----
