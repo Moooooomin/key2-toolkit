@@ -15,6 +15,7 @@ import android.provider.CalendarContract;
 import android.provider.ContactsContract;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
@@ -44,10 +45,12 @@ import java.util.Date;
 import java.util.Locale;
 
 import io.github.moooooomin.key2.common.ui.M3;
+import io.github.moooooomin.key2launcher.hub.HubTab;
 
 /**
  * The BlackBerry Launcher's productivity tab: from a handle on the right edge, a panel with the
- * week's events, a to-do list and favourite (starred) contacts. To-dos stay on the phone.
+ * notification Hub (from the KEY2 toolkit, see {@link HubTab}), the week's events, a to-do list and
+ * favourite (starred) contacts. To-dos stay on the phone.
  */
 final class ProductivityPanel extends FrameLayout {
 
@@ -58,10 +61,15 @@ final class ProductivityPanel extends FrameLayout {
         void onPanelClosed();
     }
 
-    private static final int TAB_EVENTS = 0, TAB_TODO = 1, TAB_CONTACTS = 2;
+    // Saved tab ids (prefs "tab"): kept stable; ORDER says where each sits in the segmented control.
+    private static final int TAB_EVENTS = 0, TAB_TODO = 1, TAB_CONTACTS = 2, TAB_HUB = 3;
+    /** The notification Hub comes first: it is the one tab that changes by itself and is worked from the keyboard. */
+    private static final int[] ORDER = {TAB_HUB, TAB_EVENTS, TAB_TODO, TAB_CONTACTS};
+    private static final String[] LABELS = {"알림", "일정", "할 일", "연락처"};
     private final Host host;
     private final MaterialCardView sheet;
     private final LinearLayout list;
+    private final HubTab hub;
     private final SharedPreferences prefs;
     private final int touchSlop;
     private int tab;
@@ -72,7 +80,8 @@ final class ProductivityPanel extends FrameLayout {
         super(context);
         this.host = host;
         prefs = context.getSharedPreferences("productivity", Context.MODE_PRIVATE);
-        tab = prefs.getInt("tab", TAB_EVENTS);
+        int saved = prefs.getInt("tab", TAB_EVENTS);
+        tab = position(saved) >= 0 ? saved : TAB_EVENTS;
         touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
         setBackgroundColor(0x66000000);
         setClickable(true);
@@ -90,9 +99,9 @@ final class ProductivityPanel extends FrameLayout {
         box.setPadding(M3.dp(context, 16), M3.dp(context, 16) + topInset, M3.dp(context, 16 + 28), M3.dp(context, 12) + bottomInset);
         TextView title = M3.textView(context, "생산성 탭", R.attr.textAppearanceTitleLarge, R.attr.colorOnSurface);
         box.addView(title);
-        View tabs = M3.segmented(context, new String[] {"일정", "할 일", "연락처"}, tab, i -> {
-            tab = i;
-            prefs.edit().putInt("tab", i).apply();
+        View tabs = M3.segmented(context, LABELS, position(tab), i -> {
+            tab = ORDER[i];
+            prefs.edit().putInt("tab", tab).apply();
             refresh();
         });
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -102,6 +111,8 @@ final class ProductivityPanel extends FrameLayout {
         ScrollView scroll = new ScrollView(context);
         list = new LinearLayout(context);
         list.setOrientation(LinearLayout.VERTICAL);
+        hub = new HubTab(context, list);
+        box.addView(hub.hint());
         scroll.addView(list);
         box.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         sheet.addView(box);
@@ -156,12 +167,46 @@ final class ProductivityPanel extends FrameLayout {
     }
 
     void refresh() {
+        if (tab != TAB_HUB) hub.hide();
         list.removeAllViews();
         switch (tab) {
+            case TAB_HUB: hub.show(); break;
             case TAB_TODO: showTodos(); break;
             case TAB_CONTACTS: showContacts(); break;
             default: showEvents();
         }
+    }
+
+    private static int position(int tabId) {
+        for (int i = 0; i < ORDER.length; i++) {
+            if (ORDER[i] == tabId) return i;
+        }
+        return -1;
+    }
+
+    /**
+     * Keys while the panel is open, from LauncherActivity before its own handling (which would
+     * start the app search behind the panel). Only the notification Hub uses keys.
+     */
+    boolean handleKey(KeyEvent event) {
+        return !closing && tab == TAB_HUB && hub.handleKey(event);
+    }
+
+    /** Back: closes the Hub's reply field first; true if it did. */
+    boolean onBack() {
+        return !closing && tab == TAB_HUB && hub.onBack();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasWindowFocus) {
+        super.onWindowFocusChanged(hasWindowFocus);
+        hub.onWindowFocusChanged(hasWindowFocus);
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        hub.hide();
     }
 
     private boolean allowed(String permission) {
