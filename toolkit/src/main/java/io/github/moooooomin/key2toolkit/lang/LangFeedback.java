@@ -12,6 +12,7 @@ import android.os.Vibrator;
 import android.os.VibratorManager;
 
 import io.github.moooooomin.key2toolkit.ToolkitPrefs;
+import io.github.moooooomin.key2.common.Tr;
 
 /**
  * What you feel and hear when the Korean/English key switches the language: a vibration (strength
@@ -21,9 +22,9 @@ import io.github.moooooomin.key2toolkit.ToolkitPrefs;
  */
 public final class LangFeedback {
 
-    public static final String[] STRENGTHS = {"끔", "약하게", "보통", "강하게"};
-    public static final String[] PATTERNS = {"짧게", "두 번", "언어마다 다르게"};
-    public static final String[] SOUNDS = {"끔", "딸깍", "삑", "언어마다 다른 삑", "알림음"};
+    public static final String[] STRENGTHS = {Tr.t("끔"), Tr.t("약하게"), Tr.t("보통"), Tr.t("강하게")};
+    public static final String[] PATTERNS = {Tr.t("짧게"), Tr.t("두 번"), Tr.t("언어마다 다르게")};
+    public static final String[] SOUNDS = {Tr.t("끔"), Tr.t("딸깍"), Tr.t("삑"), Tr.t("언어마다 다른 삑"), Tr.t("알림음")};
     public static final int SOUND_OFF = 0, SOUND_CLICK = 1, SOUND_BEEP = 2, SOUND_BEEP_BY_LANG = 3, SOUND_PICKED = 4;
 
     static final String STRENGTH = "lang_vibe_strength";

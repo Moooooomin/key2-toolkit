@@ -24,7 +24,8 @@ import com.google.android.material.R;
 import com.google.android.material.button.MaterialButton;
 
 import io.github.moooooomin.key2.common.ui.M3;
-import io.github.moooooomin.key2launcher.LauncherPrefs;
+import io.github.moooooomin.key2launcher.LauncherPrefs;
+import io.github.moooooomin.key2.common.Tr;
 
 /**
  * First-run tutorial: what's special about this launcher, each page with the KEY2 drawing showing
@@ -37,22 +38,22 @@ public class OnboardingActivity extends AppCompatActivity {
     public static final String EXTRA_FIRST_RUN = "first_run";
 
     private static final String[][] PAGES = {
-        {"글자를 치면 바로 검색",
-            "홈 화면에서 키보드로 앱 이름을 치면 곧바로 찾아 줍니다. 초성(ㅋㅋㅇ)도 되고, Enter를 누르면 첫 번째 앱이 열립니다."},
-        {"글자 단축키",
-            "글자 키를 길게 누르면 지정한 앱이 바로 열립니다. 런처 설정 → 글자 단축키에서 추천(유튜브 → Y 등)을 골라 담으세요."},
-        {"쓸어서 열기",
-            "위로 쓸면 앱 서랍, 아래로 쓸면 알림창이 열립니다(설정 → 제스처에서 바꿀 수 있음). 앱 아이콘을 위로 쓸면 그 앱의 위젯이 떠오르고, 서랍 오른쪽 ㄱ~ㅎ · A~Z로 바로 갑니다."},
-        {"끌어다 놓기",
-            "서랍에서 앱을 길게 누른 채 움직여 원하는 칸이나 독에 놓으세요. 위에 뜨는 '편집'에 놓으면 이름과 아이콘을 바꿉니다. 화면 끝으로 끌면 옆 페이지로 갑니다."},
-        {"홈 편집 · 앱 바로가기",
-            "빈 곳을 길게 누르면 화면이 작아지며 페이지 추가 · 삭제, 기본 페이지, 배경화면 · 테마 · 위젯이 나옵니다. 앱을 길게 누르면 그 앱의 바로가기가 뜹니다."},
-        {"생산성 탭",
-            "오른쪽 가장자리를 왼쪽으로 밀면 월 달력과 일정 · 할 일 · 즐겨찾는 연락처가 나옵니다(BlackBerry처럼). 설정 → 홈 화면에서 끌 수 있습니다."},
-        {"움직이는 실사 날씨",
-            "홈 화면 뒤에서 지금 날씨가 움직입니다. 해 질 녘 노을, 미세먼지에 따라 뿌연 하늘, 비 올 때 와이퍼까지. 앱 서랍의 '날씨 보기'로 따로 볼 수도 있습니다."},
-        {"이제 기본 설정",
-            "다음 화면에서 날씨 · 홈 화면 · 앱 서랍 · 테마를 고르면 런처가 시작됩니다. 위젯 스택, 폴더, 아이콘 팩 · 모양, 제스처, 숨긴 앱, 백업 같은 추가 기능은 런처 설정에 들어가서 확인해 보세요!"},
+        {Tr.t("글자를 치면 바로 검색"),
+            Tr.t("홈 화면에서 키보드로 앱 이름을 치면 곧바로 찾아 줍니다. 초성(ㅋㅋㅇ)도 되고, Enter를 누르면 첫 번째 앱이 열립니다.")},
+        {Tr.t("글자 단축키"),
+            Tr.t("글자 키를 길게 누르면 지정한 앱이 바로 열립니다. 런처 설정 → 글자 단축키에서 추천(유튜브 → Y 등)을 골라 담으세요.")},
+        {Tr.t("쓸어서 열기"),
+            Tr.t("위로 쓸면 앱 서랍, 아래로 쓸면 알림창이 열립니다(설정 → 제스처에서 바꿀 수 있음). 앱 아이콘을 위로 쓸면 그 앱의 위젯이 떠오르고, 서랍 오른쪽 ㄱ~ㅎ · A~Z로 바로 갑니다.")},
+        {Tr.t("끌어다 놓기"),
+            Tr.t("서랍에서 앱을 길게 누른 채 움직여 원하는 칸이나 독에 놓으세요. 위에 뜨는 '편집'에 놓으면 이름과 아이콘을 바꿉니다. 화면 끝으로 끌면 옆 페이지로 갑니다.")},
+        {Tr.t("홈 편집 · 앱 바로가기"),
+            Tr.t("빈 곳을 길게 누르면 화면이 작아지며 페이지 추가 · 삭제, 기본 페이지, 배경화면 · 테마 · 위젯이 나옵니다. 앱을 길게 누르면 그 앱의 바로가기가 뜹니다.")},
+        {Tr.t("생산성 탭"),
+            Tr.t("오른쪽 가장자리를 왼쪽으로 밀면 월 달력과 일정 · 할 일 · 즐겨찾는 연락처가 나옵니다(BlackBerry처럼). 설정 → 홈 화면에서 끌 수 있습니다.")},
+        {Tr.t("움직이는 실사 날씨"),
+            Tr.t("홈 화면 뒤에서 지금 날씨가 움직입니다. 해 질 녘 노을, 미세먼지에 따라 뿌연 하늘, 비 올 때 와이퍼까지. 앱 서랍의 '날씨 보기'로 따로 볼 수도 있습니다.")},
+        {Tr.t("이제 기본 설정"),
+            Tr.t("다음 화면에서 날씨 · 홈 화면 · 앱 서랍 · 테마를 고르면 런처가 시작됩니다. 위젯 스택, 폴더, 아이콘 팩 · 모양, 제스처, 숨긴 앱, 백업 같은 추가 기능은 런처 설정에 들어가서 확인해 보세요!")},
     };
 
     private DeviceDemoView demo;
@@ -77,7 +78,7 @@ public class OnboardingActivity extends AppCompatActivity {
 
         FrameLayout top = new FrameLayout(this);
         skip = new MaterialButton(this, null, R.attr.borderlessButtonStyle);
-        skip.setText("건너뛰기");
+        skip.setText(Tr.t("건너뛰기"));
         skip.setOnClickListener(v -> finishTutorial());
         top.addView(skip, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.END | Gravity.CENTER_VERTICAL));
         root.addView(top, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, M3.dp(this, 52)));
@@ -96,7 +97,7 @@ public class OnboardingActivity extends AppCompatActivity {
         root.addView(body);
 
         setHome = new MaterialButton(this, null, R.attr.materialButtonOutlinedStyle);
-        setHome.setText("기본 홈 앱으로 설정");
+        setHome.setText(Tr.t("기본 홈 앱으로 설정"));
         setHome.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_HOME_SETTINGS)));
         LinearLayout.LayoutParams shp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         shp.gravity = Gravity.CENTER_HORIZONTAL;
@@ -107,7 +108,7 @@ public class OnboardingActivity extends AppCompatActivity {
         bottom.setGravity(Gravity.CENTER_VERTICAL);
         bottom.setPadding(M3.dp(this, 12), M3.dp(this, 6), M3.dp(this, 16), M3.dp(this, 12));
         back = new MaterialButton(this, null, R.attr.borderlessButtonStyle);
-        back.setText("이전");
+        back.setText(Tr.t("이전"));
         back.setOnClickListener(v -> show(page - 1));
         bottom.addView(back);
         dots = new LinearLayout(this);
@@ -168,7 +169,7 @@ public class OnboardingActivity extends AppCompatActivity {
         body.animate().alpha(1f).setDuration(220).start();
         demo.setPage(page);
         boolean last = page == PAGES.length - 1;
-        next.setText(last ? (getIntent().getBooleanExtra(EXTRA_FIRST_RUN, false) ? "기본 설정" : "닫기") : "다음");
+        next.setText(last ? (getIntent().getBooleanExtra(EXTRA_FIRST_RUN, false) ? Tr.t("기본 설정") : Tr.t("닫기")) : Tr.t("다음"));
         back.setVisibility(page == 0 ? View.INVISIBLE : View.VISIBLE);
         skip.setVisibility(last ? View.INVISIBLE : View.VISIBLE);
         setHome.setVisibility(last && !isDefaultHome() ? View.VISIBLE : View.GONE);

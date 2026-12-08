@@ -1,6 +1,7 @@
 package io.github.moooooomin.key2launcher.weather;
 
 import java.util.Locale;
+import io.github.moooooomin.key2.common.Tr;
 
 /**
  * Current weather plus today's high/low, sunrise/sunset, air quality and the hourly precipitation
@@ -236,7 +237,7 @@ public final class WeatherState {
 
         /** e.g. "1시간 안에 비 소식 (70%)" or "곧 눈 소식 (70%)". */
         public String text() {
-            String what = snow ? "곧 눈 소식" : String.format(Locale.KOREA, "%d시간 안에 비 소식", hours);
+            String what = snow ? Tr.t("곧 눈 소식") : String.format(Locale.KOREA, Tr.t("%d시간 안에 비 소식"), hours);
             return probability >= 0 ? String.format(Locale.KOREA, "%s (%d%%)", what, probability) : what;
         }
     }
@@ -313,7 +314,7 @@ public final class WeatherState {
 
     // ----- air quality (Korean grades: 좋음 / 보통 / 나쁨 / 매우 나쁨) -----
 
-    private static final String[] GRADES = {"좋음", "보통", "나쁨", "매우 나쁨"};
+    private static final String[] GRADES = {Tr.t("좋음"), Tr.t("보통"), Tr.t("나쁨"), Tr.t("매우 나쁨")};
 
     static int gradePm10(double v) {
         return Double.isNaN(v) ? -1 : v <= 30 ? 0 : v <= 80 ? 1 : v <= 150 ? 2 : 3;
@@ -337,7 +338,7 @@ public final class WeatherState {
     public String airWarning() {
         int grade = airGrade();
         if (grade < 2) return "";
-        String what = yellowDust() ? "황사" : gradePm25(pm25) >= gradePm10(pm10) ? "초미세먼지" : "미세먼지";
+        String what = yellowDust() ? Tr.t("황사") : gradePm25(pm25) >= gradePm10(pm10) ? Tr.t("초미세먼지") : Tr.t("미세먼지");
         return what + " " + GRADES[grade];
     }
 
@@ -346,9 +347,9 @@ public final class WeatherState {
         int grade = airGrade();
         if (grade < 0) return "";
         StringBuilder b = new StringBuilder();
-        if (!Double.isNaN(pm10)) b.append("미세먼지 ").append(Math.round(pm10));
-        if (!Double.isNaN(pm25)) b.append(b.length() > 0 ? " · " : "").append("초미세먼지 ").append(Math.round(pm25));
-        if (yellowDust()) b.append(" · 황사");
+        if (!Double.isNaN(pm10)) b.append(Tr.t("미세먼지 ")).append(Math.round(pm10));
+        if (!Double.isNaN(pm25)) b.append(b.length() > 0 ? " · " : "").append(Tr.t("초미세먼지 ")).append(Math.round(pm25));
+        if (yellowDust()) b.append(Tr.t(" · 황사"));
         return b.append(" (").append(GRADES[grade]).append(")").toString();
     }
 
@@ -387,31 +388,31 @@ public final class WeatherState {
     /** Short Korean description for a WMO code. */
     public static String describe(int code) {
         switch (code) {
-            case 0: return "맑음";
-            case 1: return "대체로 맑음";
-            case 2: return "구름 조금";
-            case 3: return "흐림";
-            case 45: case 48: return "안개";
-            case 51: case 53: case 55: return "이슬비";
-            case 56: case 57: return "어는 이슬비";
-            case 61: case 63: return "비";
-            case 65: return "강한 비";
-            case 66: case 67: return "어는 비";
-            case 71: case 73: return "눈";
-            case 75: return "많은 눈";
-            case 77: return "싸락눈";
-            case 80: case 81: return "소나기";
-            case 82: return "강한 소나기";
-            case 85: case 86: return "눈 소나기";
-            case 95: return "뇌우";
-            case 96: case 99: return "우박 동반 뇌우";
-            default: return "흐림";
+            case 0: return Tr.t("맑음");
+            case 1: return Tr.t("대체로 맑음");
+            case 2: return Tr.t("구름 조금");
+            case 3: return Tr.t("흐림");
+            case 45: case 48: return Tr.t("안개");
+            case 51: case 53: case 55: return Tr.t("이슬비");
+            case 56: case 57: return Tr.t("어는 이슬비");
+            case 61: case 63: return Tr.t("비");
+            case 65: return Tr.t("강한 비");
+            case 66: case 67: return Tr.t("어는 비");
+            case 71: case 73: return Tr.t("눈");
+            case 75: return Tr.t("많은 눈");
+            case 77: return Tr.t("싸락눈");
+            case 80: case 81: return Tr.t("소나기");
+            case 82: return Tr.t("강한 소나기");
+            case 85: case 86: return Tr.t("눈 소나기");
+            case 95: return Tr.t("뇌우");
+            case 96: case 99: return Tr.t("우박 동반 뇌우");
+            default: return Tr.t("흐림");
         }
     }
 
     /** e.g. "서울 · 3° 맑음 · 최고 7° 최저 -2°". */
     public String summary() {
-        return String.format(Locale.KOREA, "%s · %d° %s · 최고 %d° 최저 %d°",
+        return String.format(Locale.KOREA, Tr.t("%s · %d° %s · 최고 %d° 최저 %d°"),
                 place, round(temperature), describe(code), round(max), round(min));
     }
 

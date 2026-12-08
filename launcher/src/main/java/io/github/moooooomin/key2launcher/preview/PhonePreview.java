@@ -16,6 +16,7 @@ import android.view.View;
 import com.google.android.material.R;
 
 import io.github.moooooomin.key2.common.ui.M3;
+import io.github.moooooomin.key2.common.Tr;
 
 /**
  * Base for the small "how it looks" pictures in settings: a KEY2-sized phone (411 x 617 dp screen)
@@ -30,8 +31,8 @@ public abstract class PhonePreview extends View {
     public static final float PHONE_W = 411f, PHONE_H = 617f;
 
     /** Sample apps: name and icon color (the glyph is the first letter of the name). */
-    protected static final String[] APP_NAMES = {"메시지", "날씨", "캘린더", "지도", "사진", "음악", "메일", "메모",
-            "시계", "계산기", "카메라", "설정"};
+    protected static final String[] APP_NAMES = {Tr.t("메시지"), Tr.t("날씨"), Tr.t("캘린더"), Tr.t("지도"), Tr.t("사진"), Tr.t("음악"), Tr.t("메일"), Tr.t("메모"),
+            Tr.t("시계"), Tr.t("계산기"), Tr.t("카메라"), Tr.t("설정")};
     protected static final int[] APP_COLORS = {0xFF1A73E8, 0xFF3A8DDE, 0xFF4285F4, 0xFF34A853, 0xFFEA4335, 0xFFFF6D00,
             0xFFD93025, 0xFFF9AB00, 0xFF5E35B1, 0xFF00897B, 0xFF455A64, 0xFF607D8B};
 
@@ -233,7 +234,7 @@ public abstract class PhonePreview extends View {
         text.setTextSize(textSize * k);
         text.setColor(fg);
         if (style == 2) text.setShadowLayer(4 * k, 0, k, 0xCC000000); else text.clearShadowLayer();
-        c.drawText("앱 검색 · 바로 타이핑해도 돼요", x(x0 + 54), y(cy + textSize * 0.36f), text);
+        c.drawText(Tr.t("앱 검색 · 바로 타이핑해도 돼요"), x(x0 + 54), y(cy + textSize * 0.36f), text);
         text.clearShadowLayer();
         text.setTextAlign(Paint.Align.CENTER);
         p.setColor(style == 0 ? color(R.attr.colorOnSurface) : Color.WHITE);

@@ -39,6 +39,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import io.github.moooooomin.key2.common.Tr;
 
 /**
  * App drawer as a Material 3 sheet: drag handle, pill search bar, "frequently used" row, all apps,
@@ -169,7 +170,7 @@ public final class AppDrawerView extends FrameLayout {
         TypedValue ripple = new TypedValue();
         context.getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, ripple, true);
         settings.setBackgroundResource(ripple.resourceId);
-        settings.setContentDescription("런처 설정");
+        settings.setContentDescription(Tr.t("런처 설정"));
         settings.setOnClickListener(v -> {
             if (callbacks != null) callbacks.onOpenSettings();
         });
@@ -348,14 +349,14 @@ public final class AppDrawerView extends FrameLayout {
         if (HangulSearch.normalize(query).isEmpty()) {
             List<AppRepository.App> frequent = source.frequentApps(columns);
             if (!frequent.isEmpty()) {
-                rows.add(new Row(TYPE_HEADER, "자주 쓰는 앱", null));
+                rows.add(new Row(TYPE_HEADER, Tr.t("자주 쓰는 앱"), null));
                 for (AppRepository.App app : frequent) {
                     rows.add(new Row(TYPE_APP, null, app));
                 }
             }
             boolean sections = source.showSections();
             if (!sections) {
-                rows.add(new Row(TYPE_HEADER, "모든 앱", null));
+                rows.add(new Row(TYPE_HEADER, Tr.t("모든 앱"), null));
             }
             for (AppRepository.App app : all) {
                 String key = IndexKeys.of(app.label);
@@ -387,8 +388,8 @@ public final class AppDrawerView extends FrameLayout {
                 int c = Integer.compare((int) a[0], (int) b[0]);
                 return c != 0 ? c : Integer.compare((int) a[1], (int) b[1]);
             });
-            rows.add(new Row(TYPE_HEADER, scored.isEmpty() ? "'" + query + "'와(과) 일치하는 앱이 없습니다"
-                    : "검색 결과 " + scored.size() + "개 · Enter로 첫 번째 앱 실행", null));
+            rows.add(new Row(TYPE_HEADER, scored.isEmpty() ? "'" + query + Tr.t("'와(과) 일치하는 앱이 없습니다")
+                    : Tr.t("검색 결과 ") + scored.size() + Tr.t("개 · Enter로 첫 번째 앱 실행"), null));
             for (Object[] row : scored) {
                 rows.add(new Row(TYPE_APP, null, (AppRepository.App) row[2]));
             }

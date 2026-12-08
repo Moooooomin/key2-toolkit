@@ -13,6 +13,7 @@ import com.google.android.material.R;
 import com.google.android.material.card.MaterialCardView;
 
 import io.github.moooooomin.key2.common.ui.M3;
+import io.github.moooooomin.key2.common.Tr;
 
 /** Targets that appear at the top while an icon is dragged: remove, app info, letter shortcut, edit (name and icon). */
 public final class DropTargetBar extends LinearLayout {
@@ -28,10 +29,10 @@ public final class DropTargetBar extends LinearLayout {
         setGravity(Gravity.CENTER);
         int pad = M3.dp(context, 8);
         setPadding(pad, M3.dp(context, 12), pad, M3.dp(context, 12));
-        targets[REMOVE] = target(io.github.moooooomin.key2.common.R.drawable.ic_m3_delete, "제거");
-        targets[APP_INFO] = target(io.github.moooooomin.key2.common.R.drawable.ic_m3_info, "앱 정보");
-        targets[SHORTCUT] = target(io.github.moooooomin.key2.common.R.drawable.ic_m3_keyboard, "단축키");
-        targets[EDIT] = target(io.github.moooooomin.key2.common.R.drawable.ic_m3_edit, "편집");
+        targets[REMOVE] = target(io.github.moooooomin.key2.common.R.drawable.ic_m3_delete, Tr.t("제거"));
+        targets[APP_INFO] = target(io.github.moooooomin.key2.common.R.drawable.ic_m3_info, Tr.t("앱 정보"));
+        targets[SHORTCUT] = target(io.github.moooooomin.key2.common.R.drawable.ic_m3_keyboard, Tr.t("단축키"));
+        targets[EDIT] = target(io.github.moooooomin.key2.common.R.drawable.ic_m3_edit, Tr.t("편집"));
         setVisibility(GONE);
     }
 

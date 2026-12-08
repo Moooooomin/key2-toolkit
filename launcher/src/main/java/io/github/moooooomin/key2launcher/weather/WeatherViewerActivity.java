@@ -34,6 +34,7 @@ import java.util.function.IntConsumer;
 
 import io.github.moooooomin.key2.common.ui.M3;
 import io.github.moooooomin.key2launcher.LauncherPrefs;
+import io.github.moooooomin.key2.common.Tr;
 
 /**
  * "날씨 보기": the effect the home screen plays when you arrive (heavy weather for a few seconds,
@@ -44,12 +45,12 @@ import io.github.moooooomin.key2launcher.LauncherPrefs;
 public class WeatherViewerActivity extends AppCompatActivity implements WeatherController.Listener {
 
     private static final long LOOP_MS = 8000, PANEL_MS = 4500;
-    private static final String[] SCENE_NAMES = {"지금 날씨", "맑음", "구름 조금", "흐림", "안개", "이슬비", "비", "눈", "뇌우"};
+    private static final String[] SCENE_NAMES = {Tr.t("지금 날씨"), Tr.t("맑음"), Tr.t("구름 조금"), Tr.t("흐림"), Tr.t("안개"), Tr.t("이슬비"), Tr.t("비"), Tr.t("눈"), Tr.t("뇌우")};
     private static final WeatherState.Scene[] SCENES = {null, WeatherState.Scene.CLEAR, WeatherState.Scene.PARTLY,
             WeatherState.Scene.CLOUDY, WeatherState.Scene.FOG, WeatherState.Scene.DRIZZLE, WeatherState.Scene.RAIN,
             WeatherState.Scene.SNOW, WeatherState.Scene.THUNDER};
-    private static final String[] TIMES = {"지금 시각", "낮", "노을", "밤"};
-    private static final String[] AIRS = {"지금 대기", "맑은 공기", "미세먼지", "황사"};
+    private static final String[] TIMES = {Tr.t("지금 시각"), Tr.t("낮"), Tr.t("노을"), Tr.t("밤")};
+    private static final String[] AIRS = {Tr.t("지금 대기"), Tr.t("맑은 공기"), Tr.t("미세먼지"), Tr.t("황사")};
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private WeatherSceneView scene;
@@ -185,24 +186,24 @@ public class WeatherViewerActivity extends AppCompatActivity implements WeatherC
         if (live && state != null) {
             title.setText(String.format(Locale.KOREA, "%s %d° %s", state.place, WeatherState.round(state.temperature),
                     WeatherState.describe(state.code)));
-            StringBuilder d = new StringBuilder(String.format(Locale.KOREA, "최고 %d° · 최저 %d°",
+            StringBuilder d = new StringBuilder(String.format(Locale.KOREA, Tr.t("최고 %d° · 최저 %d°"),
                     WeatherState.round(state.max), WeatherState.round(state.min)));
             if (!state.airDetail().isEmpty()) d.append("\n").append(state.airDetail());
             if (state.sunrise > 0 && state.sunset > 0) {
                 SimpleDateFormat hm = new SimpleDateFormat("HH:mm", Locale.KOREA);
-                d.append("\n일출 ").append(hm.format(new Date(state.sunrise))).append(" · 일몰 ").append(hm.format(new Date(state.sunset)));
+                d.append(Tr.t("\n일출 ")).append(hm.format(new Date(state.sunrise))).append(Tr.t(" · 일몰 ")).append(hm.format(new Date(state.sunset)));
             }
             detail.setText(d);
         } else if (live) {
-            title.setText("날씨 정보 없음");
-            detail.setText("인터넷에 연결되면 지금 날씨를 가져옵니다");
+            title.setText(Tr.t("날씨 정보 없음"));
+            detail.setText(Tr.t("인터넷에 연결되면 지금 날씨를 가져옵니다"));
         } else {
             StringBuilder t = new StringBuilder();
             if (sceneIndex != 0) t.append(SCENE_NAMES[sceneIndex]);
             if (timeChoice != 0) t.append(t.length() > 0 ? " · " : "").append(TIMES[timeChoice]);
             if (airChoice != 0) t.append(t.length() > 0 ? " · " : "").append(AIRS[airChoice]);
             title.setText(t);
-            detail.setText(state != null ? "지금: " + state.glance(true) : "미리보기");
+            detail.setText(state != null ? Tr.t("지금: ") + state.glance(true) : Tr.t("미리보기"));
         }
     }
 
@@ -256,8 +257,8 @@ public class WeatherViewerActivity extends AppCompatActivity implements WeatherC
         ChipGroup third = new ChipGroup(this);
         third.setSingleLine(true);
         third.setChipSpacingHorizontal(M3.dp(this, 8));
-        third.addView(group(new String[] {"하늘", "배경화면 위"}, 0, i -> setOnWallpaper(i == 1)));
-        Chip loopChip = chip("자동 반복", true);
+        third.addView(group(new String[] {Tr.t("하늘"), Tr.t("배경화면 위")}, 0, i -> setOnWallpaper(i == 1)));
+        Chip loopChip = chip(Tr.t("자동 반복"), true);
         loopChip.setChecked(true);
         loopChip.setOnCheckedChangeListener((b, checked) -> {
             repeat = checked;
@@ -265,7 +266,7 @@ public class WeatherViewerActivity extends AppCompatActivity implements WeatherC
             replay();
         });
         third.addView(loopChip);
-        Chip again = chip("다시 보기", false);
+        Chip again = chip(Tr.t("다시 보기"), false);
         again.setOnClickListener(v -> {
             poke();
             replay();
@@ -275,7 +276,7 @@ public class WeatherViewerActivity extends AppCompatActivity implements WeatherC
 
         TextView hint = text(12, Typeface.DEFAULT);
         hint.setAlpha(0.75f);
-        hint.setText("화면을 누르면 다시 재생 · Space 다시 재생 · ← → 날씨 바꾸기");
+        hint.setText(Tr.t("화면을 누르면 다시 재생 · Space 다시 재생 · ← → 날씨 바꾸기"));
         hint.setPadding(M3.dp(this, 4), M3.dp(this, 8), 0, 0);
         p.addView(hint);
         return p;

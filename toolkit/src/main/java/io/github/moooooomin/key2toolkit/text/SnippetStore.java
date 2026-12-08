@@ -12,6 +12,7 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import io.github.moooooomin.key2.common.Tr;
 
 /** Text expansion snippets: trigger (e.g. ":웃음") -> replacement. ":날짜" and ":시간" are filled in live. */
 public final class SnippetStore {
@@ -24,15 +25,15 @@ public final class SnippetStore {
 
     public static Map<String, String> defaults() {
         Map<String, String> m = new LinkedHashMap<>();
-        m.put(":웃음", "😄");
-        m.put(":ㅋ", "😂");
-        m.put(":하트", "❤️");
-        m.put(":엄지", "👍");
-        m.put(":박수", "👏");
-        m.put(":울음", "😢");
-        m.put(":감사", "🙏");
-        m.put(":날짜", "(오늘 날짜)");
-        m.put(":시간", "(지금 시각)");
+        m.put(Tr.t(":웃음"), "😄");
+        m.put(Tr.t(":ㅋ"), "😂");
+        m.put(Tr.t(":하트"), "❤️");
+        m.put(Tr.t(":엄지"), "👍");
+        m.put(Tr.t(":박수"), "👏");
+        m.put(Tr.t(":울음"), "😢");
+        m.put(Tr.t(":감사"), "🙏");
+        m.put(Tr.t(":날짜"), Tr.t("(오늘 날짜)"));
+        m.put(Tr.t(":시간"), Tr.t("(지금 시각)"));
         return m;
     }
 
@@ -64,8 +65,8 @@ public final class SnippetStore {
 
     /** The replacement for a trigger, or null. */
     public static String expand(Context c, String trigger) {
-        if (":날짜".equals(trigger)) return new SimpleDateFormat("yyyy년 M월 d일 EEEE", Locale.KOREAN).format(new Date());
-        if (":시간".equals(trigger)) return new SimpleDateFormat("a h:mm", Locale.KOREAN).format(new Date());
+        if (Tr.t(":날짜").equals(trigger)) return new SimpleDateFormat(Tr.t("yyyy년 M월 d일 EEEE"), Locale.getDefault()).format(new Date());
+        if (Tr.t(":시간").equals(trigger)) return new SimpleDateFormat(Tr.isKorean() ? "a h:mm" : "h:mm a", Locale.getDefault()).format(new Date());
         return all(c).get(trigger);
     }
 }

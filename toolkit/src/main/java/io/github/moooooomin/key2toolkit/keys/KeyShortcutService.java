@@ -18,7 +18,8 @@ import io.github.moooooomin.key2.common.shortcut.LetterShortcuts;
 import io.github.moooooomin.key2toolkit.ToolkitPrefs;
 import io.github.moooooomin.key2toolkit.command.CommandActivity;
 import io.github.moooooomin.key2toolkit.lang.LangSwitch;
-import io.github.moooooomin.key2toolkit.touchpad.KeyInjector;
+import io.github.moooooomin.key2toolkit.touchpad.KeyInjector;
+import io.github.moooooomin.key2.common.Tr;
 
 /**
  * The toolkit's keys, in this order:
@@ -148,7 +149,7 @@ public class KeyShortcutService extends AccessibilityService {
             try {
                 startActivity(shortcut.toIntent().addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             } catch (ActivityNotFoundException | SecurityException e) {
-                Toast.makeText(this, shortcut.label + "을(를) 열 수 없습니다", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, shortcut.label + Tr.t("을(를) 열 수 없습니다"), Toast.LENGTH_SHORT).show();
             }
         }
         return true;
@@ -212,7 +213,7 @@ public class KeyShortcutService extends AccessibilityService {
         if (!LangSwitch.toggle(this)) {
             if (!toldNoPermission) {
                 toldNoPermission = true;
-                Toast.makeText(this, "한/영 전환 키: 툴킷의 '한/영 전환 키'에서 권한을 받아 주세요", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, Tr.t("한/영 전환 키: 툴킷의 '한/영 전환 키'에서 권한을 받아 주세요"), Toast.LENGTH_LONG).show();
             }
             return false;
         }
@@ -348,9 +349,9 @@ public class KeyShortcutService extends AccessibilityService {
         stickyShift = shift;
         stickyAlt = alt;
         if (badge == null) badge = new StickyBadge(this);
-        String text = (shift == STICKY_NONE ? "" : shift == STICKY_LOCKED ? "⇧ 고정" : "⇧")
+        String text = (shift == STICKY_NONE ? "" : shift == STICKY_LOCKED ? Tr.t("⇧ 고정") : "⇧")
                 + (shift != STICKY_NONE && alt != STICKY_NONE ? "  " : "")
-                + (alt == STICKY_NONE ? "" : alt == STICKY_LOCKED ? "Alt 고정" : "Alt");
+                + (alt == STICKY_NONE ? "" : alt == STICKY_LOCKED ? Tr.t("Alt 고정") : "Alt");
         badge.show(text);
     }
 
@@ -456,7 +457,7 @@ public class KeyShortcutService extends AccessibilityService {
     private void tellNoShizuku() {
         if (toldNoShizuku) return;
         toldNoShizuku = true;
-        Toast.makeText(this, "PC 키·키 바꾸기는 Shizuku가 켜져 있어야 동작합니다", Toast.LENGTH_LONG).show();
+        Toast.makeText(this, Tr.t("PC 키·키 바꾸기는 Shizuku가 켜져 있어야 동작합니다"), Toast.LENGTH_LONG).show();
     }
 
     @Override

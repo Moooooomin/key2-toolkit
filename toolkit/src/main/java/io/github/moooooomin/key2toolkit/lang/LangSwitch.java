@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import io.github.moooooomin.key2toolkit.ToolkitPrefs;
+import io.github.moooooomin.key2.common.Tr;
 
 /**
  * The Korean/English key: switches the keyboard app's language (its next enabled keyboard subtype,
@@ -22,7 +23,7 @@ import io.github.moooooomin.key2toolkit.ToolkitPrefs;
 public final class LangSwitch {
 
     public static final int KEY_OFF = 0, KEY_SHIFT_SPACE = 1, KEY_SINGLE = 2;
-    public static final String[] KEY_NAMES = {"끔", "Shift + Space", "키 하나"};
+    public static final String[] KEY_NAMES = {Tr.t("끔"), "Shift + Space", Tr.t("키 하나")};
     public static final String PERMISSION = "android.permission.WRITE_SECURE_SETTINGS";
 
     static final String KEY_MODE = "lang_key_mode";

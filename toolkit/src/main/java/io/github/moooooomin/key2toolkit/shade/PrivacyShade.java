@@ -19,6 +19,7 @@ import android.widget.Toast;
 import io.github.moooooomin.key2.common.ui.M3;
 import io.github.moooooomin.key2toolkit.ToolkitPrefs;
 import io.github.moooooomin.key2toolkit.actions.GlobalActions;
+import io.github.moooooomin.key2.common.Tr;
 
 /**
  * Privacy shade (like BlackBerry's): darkens the whole screen except one band, so people beside you
@@ -47,7 +48,7 @@ public final class PrivacyShade {
         }
         AccessibilityService host = GlobalActions.host();
         if (host == null) {
-            Toast.makeText(context, "프라이버시 셰이드: 툴킷의 접근성 서비스 하나를 켜 주세요", Toast.LENGTH_LONG).show();
+            Toast.makeText(context, Tr.t("프라이버시 셰이드: 툴킷의 접근성 서비스 하나를 켜 주세요"), Toast.LENGTH_LONG).show();
             return false;
         }
         show(host);
@@ -100,7 +101,7 @@ public final class PrivacyShade {
         pill.setColor(0xB3FFFFFF);
         pill.setCornerRadius(M3.dp(host, 6));
         handle.setBackground(pill);
-        handle.setContentDescription("셰이드 띠 옮기기 · 두 번 눌러 닫기");
+        handle.setContentDescription(Tr.t("셰이드 띠 옮기기 · 두 번 눌러 닫기"));
         GestureDetector taps = new GestureDetector(host, new GestureDetector.SimpleOnGestureListener() {
             @Override
             public boolean onDoubleTap(MotionEvent e) {

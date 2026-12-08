@@ -44,6 +44,7 @@ import io.github.moooooomin.key2.common.ui.M3;
 
 import java.util.ArrayList;
 import java.util.List;
+import io.github.moooooomin.key2.common.Tr;
 
 /**
  * Command palette (BlackBerry "type to do" style): type to find apps, contacts and settings, do quick
@@ -80,15 +81,15 @@ public class CommandActivity extends AppCompatActivity {
     }
 
     private static final Object[][] SETTINGS = {
-        {"Wi-Fi", Settings.ACTION_WIFI_SETTINGS}, {"블루투스", Settings.ACTION_BLUETOOTH_SETTINGS},
-        {"모바일 데이터 · 인터넷", Settings.Panel.ACTION_INTERNET_CONNECTIVITY}, {"디스플레이 · 밝기", Settings.ACTION_DISPLAY_SETTINGS},
-        {"소리 · 진동", Settings.ACTION_SOUND_SETTINGS}, {"배터리", Intent.ACTION_POWER_USAGE_SUMMARY},
-        {"앱", Settings.ACTION_APPLICATION_SETTINGS}, {"알림", Settings.ACTION_ALL_APPS_NOTIFICATION_SETTINGS},
-        {"접근성", Settings.ACTION_ACCESSIBILITY_SETTINGS}, {"위치", Settings.ACTION_LOCATION_SOURCE_SETTINGS},
-        {"저장공간", Settings.ACTION_INTERNAL_STORAGE_SETTINGS}, {"날짜 · 시간", Settings.ACTION_DATE_SETTINGS},
-        {"언어 · 키보드", Settings.ACTION_INPUT_METHOD_SETTINGS}, {"보안 · 화면 잠금", Settings.ACTION_SECURITY_SETTINGS},
-        {"개발자 옵션", Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS}, {"휴대전화 정보", Settings.ACTION_DEVICE_INFO_SETTINGS},
-        {"설정", Settings.ACTION_SETTINGS},
+        {"Wi-Fi", Settings.ACTION_WIFI_SETTINGS}, {Tr.t("블루투스"), Settings.ACTION_BLUETOOTH_SETTINGS},
+        {Tr.t("모바일 데이터 · 인터넷"), Settings.Panel.ACTION_INTERNET_CONNECTIVITY}, {Tr.t("디스플레이 · 밝기"), Settings.ACTION_DISPLAY_SETTINGS},
+        {Tr.t("소리 · 진동"), Settings.ACTION_SOUND_SETTINGS}, {Tr.t("배터리"), Intent.ACTION_POWER_USAGE_SUMMARY},
+        {Tr.t("앱"), Settings.ACTION_APPLICATION_SETTINGS}, {Tr.t("알림"), Settings.ACTION_ALL_APPS_NOTIFICATION_SETTINGS},
+        {Tr.t("접근성"), Settings.ACTION_ACCESSIBILITY_SETTINGS}, {Tr.t("위치"), Settings.ACTION_LOCATION_SOURCE_SETTINGS},
+        {Tr.t("저장공간"), Settings.ACTION_INTERNAL_STORAGE_SETTINGS}, {Tr.t("날짜 · 시간"), Settings.ACTION_DATE_SETTINGS},
+        {Tr.t("언어 · 키보드"), Settings.ACTION_INPUT_METHOD_SETTINGS}, {Tr.t("보안 · 화면 잠금"), Settings.ACTION_SECURITY_SETTINGS},
+        {Tr.t("개발자 옵션"), Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS}, {Tr.t("휴대전화 정보"), Settings.ACTION_DEVICE_INFO_SETTINGS},
+        {Tr.t("설정"), Settings.ACTION_SETTINGS},
     };
 
     private EditText input;
@@ -122,7 +123,7 @@ public class CommandActivity extends AppCompatActivity {
         bar.addView(searchIcon, new LinearLayout.LayoutParams(M3.dp(this, 24), M3.dp(this, 24)));
         input = new EditText(this);
         input.setBackground(null);
-        input.setHint("앱 · 연락처 · 설정 · 계산 · 검색");
+        input.setHint(Tr.t("앱 · 연락처 · 설정 · 계산 · 검색"));
         input.setSingleLine(true);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         input.setImeOptions(EditorInfo.IME_ACTION_GO | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
@@ -141,7 +142,7 @@ public class CommandActivity extends AppCompatActivity {
         ScrollView scroll = new ScrollView(this);
         scroll.addView(list);
         box.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        TextView help = M3.textView(this, "Enter 실행 · Alt+Enter 문자 보내기 · ↑↓ 이동", R.attr.textAppearanceBodySmall, R.attr.colorOnSurfaceVariant);
+        TextView help = M3.textView(this, Tr.t("Enter 실행 · Alt+Enter 문자 보내기 · ↑↓ 이동"), R.attr.textAppearanceBodySmall, R.attr.colorOnSurfaceVariant);
         help.setPadding(M3.dp(this, 20), 0, M3.dp(this, 20), M3.dp(this, 12));
         box.addView(help);
         card.addView(box);
@@ -225,22 +226,22 @@ public class CommandActivity extends AppCompatActivity {
                 Double v = Calc.evaluate(q);
                 if (v != null) {
                     String result = Calc.format(v);
-                    items.add(new Item(io.github.moooooomin.key2.common.R.drawable.ic_m3_tune, null, "= " + result, "Enter: 결과 복사",
+                    items.add(new Item(io.github.moooooomin.key2.common.R.drawable.ic_m3_tune, null, "= " + result, Tr.t("Enter: 결과 복사"),
                             () -> copy(result), null));
                 }
             }
             if (phone) {
-                items.add(new Item(io.github.moooooomin.key2.common.R.drawable.ic_m3_notifications, null, digits + " 전화 걸기",
-                        "Alt+Enter: 문자 보내기", () -> call(digits), () -> text(digits)));
+                items.add(new Item(io.github.moooooomin.key2.common.R.drawable.ic_m3_notifications, null, digits + Tr.t(" 전화 걸기"),
+                        Tr.t("Alt+Enter: 문자 보내기"), () -> call(digits), () -> text(digits)));
             }
             addApps(q);
             addContacts(q);
             addSettings(q);
-            items.add(new Item(io.github.moooooomin.key2.common.R.drawable.ic_m3_language, null, "웹에서 '" + q + "' 검색", null,
+            items.add(new Item(io.github.moooooomin.key2.common.R.drawable.ic_m3_language, null, Tr.t("웹에서 '") + q + Tr.t("' 검색"), null,
                     () -> webSearch(q), null));
         } else if (checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
-            items.add(new Item(io.github.moooooomin.key2.common.R.drawable.ic_m3_accessibility, null, "연락처도 찾기",
-                    "누르면 연락처 권한을 묻습니다 (이 기기 안에서만 검색)",
+            items.add(new Item(io.github.moooooomin.key2.common.R.drawable.ic_m3_accessibility, null, Tr.t("연락처도 찾기"),
+                    Tr.t("누르면 연락처 권한을 묻습니다 (이 기기 안에서만 검색)"),
                     () -> requestPermissions(new String[] {Manifest.permission.READ_CONTACTS}, REQ_CONTACTS), null));
         }
         selected = 0;
@@ -256,7 +257,7 @@ public class CommandActivity extends AppCompatActivity {
         scored.sort((a, b) -> Integer.compare((int) a[0], (int) b[0]));
         for (int i = 0; i < Math.min(5, scored.size()); i++) {
             LauncherActivityInfo info = (LauncherActivityInfo) scored.get(i)[1];
-            items.add(new Item(0, info.getIcon(0), String.valueOf(info.getLabel()), "앱", () -> {
+            items.add(new Item(0, info.getIcon(0), String.valueOf(info.getLabel()), Tr.t("앱"), () -> {
                 getSystemService(LauncherApps.class).startMainActivity(info.getComponentName(), Process.myUserHandle(), null, null);
                 finish();
             }, null));
@@ -269,7 +270,7 @@ public class CommandActivity extends AppCompatActivity {
             if (added >= 4) break;
             if (c.name != null && HangulSearch.matches(c.name, q)) {
                 items.add(new Item(io.github.moooooomin.key2.common.R.drawable.ic_m3_accessibility, null, c.name,
-                        c.number + " · Enter 전화, Alt+Enter 문자", () -> call(c.number), () -> text(c.number)));
+                        c.number + Tr.t(" · Enter 전화, Alt+Enter 문자"), () -> call(c.number), () -> text(c.number)));
                 added++;
             }
         }
@@ -281,7 +282,7 @@ public class CommandActivity extends AppCompatActivity {
             if (added >= 3) break;
             if (HangulSearch.matches((String) s[0], q)) {
                 String action = (String) s[1];
-                items.add(new Item(io.github.moooooomin.key2.common.R.drawable.ic_m3_settings, null, (String) s[0], "설정",
+                items.add(new Item(io.github.moooooomin.key2.common.R.drawable.ic_m3_settings, null, (String) s[0], Tr.t("설정"),
                         () -> open(new Intent(action)), null));
                 added++;
             }
@@ -341,7 +342,7 @@ public class CommandActivity extends AppCompatActivity {
             startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             finish();
         } catch (ActivityNotFoundException e) {
-            Toast.makeText(this, "열 수 없습니다", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, Tr.t("열 수 없습니다"), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -364,8 +365,8 @@ public class CommandActivity extends AppCompatActivity {
     }
 
     private void copy(String value) {
-        getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("계산 결과", value));
-        Toast.makeText(this, value + " 복사했습니다", Toast.LENGTH_SHORT).show();
+        getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText(Tr.t("계산 결과"), value));
+        Toast.makeText(this, value + Tr.t(" 복사했습니다"), Toast.LENGTH_SHORT).show();
         finish();
     }
 }

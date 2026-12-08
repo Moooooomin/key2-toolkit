@@ -20,6 +20,7 @@ import java.util.Locale;
 import io.github.moooooomin.key2.common.shortcut.LetterShortcuts;
 import io.github.moooooomin.key2.common.ui.M3;
 import io.github.moooooomin.key2launcher.LauncherPrefs;
+import io.github.moooooomin.key2.common.Tr;
 
 /**
  * The bottom of the KEY2 illustration: a letter key lit up and what pressing it does on the home
@@ -73,8 +74,8 @@ public final class KeyboardPreview extends View {
         if (example) letter = 'k';
         boolean shortOn = LauncherPrefs.shortPressShortcuts(ctx);
         String upper = String.valueOf(letter).toUpperCase(Locale.ROOT);
-        String longLine = "길게 → " + (longCut != null ? longCut.label : example ? "카카오톡 (예시)" : "지정 안 됨");
-        String shortLine = "짧게 → " + (shortOn && shortCut != null ? shortCut.label : "'" + letter + "'로 앱 검색 시작");
+        String longLine = Tr.t("길게 → ") + (longCut != null ? longCut.label : example ? Tr.t("카카오톡 (예시)") : Tr.t("지정 안 됨"));
+        String shortLine = Tr.t("짧게 → ") + (shortOn && shortCut != null ? shortCut.label : "'" + letter + Tr.t("'로 앱 검색 시작"));
 
         float scale = getHeight() / (CROP_BOTTOM - CROP_TOP);
         float offX = (getWidth() - IMG_W * scale) / 2f, offY = -CROP_TOP * scale;

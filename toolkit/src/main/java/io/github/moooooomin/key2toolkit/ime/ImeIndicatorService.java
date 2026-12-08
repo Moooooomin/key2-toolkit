@@ -30,6 +30,7 @@ import io.github.moooooomin.key2toolkit.MainActivity;
 
 import java.util.List;
 import java.util.Locale;
+import io.github.moooooomin.key2.common.Tr;
 
 /**
  * Shows the current input language (KR / EN) as a status bar notification icon,
@@ -102,8 +103,8 @@ public class ImeIndicatorService extends AccessibilityService {
         // DEFAULT importance so the icon is shown in the status bar even when
         // "hide silent notifications in status bar" is on; sound and vibration are off.
         NotificationChannel channel = new NotificationChannel(
-                CHANNEL_ID, "입력 언어 표시", NotificationManager.IMPORTANCE_DEFAULT);
-        channel.setDescription("키보드가 열려 있을 때 상단바에 KR/EN을 표시합니다");
+                CHANNEL_ID, Tr.t("입력 언어 표시"), NotificationManager.IMPORTANCE_DEFAULT);
+        channel.setDescription(Tr.t("키보드가 열려 있을 때 상단바에 KR/EN을 표시합니다"));
         channel.setSound(null, null);
         channel.enableVibration(false);
         channel.enableLights(false);
@@ -222,17 +223,17 @@ public class ImeIndicatorService extends AccessibilityService {
 
         String title;
         if ("KR".equals(language)) {
-            title = "한국어 입력 중";
+            title = Tr.t("한국어 입력 중");
         } else if ("EN".equals(language)) {
-            title = "영어 입력 중";
+            title = Tr.t("영어 입력 중");
         } else {
-            title = language + " 입력 중";
+            title = language + Tr.t(" 입력 중");
         }
 
         Notification notification = new Notification.Builder(this, CHANNEL_ID)
                 .setSmallIcon(textIcon(language))
                 .setContentTitle(title)
-                .setContentText("키보드가 닫히면 사라집니다")
+                .setContentText(Tr.t("키보드가 닫히면 사라집니다"))
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setShowWhen(false)

@@ -9,6 +9,7 @@ import android.graphics.Typeface;
 import android.view.View;
 
 import io.github.moooooomin.key2.common.ui.M3;
+import io.github.moooooomin.key2.common.Tr;
 
 /** Edit mode: the card after the last page; tap it to add an empty page (as in One UI). */
 public final class AddPageView extends View {
@@ -35,7 +36,7 @@ public final class AddPageView extends View {
         text.setTextSize(16f * dp);
         text.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         text.setShadowLayer(6f * dp, 0, dp, 0x99000000);
-        setContentDescription("페이지 추가");
+        setContentDescription(Tr.t("페이지 추가"));
     }
 
     @Override
@@ -56,6 +57,6 @@ public final class AddPageView extends View {
         float arm = 14 * dp;
         canvas.drawLine(cx - arm, cy, cx + arm, cy, plus);
         canvas.drawLine(cx, cy - arm, cx, cy + arm, plus);
-        canvas.drawText("페이지 추가", cx, cy + 36 * dp + 30 * dp, text);
+        canvas.drawText(Tr.t("페이지 추가"), cx, cy + 36 * dp + 30 * dp, text);
     }
 }

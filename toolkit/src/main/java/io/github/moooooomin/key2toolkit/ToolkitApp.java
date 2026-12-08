@@ -12,4 +12,10 @@ public class ToolkitApp extends Application {
         io.github.moooooomin.key2.common.CrashLog.install(this);
         DynamicColors.applyToActivitiesIfAvailable(this);
     }
+
+    @Override
+    public void onConfigurationChanged(@androidx.annotation.NonNull android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        io.github.moooooomin.key2.common.Tr.reset();   // the phone's language may have changed
+    }
 }

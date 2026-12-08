@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.Set;
 
 import io.github.moooooomin.key2toolkit.ToolkitPrefs;
+import io.github.moooooomin.key2.common.Tr;
 
 /**
  * Keys inside apps, set for all apps and, where wanted, for one app:
@@ -101,23 +102,23 @@ public final class AppKeys {
     }
 
     public static String actionName(String action) {
-        if (action == null) return "없음";
+        if (action == null) return Tr.t("없음");
         switch (action) {
-            case SCROLL_PAGE_DOWN: return "한 화면 아래로";
-            case SCROLL_PAGE_UP: return "한 화면 위로";
-            case SCROLL_DOWN: return "조금 아래로";
-            case SCROLL_UP: return "조금 위로";
-            case SCROLL_TOP: return "맨 위로";
-            case SCROLL_BOTTOM: return "맨 아래로";
-            case BACK: return "뒤로";
-            case HOME: return "홈 화면";
-            case RECENTS: return "최근 앱";
-            case NOTIFICATIONS: return "알림창";
-            case QUICK_SETTINGS: return "빠른 설정";
-            case SCREENSHOT: return "스크린샷";
+            case SCROLL_PAGE_DOWN: return Tr.t("한 화면 아래로");
+            case SCROLL_PAGE_UP: return Tr.t("한 화면 위로");
+            case SCROLL_DOWN: return Tr.t("조금 아래로");
+            case SCROLL_UP: return Tr.t("조금 위로");
+            case SCROLL_TOP: return Tr.t("맨 위로");
+            case SCROLL_BOTTOM: return Tr.t("맨 아래로");
+            case BACK: return Tr.t("뒤로");
+            case HOME: return Tr.t("홈 화면");
+            case RECENTS: return Tr.t("최근 앱");
+            case NOTIFICATIONS: return Tr.t("알림창");
+            case QUICK_SETTINGS: return Tr.t("빠른 설정");
+            case SCREENSHOT: return Tr.t("스크린샷");
             default:
                 int code = pcKeyCode(action);
-                return code != 0 ? pcKeyName(code) : "없음";
+                return code != 0 ? pcKeyName(code) : Tr.t("없음");
         }
     }
 
@@ -125,19 +126,19 @@ public final class AppKeys {
         switch (code) {
             case KeyEvent.KEYCODE_ESCAPE: return "Esc";
             case KeyEvent.KEYCODE_TAB: return "Tab";
-            case KeyEvent.KEYCODE_DPAD_UP: return "↑ 위";
-            case KeyEvent.KEYCODE_DPAD_DOWN: return "↓ 아래";
-            case KeyEvent.KEYCODE_DPAD_LEFT: return "← 왼쪽";
-            case KeyEvent.KEYCODE_DPAD_RIGHT: return "→ 오른쪽";
+            case KeyEvent.KEYCODE_DPAD_UP: return Tr.t("↑ 위");
+            case KeyEvent.KEYCODE_DPAD_DOWN: return Tr.t("↓ 아래");
+            case KeyEvent.KEYCODE_DPAD_LEFT: return Tr.t("← 왼쪽");
+            case KeyEvent.KEYCODE_DPAD_RIGHT: return Tr.t("→ 오른쪽");
             case KeyEvent.KEYCODE_PAGE_UP: return "Page Up";
             case KeyEvent.KEYCODE_PAGE_DOWN: return "Page Down";
-            case KeyEvent.KEYCODE_MOVE_HOME: return "Home (줄 처음)";
-            case KeyEvent.KEYCODE_MOVE_END: return "End (줄 끝)";
-            case KeyEvent.KEYCODE_FORWARD_DEL: return "Delete (오른쪽 글자 지우기)";
+            case KeyEvent.KEYCODE_MOVE_HOME: return Tr.t("Home (줄 처음)");
+            case KeyEvent.KEYCODE_MOVE_END: return Tr.t("End (줄 끝)");
+            case KeyEvent.KEYCODE_FORWARD_DEL: return Tr.t("Delete (오른쪽 글자 지우기)");
             case KeyEvent.KEYCODE_DEL: return "Backspace";
             case KeyEvent.KEYCODE_ENTER: return "Enter";
             case KeyEvent.KEYCODE_INSERT: return "Insert";
-            case KeyEvent.KEYCODE_MENU: return "메뉴";
+            case KeyEvent.KEYCODE_MENU: return Tr.t("메뉴");
             default:
                 if (code >= KeyEvent.KEYCODE_F1 && code <= KeyEvent.KEYCODE_F12) return "F" + (code - KeyEvent.KEYCODE_F1 + 1);
                 return ToolkitPrefs.keyName(code);

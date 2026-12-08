@@ -10,6 +10,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import io.github.moooooomin.key2.common.ui.M3;
 import io.github.moooooomin.key2.common.ui.SettingsScreen;
+import io.github.moooooomin.key2.common.Tr;
 
 /**
  * Hidden & protected apps, as in LineageOS Trebuchet: hidden apps don't appear in the drawer or in
@@ -18,7 +19,7 @@ import io.github.moooooomin.key2.common.ui.SettingsScreen;
  */
 public class HiddenAppsActivity extends AppCompatActivity {
 
-    private static final String[] STATES = {"보통", "숨기기 · 서랍과 검색에서 안 보임", "보호 · 열 때 잠금 해제"};
+    private static final String[] STATES = {Tr.t("보통"), Tr.t("숨기기 · 서랍과 검색에서 안 보임"), Tr.t("보호 · 열 때 잠금 해제")};
 
     private AppRepository repository;
     private AppVisibility visibility;
@@ -30,18 +31,18 @@ public class HiddenAppsActivity extends AppCompatActivity {
         getWindow().setDecorFitsSystemWindows(false);
         repository = new AppRepository(this);
         visibility = new AppVisibility(this);
-        SettingsScreen screen = new SettingsScreen(this, "숨긴 앱 · 보호된 앱", true);
-        screen.note("숨긴 앱은 앱 서랍과 검색에 나오지 않습니다(홈 화면에 둔 아이콘은 그대로). "
-                + "보호된 앱은 열 때 지문이나 화면 잠금을 확인합니다.");
-        apps = screen.group("앱");
-        apps.actionRow(io.github.moooooomin.key2.common.R.drawable.ic_m3_accessibility, "잠금 해제하고 보기",
-                "목록을 보려면 지문이나 화면 잠금을 확인합니다", v -> unlock());
+        SettingsScreen screen = new SettingsScreen(this, Tr.t("숨긴 앱 · 보호된 앱"), true);
+        screen.note(Tr.t("숨긴 앱은 앱 서랍과 검색에 나오지 않습니다(홈 화면에 둔 아이콘은 그대로). ")
+                + Tr.t("보호된 앱은 열 때 지문이나 화면 잠금을 확인합니다."));
+        apps = screen.group(Tr.t("앱"));
+        apps.actionRow(io.github.moooooomin.key2.common.R.drawable.ic_m3_accessibility, Tr.t("잠금 해제하고 보기"),
+                Tr.t("목록을 보려면 지문이나 화면 잠금을 확인합니다"), v -> unlock());
         setContentView(screen.root);
         unlock();
     }
 
     private void unlock() {
-        Unlock.then(this, "숨긴 앱 · 보호된 앱", this::populate);
+        Unlock.then(this, Tr.t("숨긴 앱 · 보호된 앱"), this::populate);
     }
 
     private void populate() {
@@ -61,7 +62,7 @@ public class HiddenAppsActivity extends AppCompatActivity {
                         summary.setText(STATES[which]);
                         d.dismiss();
                     })
-                    .setNegativeButton("취소", null)
+                    .setNegativeButton(Tr.t("취소"), null)
                     .show());
         }
     }

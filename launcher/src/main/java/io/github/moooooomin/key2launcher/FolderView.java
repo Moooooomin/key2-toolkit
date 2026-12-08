@@ -20,6 +20,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import io.github.moooooomin.key2.common.ui.M3;
 
 import java.util.List;
+import io.github.moooooomin.key2.common.Tr;
 
 /** An open folder: a card over a dimmed home screen with the folder's name and its apps. */
 final class FolderView extends FrameLayout {
@@ -55,7 +56,7 @@ final class FolderView extends FrameLayout {
         LinearLayout box = new LinearLayout(context);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(M3.dp(context, 16), M3.dp(context, 16), M3.dp(context, 16), M3.dp(context, 16));
-        TextView title = M3.textView(context, name.isEmpty() ? "폴더" : name, R.attr.textAppearanceTitleLarge, R.attr.colorOnSurface);
+        TextView title = M3.textView(context, name.isEmpty() ? Tr.t("폴더") : name, R.attr.textAppearanceTitleLarge, R.attr.colorOnSurface);
         title.setGravity(Gravity.CENTER);
         title.setPadding(0, M3.dp(context, 4), 0, M3.dp(context, 12));
         title.setOnClickListener(v -> rename(title));
@@ -113,14 +114,14 @@ final class FolderView extends FrameLayout {
         box.setPadding(pad, M3.dp(getContext(), 8), pad, 0);
         box.addView(input);
         new MaterialAlertDialogBuilder(getContext())
-                .setTitle("폴더 이름")
+                .setTitle(Tr.t("폴더 이름"))
                 .setView(box)
-                .setPositiveButton("확인", (d, w) -> {
+                .setPositiveButton(Tr.t("확인"), (d, w) -> {
                     String name = input.getText().toString().trim();
-                    title.setText(name.isEmpty() ? "폴더" : name);
+                    title.setText(name.isEmpty() ? Tr.t("폴더") : name);
                     listener.onRename(name);
                 })
-                .setNegativeButton("취소", null)
+                .setNegativeButton(Tr.t("취소"), null)
                 .show();
         input.requestFocus();
     }

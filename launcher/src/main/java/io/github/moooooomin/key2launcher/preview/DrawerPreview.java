@@ -9,6 +9,7 @@ import android.graphics.Typeface;
 import com.google.android.material.R;
 
 import io.github.moooooomin.key2launcher.LauncherPrefs;
+import io.github.moooooomin.key2.common.Tr;
 
 /**
  * The app drawer as the current settings draw it: frequent apps on top, ㄱ / ㄴ … sections or one
@@ -16,12 +17,12 @@ import io.github.moooooomin.key2launcher.LauncherPrefs;
  */
 public class DrawerPreview extends PhonePreview {
 
-    private static final String INDEX = "ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎABCDEFGHIJKLMNOPQRSTUVWXYZ#";
+    private static final String INDEX = Tr.t("ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎABCDEFGHIJKLMNOPQRSTUVWXYZ#");
     /** Sections of the sample list: letter, then indexes into {@link PhonePreview#APP_NAMES} (labels below). */
-    private static final String[] SECTION_KEYS = {"ㄱ", "ㄴ", "ㄷ", "ㅁ", "ㅅ"};
+    private static final String[] SECTION_KEYS = {Tr.t("ㄱ"), Tr.t("ㄴ"), Tr.t("ㄷ"), Tr.t("ㅁ"), Tr.t("ㅅ")};
     private static final String[][] SECTION_APPS = {
-        {"갤러리", "계산기", "구글"}, {"네이버", "넷플릭스"}, {"당근", "드라이브", "듀오"},
-        {"메시지", "메모", "멜론", "메일"}, {"사진", "설정", "시계"}};
+        {Tr.t("갤러리"), Tr.t("계산기"), Tr.t("구글")}, {Tr.t("네이버"), Tr.t("넷플릭스")}, {Tr.t("당근"), Tr.t("드라이브"), Tr.t("듀오")},
+        {Tr.t("메시지"), Tr.t("메모"), Tr.t("멜론"), Tr.t("메일")}, {Tr.t("사진"), Tr.t("설정"), Tr.t("시계")}};
     private static final int[] FREQUENT = {0, 10, 4, 1, 5, 7};
 
     public DrawerPreview(Context context) {
@@ -72,7 +73,7 @@ public class DrawerPreview extends PhonePreview {
         int onVariant = color(R.attr.colorOnSurfaceVariant);
         searchGlyph(c, 40, barTop + 28, onVariant);
         text.setTextAlign(Paint.Align.LEFT);
-        label(c, focus ? "글자를 치면 바로 찾습니다" : "앱 검색", 66, barTop + 34, 16, onVariant, false);
+        label(c, focus ? Tr.t("글자를 치면 바로 찾습니다") : Tr.t("앱 검색"), 66, barTop + 34, 16, onVariant, false);
         text.setTextAlign(Paint.Align.CENTER);
         if (focus) {
             p.setColor(color(R.attr.colorPrimary));
@@ -101,7 +102,7 @@ public class DrawerPreview extends PhonePreview {
         int app = 0;
         if (frequent) {
             text.setTextAlign(Paint.Align.LEFT);
-            label(c, "자주 쓰는 앱", left + 8, yy + 26, 14, onVariant, false);
+            label(c, Tr.t("자주 쓰는 앱"), left + 8, yy + 26, 14, onVariant, false);
             text.setTextAlign(Paint.Align.CENTER);
             yy += 34;
             for (int col = 0; col < cols; col++) {
@@ -129,7 +130,7 @@ public class DrawerPreview extends PhonePreview {
             }
         } else {
             text.setTextAlign(Paint.Align.LEFT);
-            label(c, "모든 앱", left + 8, yy + 26, 14, onVariant, false);
+            label(c, Tr.t("모든 앱"), left + 8, yy + 26, 14, onVariant, false);
             text.setTextAlign(Paint.Align.CENTER);
             yy += 34;
             int n = 0;

@@ -30,6 +30,7 @@ import java.util.Map;
 
 import io.github.moooooomin.key2.common.hub.HubContract;
 import io.github.moooooomin.key2launcher.NotificationDots;
+import io.github.moooooomin.key2.common.Tr;
 
 /**
  * The keyboard Hub's data, from the KEY2 toolkit (see {@link HubContract}). The toolkit holds the
@@ -306,17 +307,17 @@ public final class HubClient {
     @NonNull
     public static String relativeTime(long when, long now) {
         long ago = now - when;
-        if (ago < 60_000L) return "방금";
-        if (ago < 3_600_000L) return (ago / 60_000L) + "분 전";
+        if (ago < 60_000L) return Tr.t("방금");
+        if (ago < 3_600_000L) return (ago / 60_000L) + Tr.t("분 전");
         Calendar then = Calendar.getInstance(), today = Calendar.getInstance();
         then.setTimeInMillis(when);
         today.setTimeInMillis(now);
-        if (sameDay(then, today)) return (ago / 3_600_000L) + "시간 전";
+        if (sameDay(then, today)) return (ago / 3_600_000L) + Tr.t("시간 전");
         Calendar yesterday = (Calendar) today.clone();
         yesterday.add(Calendar.DAY_OF_YEAR, -1);
-        if (sameDay(then, yesterday)) return "어제";
-        String pattern = then.get(Calendar.YEAR) == today.get(Calendar.YEAR) ? "M월 d일" : "yyyy. M. d.";
-        return new SimpleDateFormat(pattern, Locale.KOREA).format(new Date(when));
+        if (sameDay(then, yesterday)) return Tr.t("어제");
+        String pattern = then.get(Calendar.YEAR) == today.get(Calendar.YEAR) ? Tr.t("M월 d일") : "yyyy. M. d.";
+        return new SimpleDateFormat(pattern, Locale.getDefault()).format(new Date(when));
     }
 
     private static boolean sameDay(Calendar a, Calendar b) {

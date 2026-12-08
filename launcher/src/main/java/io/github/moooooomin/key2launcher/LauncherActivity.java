@@ -71,6 +71,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import io.github.moooooomin.key2.common.Tr;
 
 /**
  * The home screen over the live weather: pages of grid cells holding apps, widgets and the clock &amp;
@@ -498,8 +499,8 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
 
         if (LauncherPrefs.clockDate(this)) {
             TextClock date = new TextClock(this);
-            date.setFormat12Hour("M월 d일 EEEE");
-            date.setFormat24Hour("M월 d일 EEEE");
+            date.setFormat12Hour(Tr.t("M월 d일 EEEE"));
+            date.setFormat24Hour(Tr.t("M월 d일 EEEE"));
             styleOnWallpaper(date, 16);
             date.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
             date.setPadding(0, M3.dp(this, 4), 0, 0);
@@ -536,7 +537,7 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
         glanceUpdate = glanceLine(io.github.moooooomin.key2.common.R.drawable.ic_m3_backup);
         glanceUpdate.setOnLongClickListener(v -> {
             UpdateChecker.skip(this);
-            Toast.makeText(this, "이 버전 알림을 숨겼습니다 (설정 → 정보에서 확인)", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, Tr.t("이 버전 알림을 숨겼습니다 (설정 → 정보에서 확인)"), Toast.LENGTH_SHORT).show();
             refreshGlanceExtra();
             return true;
         });
@@ -556,7 +557,7 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
         pillIcon = new ImageView(this);
         pillIcon.setImageResource(io.github.moooooomin.key2.common.R.drawable.ic_m3_search);
         row.addView(pillIcon, new LinearLayout.LayoutParams(M3.dp(this, 24), M3.dp(this, 24)));
-        pillHint = M3.textView(this, "앱 검색 · 바로 타이핑해도 돼요", R.attr.textAppearanceBodyLarge, R.attr.colorOnSurfaceVariant);
+        pillHint = M3.textView(this, Tr.t("앱 검색 · 바로 타이핑해도 돼요"), R.attr.textAppearanceBodyLarge, R.attr.colorOnSurfaceVariant);
         pillHint.setPadding(M3.dp(this, 14), 0, 0, 0);
         pillHint.setSingleLine(true);
         pillHint.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -566,7 +567,7 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
         TypedValue ripple = new TypedValue();
         getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, ripple, true);
         pillApps.setBackgroundResource(ripple.resourceId);
-        pillApps.setContentDescription("모든 앱");
+        pillApps.setContentDescription(Tr.t("모든 앱"));
         pillApps.setOnClickListener(v -> openDrawer("", false));
         row.addView(pillApps, new LinearLayout.LayoutParams(M3.dp(this, 48), M3.dp(this, 48)));
         pill.addView(row);
@@ -800,7 +801,7 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
             CharSequence label = info.getShortLabel() != null ? info.getShortLabel() : info.getLongLabel();
             cell.bindCustom(owner != null ? DeepShortcuts.badged(icon, iconFor(owner)) : icon, label == null ? "" : label.toString(), labels);
             cell.setOnClickListener(v -> {
-                if (!deep.launch(pkg, sid, v)) Toast.makeText(this, "바로가기를 열 수 없습니다", Toast.LENGTH_SHORT).show();
+                if (!deep.launch(pkg, sid, v)) Toast.makeText(this, Tr.t("바로가기를 열 수 없습니다"), Toast.LENGTH_SHORT).show();
             });
             cell.setOnLongClickListener(v -> {
                 startItemDrag(new DragInfo(item, null, DragInfo.HOME, page, index, cell), cell.icon, cell);
@@ -830,7 +831,7 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
             List<AppRepository.App> apps = folderApps(id);
             if (apps.isEmpty()) return null;
             AppCell cell = new AppCell(this, iconPx, true);
-            cell.bindCustom(folderIcon(apps), homeStore.folderName(id).isEmpty() ? "폴더" : homeStore.folderName(id), labels);
+            cell.bindCustom(folderIcon(apps), homeStore.folderName(id).isEmpty() ? Tr.t("폴더") : homeStore.folderName(id), labels);
             int count = 0;
             for (AppRepository.App a : apps) count += dotCount(a);
             cell.setBadge(count);
@@ -1010,7 +1011,7 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
         if (google != null) {
             startActivity(google);
         } else {
-            Toast.makeText(this, "Google 앱이 설치되어 있지 않습니다", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, Tr.t("Google 앱이 설치되어 있지 않습니다"), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -1048,7 +1049,7 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
             @Override
             public void onLaunch(ShortcutInfo shortcut, View row) {
                 if (!deep.launch(shortcut.getPackage(), shortcut.getId(), row)) {
-                    Toast.makeText(LauncherActivity.this, "바로가기를 열 수 없습니다", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(LauncherActivity.this, Tr.t("바로가기를 열 수 없습니다"), Toast.LENGTH_SHORT).show();
                 } else if (drawer.isOpen()) {
                     drawer.close();
                 }
@@ -1273,7 +1274,7 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
             return true;
         }
         if (LauncherPrefs.lockLayout(this)) {
-            Toast.makeText(this, "홈 화면 레이아웃이 잠겨 있습니다 (설정 → 홈 화면)", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, Tr.t("홈 화면 레이아웃이 잠겨 있습니다 (설정 → 홈 화면)"), Toast.LENGTH_SHORT).show();
             return false;
         }
         if (target == DropTargetBar.REMOVE) {
@@ -1367,7 +1368,7 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
             place = HomeStore.nearestFree(occupied, anchor, info.spanX, info.spanY, rows, cols);
         }
         if (place < 0) {
-            Toast.makeText(this, "이 페이지에 빈 공간이 부족합니다", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, Tr.t("이 페이지에 빈 공간이 부족합니다"), Toast.LENGTH_SHORT).show();
             return false;
         }
         if (info.from == DragInfo.HOME && !samePage) {
@@ -1422,7 +1423,7 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
         cells.put(anchor, HomeStore.stack(id, HomeStore.spanX(target), HomeStore.spanY(target)));
         homeStore.save(page, cells);
         bindHome();
-        Toast.makeText(this, "위젯 스택: 위아래로 쓸어 넘깁니다", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, Tr.t("위젯 스택: 위아래로 쓸어 넘깁니다"), Toast.LENGTH_SHORT).show();
         return true;
     }
 
@@ -1567,7 +1568,7 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
             horizontal = (info.resizeMode & AppWidgetProviderInfo.RESIZE_HORIZONTAL) != 0;
             vertical = (info.resizeMode & AppWidgetProviderInfo.RESIZE_VERTICAL) != 0;
             if (!horizontal && !vertical) {
-                Toast.makeText(this, "이 위젯은 크기를 바꿀 수 없습니다", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, Tr.t("이 위젯은 크기를 바꿀 수 없습니다"), Toast.LENGTH_SHORT).show();
                 return;
             }
             float cw = Math.max(1, grid.cellWidthPx()), ch = Math.max(1, grid.cellHeight());
@@ -1588,8 +1589,8 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
                 });
         root.addView(resizeFrame, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         if (HomeStore.isStack(item)) {
-            Snackbar.make(root, "위젯 스택 · 점을 끌어 크기 바꾸기", Snackbar.LENGTH_LONG)
-                    .setAction("스택 나누기", v -> {
+            Snackbar.make(root, Tr.t("위젯 스택 · 점을 끌어 크기 바꾸기"), Snackbar.LENGTH_LONG)
+                    .setAction(Tr.t("스택 나누기"), v -> {
                         if (resizeFrame != null) {
                             root.removeView(resizeFrame);
                             resizeFrame = null;
@@ -1598,7 +1599,7 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
                     })
                     .show();
         } else {
-            Toast.makeText(this, "모서리 점을 끌어 크기를 바꾸고, 바깥을 누르면 끝납니다", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, Tr.t("모서리 점을 끌어 크기를 바꾸고, 바깥을 누르면 끝납니다"), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -1729,7 +1730,7 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
         head.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         com.google.android.material.button.MaterialButton toHome =
                 new com.google.android.material.button.MaterialButton(this, null, R.attr.borderlessButtonStyle);
-        toHome.setText("홈에 두기");
+        toHome.setText(Tr.t("홈에 두기"));
         toHome.setOnClickListener(v -> {
             int[] span = spanFor(info);
             AppWidgetHostView view = widgetViews.get(id);
@@ -1743,7 +1744,7 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
         if (providersFor(app.component.getPackageName()).size() > 1) {
             com.google.android.material.button.MaterialButton other =
                     new com.google.android.material.button.MaterialButton(this, null, R.attr.borderlessButtonStyle);
-            other.setText("다른 위젯");
+            other.setText(Tr.t("다른 위젯"));
             other.setOnClickListener(v -> switchPopupWidget(app, id, anchor));
             head.addView(other, 2);
         }
@@ -1897,7 +1898,7 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
     private void launchApp(AppRepository.App app, View source) {
         String comp = app.component.flattenToString();
         if (visibility.isProtected(comp)) {
-            Unlock.then(this, "'" + app.label + "' 열기", () -> doLaunch(app, source));
+            Unlock.then(this, "'" + app.label + Tr.t("' 열기"), () -> doLaunch(app, source));
         } else {
             doLaunch(app, source);
         }
@@ -2016,10 +2017,10 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
         boolean addCard = page >= workspace.pageCount();
         editHeader.setVisibility(addCard ? View.INVISIBLE : View.VISIBLE);
         boolean isDefault = page == Math.min(LauncherPrefs.defaultPage(this), workspace.pageCount() - 1);
-        editHomeChip.setText(isDefault ? "기본 페이지" : "기본 페이지로");
+        editHomeChip.setText(isDefault ? Tr.t("기본 페이지") : Tr.t("기본 페이지로"));
         editHomeChip.setSelected(isDefault);
         editHomeChip.setBackground(chipBackground(isDefault));
-        editHomeChip.setContentDescription(isDefault ? "이 페이지가 기본 페이지입니다" : "이 페이지를 기본 페이지로 정하기");
+        editHomeChip.setContentDescription(isDefault ? Tr.t("이 페이지가 기본 페이지입니다") : Tr.t("이 페이지를 기본 페이지로 정하기"));
         editDelete.setVisibility(workspace.pageCount() > 1 && !LauncherPrefs.lockLayout(this) ? View.VISIBLE : View.GONE);
     }
 
@@ -2071,7 +2072,7 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
         round.setColor(0x33000000);
         round.setStroke(M3.dp(this, 1.5f), 0xCCFFFFFF);
         editDelete.setBackground(round);
-        editDelete.setContentDescription("이 페이지 삭제");
+        editDelete.setContentDescription(Tr.t("이 페이지 삭제"));
         editDelete.setOnClickListener(v -> requestDeletePage(workspace.currentPage()));
         LinearLayout.LayoutParams del = new LinearLayout.LayoutParams(M3.dp(this, 40), M3.dp(this, 40));
         del.setMarginStart(M3.dp(this, 12));
@@ -2083,19 +2084,19 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
     private LinearLayout buildEditBar() {
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER);
-        bar.addView(editAction(io.github.moooooomin.key2.common.R.drawable.ic_m3_image, "배경화면", v ->
-                startActivity(Intent.createChooser(new Intent(Intent.ACTION_SET_WALLPAPER), "배경화면"))));
-        bar.addView(editAction(io.github.moooooomin.key2.common.R.drawable.ic_m3_palette, "테마", v ->
+        bar.addView(editAction(io.github.moooooomin.key2.common.R.drawable.ic_m3_image, Tr.t("배경화면"), v ->
+                startActivity(Intent.createChooser(new Intent(Intent.ACTION_SET_WALLPAPER), Tr.t("배경화면")))));
+        bar.addView(editAction(io.github.moooooomin.key2.common.R.drawable.ic_m3_palette, Tr.t("테마"), v ->
                 startActivity(new Intent(this, SettingsActivity.class).putExtra(SettingsActivity.EXTRA_SECTION, SettingsActivity.SECTION_THEME))));
-        bar.addView(editAction(io.github.moooooomin.key2.common.R.drawable.ic_m3_grid, "위젯", v -> {
+        bar.addView(editAction(io.github.moooooomin.key2.common.R.drawable.ic_m3_grid, Tr.t("위젯"), v -> {
             if (LauncherPrefs.lockLayout(this)) {
-                Toast.makeText(this, "홈 화면 레이아웃이 잠겨 있습니다 · 설정에서 풀 수 있습니다", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, Tr.t("홈 화면 레이아웃이 잠겨 있습니다 · 설정에서 풀 수 있습니다"), Toast.LENGTH_SHORT).show();
                 return;
             }
             exitEditMode(true);
             showWidgetPicker();
         }));
-        bar.addView(editAction(io.github.moooooomin.key2.common.R.drawable.ic_m3_settings, "홈 화면 설정", v -> onOpenSettings()));
+        bar.addView(editAction(io.github.moooooomin.key2.common.R.drawable.ic_m3_settings, Tr.t("홈 화면 설정"), v -> onOpenSettings()));
         return bar;
     }
 
@@ -2152,14 +2153,14 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
             else apps++;
         }
         StringBuilder what = new StringBuilder();
-        if (apps > 0) what.append("앱 ").append(apps).append("개");
-        if (folders > 0) what.append(what.length() > 0 ? " · " : "").append("폴더 ").append(folders).append("개");
-        if (widgets > 0) what.append(what.length() > 0 ? " · " : "").append("위젯 ").append(widgets).append("개");
+        if (apps > 0) what.append(Tr.t("앱 ")).append(apps).append(Tr.t("개"));
+        if (folders > 0) what.append(what.length() > 0 ? " · " : "").append(Tr.t("폴더 ")).append(folders).append(Tr.t("개"));
+        if (widgets > 0) what.append(what.length() > 0 ? " · " : "").append(Tr.t("위젯 ")).append(widgets).append(Tr.t("개"));
         new MaterialAlertDialogBuilder(this)
-                .setTitle("이 페이지를 삭제할까요?")
-                .setMessage(what + "가 홈 화면에서 빠집니다. 앱은 앱 서랍에 그대로 남습니다.")
-                .setPositiveButton("삭제", (d, w) -> deletePage(page))
-                .setNegativeButton("취소", null)
+                .setTitle(Tr.t("이 페이지를 삭제할까요?"))
+                .setMessage(what + Tr.t("가 홈 화면에서 빠집니다. 앱은 앱 서랍에 그대로 남습니다."))
+                .setPositiveButton(Tr.t("삭제"), (d, w) -> deletePage(page))
+                .setNegativeButton(Tr.t("취소"), null)
                 .show();
     }
 
@@ -2269,7 +2270,7 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
         longPressHandled = true;
         char letter = letterFor(keyCode);
         if (!shortcuts.launch(this, letter, LetterShortcuts.Press.LONG)) {
-            Toast.makeText(this, Character.toUpperCase(letter) + " 길게 누르기 단축키가 없습니다 · 설정 → 글자 단축키에서 지정", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, Character.toUpperCase(letter) + Tr.t(" 길게 누르기 단축키가 없습니다 · 설정 → 글자 단축키에서 지정"), Toast.LENGTH_SHORT).show();
         }
         return true;
     }
@@ -2411,7 +2412,7 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
     private void showWeatherLine(WeatherState state) {
         showRainSoon();
         if (debugScene != null) {
-            String[] names = {"맑음", "구름 조금", "흐림", "안개", "이슬비", "비", "눈", "뇌우"};
+            String[] names = {Tr.t("맑음"), Tr.t("구름 조금"), Tr.t("흐림"), Tr.t("안개"), Tr.t("이슬비"), Tr.t("비"), Tr.t("눈"), Tr.t("뇌우")};
             if (weatherLine != null) weatherLine.setText(String.format(java.util.Locale.KOREA, "%s %d° %s · %d° / %d°", state.place,
                     WeatherState.round(state.temperature), names[debugScene.ordinal()], WeatherState.round(state.max), WeatherState.round(state.min)));
             if (weatherIcon != null) weatherIcon.setImageResource(io.github.moooooomin.key2.common.R.drawable.ic_m3_rain);
@@ -2605,7 +2606,7 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
             try {
                 startActivity(item.open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             } catch (ActivityNotFoundException | SecurityException e) {
-                Toast.makeText(this, "열 수 있는 앱이 없습니다", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, Tr.t("열 수 있는 앱이 없습니다"), Toast.LENGTH_SHORT).show();
             }
         });
     }
@@ -2639,7 +2640,7 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(M3.dp(this, 5), M3.dp(this, 64), Gravity.END | Gravity.CENTER_VERTICAL);
         lp.setMarginEnd(M3.dp(this, 3));
         box.addView(pill, lp);
-        box.setContentDescription("생산성 탭 열기");
+        box.setContentDescription(Tr.t("생산성 탭 열기"));
         float[] down = new float[2];
         box.setOnTouchListener((v, e) -> {
             switch (e.getActionMasked()) {

@@ -25,6 +25,7 @@ android {
     testOptions {
         unitTests {
             includeAndroidResources = true
+            all { systemProperty 'key2.lang', (project.findProperty('lang') ?: 'ko') }   // texts as written (Korean); see common Tr
         }
     }
 }

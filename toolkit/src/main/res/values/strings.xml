@@ -1,15 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Working name; final public name to be decided before the first release. -->
-    <string name="app_name">KEY2 툴킷</string>
-    <string name="service_label">한/영 표시</string>
-    <string name="a11y_desc">키보드가 열려 있을 때만 상단바에 현재 입력 언어(KR 또는 EN)를 표시합니다. 화면 내용은 읽지 않고, 키보드 창이 떠 있는지만 확인합니다.</string>
-    <string name="shade_short">프라이버시 셰이드</string>
-    <string name="shade_long">프라이버시 셰이드 켜기/끄기</string>
-    <string name="keys_label">KEY2 키 단축키 (Speed 키 · 명령창 · 앱별 키)</string>
-    <string name="keys_desc">Speed 키 + 글자로 앱을 열고, Speed + Space로 명령창을 엽니다. 한/영 전환 키, 앱별 키(입력 중이 아닐 때 Space로 한 화면 내리기 등), PC 키 레이어(Sym을 누른 채 Esc·Tab·방향키), 한 번 눌러 고정하는 Shift/Alt와 키 바꾸기도 이 서비스가 합니다. 어느 앱이 앞에 있는지, 키보드가 열려 있는지, 어디를 스크롤할지 알기 위해 그 키를 누를 때만 화면 구조를 보고, 아무것도 저장하거나 보내지 않습니다. 다른 키 입력은 그대로 지나갑니다.</string>
-    <string name="text_label">KEY2 텍스트 확장</string>
-    <string name="text_desc">입력창에서 \':웃음\'처럼 정해 둔 말을 치고 띄어쓰면 그 말을 지정한 글로 바꿉니다. 그러려고 입력창의 글자를 봅니다. 비밀번호 칸은 건너뛰고, 입력 내용은 저장하거나 보내지 않습니다.</string>
-    <string name="touchpad_label">KEY2 터치패드 (스크롤 · 커서)</string>
-    <string name="touchpad_desc">키보드를 쓸면 모든 앱에서 화면이 스크롤되거나 마우스 포인터가 움직입니다. 그러려고 키보드 위 터치와 Speed 키 입력을 받고, 화면에 손가락 동작(끌기·누르기)을 대신 보냅니다. 키보드 창이 떠 있는지와 입력 칸의 글자 커서만 확인하며, 화면 내용을 저장하거나 보내지 않습니다.</string>
+    <!-- English is the default; Korean is in values-ko. Texts in code go through common Tr (assets/i18n/en.tsv). -->
+    <string name="app_name">KEY2 Toolkit</string>
+    <string name="service_label">KR/EN indicator</string>
+    <string name="a11y_desc">Shows the current input language (KR or EN) in the status bar only while the keyboard is open. It doesn\'t read the screen; it only checks whether the keyboard window is shown.</string>
+    <string name="shade_short">Privacy shade</string>
+    <string name="shade_long">Privacy shade on/off</string>
+    <string name="keys_label">KEY2 Key shortcuts (Speed key · command palette · keys per app)</string>
+    <string name="keys_desc">Opens apps with Speed key + letter and the command palette with Speed + Space. It also does the Korean/English key, keys per app (e.g. Space for one screen down while not typing), the PC key layer (hold Sym for Esc · Tab · arrows), sticky Shift/Alt, remapped keys and Peek. To know which app is in front, whether a keyboard is open and what to scroll, it looks at the screen structure only when you press such a key, and saves or sends nothing. Other keys pass through untouched.</string>
+    <string name="text_label">KEY2 Text expansion</string>
+    <string name="text_desc">Type a set word like \':smile\' and a space in an input field and it is replaced with the text you chose. To do that it reads the text in input fields. Password fields are skipped, and nothing you type is saved or sent.</string>
+    <string name="touchpad_label">KEY2 Touchpad (scrolling · cursor)</string>
+    <string name="touchpad_desc">Swiping the keyboard scrolls the screen or moves a mouse pointer in every app. To do that it receives touches on the keyboard and Speed key presses, and sends finger actions (drag · tap) to the screen for you. It only checks whether the keyboard window is shown and where the text cursor is in input fields, and saves or sends nothing on screen.</string>
+    <string name="label_onboarding">KEY2 Toolkit how-to</string>
+    <string name="label_speed">Speed key shortcuts</string>
+    <string name="label_app_keys">Keys per app</string>
+    <string name="label_key_tweaks">Key helpers</string>
+    <string name="label_lang_key">Korean/English key</string>
+    <string name="label_snippets">Text expansion</string>
+    <string name="label_command">Command palette</string>
+    <string name="label_touchpad">Touchpad</string>
+    <string name="label_dots">KEY2 Launcher notification dots</string>
 </resources>

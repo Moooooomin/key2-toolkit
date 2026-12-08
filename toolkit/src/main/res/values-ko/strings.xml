@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">KEY2 툴킷</string>
+    <string name="service_label">한/영 표시</string>
+    <string name="a11y_desc">키보드가 열려 있을 때만 상단바에 현재 입력 언어(KR 또는 EN)를 표시합니다. 화면 내용은 읽지 않고, 키보드 창이 떠 있는지만 확인합니다.</string>
+    <string name="shade_short">프라이버시 셰이드</string>
+    <string name="shade_long">프라이버시 셰이드 켜기/끄기</string>
+    <string name="keys_label">KEY2 키 단축키 (Speed 키 · 명령창 · 앱별 키)</string>
+    <string name="keys_desc">Speed 키 + 글자로 앱을 열고, Speed + Space로 명령창을 엽니다. 한/영 전환 키, 앱별 키(입력 중이 아닐 때 Space로 한 화면 내리기 등), PC 키 레이어(Sym을 누른 채 Esc·Tab·방향키), 한 번 눌러 고정하는 Shift/Alt와 키 바꾸기도 이 서비스가 합니다. 어느 앱이 앞에 있는지, 키보드가 열려 있는지, 어디를 스크롤할지 알기 위해 그 키를 누를 때만 화면 구조를 보고, 아무것도 저장하거나 보내지 않습니다. 다른 키 입력은 그대로 지나갑니다.</string>
+    <string name="text_label">KEY2 텍스트 확장</string>
+    <string name="text_desc">입력창에서 \':웃음\'처럼 정해 둔 말을 치고 띄어쓰면 그 말을 지정한 글로 바꿉니다. 그러려고 입력창의 글자를 봅니다. 비밀번호 칸은 건너뛰고, 입력 내용은 저장하거나 보내지 않습니다.</string>
+    <string name="touchpad_label">KEY2 터치패드 (스크롤 · 커서)</string>
+    <string name="touchpad_desc">키보드를 쓸면 모든 앱에서 화면이 스크롤되거나 마우스 포인터가 움직입니다. 그러려고 키보드 위 터치와 Speed 키 입력을 받고, 화면에 손가락 동작(끌기·누르기)을 대신 보냅니다. 키보드 창이 떠 있는지와 입력 칸의 글자 커서만 확인하며, 화면 내용을 저장하거나 보내지 않습니다.</string>
+    <string name="label_onboarding">KEY2 툴킷 사용법</string>
+    <string name="label_speed">Speed 키 단축키</string>
+    <string name="label_app_keys">앱별 키</string>
+    <string name="label_key_tweaks">키 편의 기능</string>
+    <string name="label_lang_key">한/영 전환 키</string>
+    <string name="label_snippets">텍스트 확장</string>
+    <string name="label_command">명령창</string>
+    <string name="label_touchpad">터치패드</string>
+    <string name="label_dots">KEY2 런처 알림 점</string>
+</resources>

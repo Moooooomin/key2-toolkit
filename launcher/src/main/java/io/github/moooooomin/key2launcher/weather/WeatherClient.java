@@ -12,6 +12,7 @@ import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
+import io.github.moooooomin.key2.common.Tr;
 
 /**
  * Open-Meteo client (free, no API key). Coordinates are rounded to two decimals (~1 km)
@@ -129,7 +130,7 @@ public final class WeatherClient {
         if (local != null) {
             return new Place((String) local[0], (double) local[1], (double) local[2]);
         }
-        String url = "https://geocoding-api.open-meteo.com/v1/search?count=10&language=ko&format=json&name="
+        String url = "https://geocoding-api.open-meteo.com/v1/search?count=10&language=" + (Tr.isKorean() ? "ko" : "en") + "&format=json&name="
                 + URLEncoder.encode(name.trim(), "UTF-8");
         JSONArray results = new JSONObject(get(url)).optJSONArray("results");
         if (results == null || results.length() == 0) {

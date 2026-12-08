@@ -9,6 +9,7 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.drawable.AdaptiveIconDrawable;
 import android.graphics.drawable.Drawable;
+import io.github.moooooomin.key2.common.Tr;
 
 /**
  * Icon shapes (like Pixel's "앱 아이콘 모양" or Lawnchair): adaptive icons are cut to the shape; old
@@ -17,7 +18,7 @@ import android.graphics.drawable.Drawable;
 public final class IconShapes {
 
     public static final int SYSTEM = 0, CIRCLE = 1, SQUIRCLE = 2, ROUNDED = 3, TEARDROP = 4;
-    public static final String[] NAMES = {"기본", "원", "스퀘어클", "둥근 사각형", "물방울"};
+    public static final String[] NAMES = {Tr.t("기본"), Tr.t("원"), Tr.t("스퀘어클"), Tr.t("둥근 사각형"), Tr.t("물방울")};
 
     private IconShapes() {
     }

@@ -28,6 +28,7 @@ import io.github.moooooomin.key2launcher.LauncherPrefs;
 import io.github.moooooomin.key2launcher.weather.WeatherController;
 import io.github.moooooomin.key2launcher.weather.WeatherSceneView;
 import io.github.moooooomin.key2launcher.weather.WeatherState;
+import io.github.moooooomin.key2.common.Tr;
 
 /**
  * The home screen's weather, small: the real renderer laid out at the screen's full size and shrunk
@@ -37,7 +38,7 @@ import io.github.moooooomin.key2launcher.weather.WeatherState;
  */
 public final class WeatherPreview extends LinearLayout {
 
-    private static final String[] NAMES = {"지금 날씨", "맑음", "구름 조금", "흐림", "안개", "이슬비", "비", "눈", "뇌우"};
+    private static final String[] NAMES = {Tr.t("지금 날씨"), Tr.t("맑음"), Tr.t("구름 조금"), Tr.t("흐림"), Tr.t("안개"), Tr.t("이슬비"), Tr.t("비"), Tr.t("눈"), Tr.t("뇌우")};
     private static final WeatherState.Scene[] SCENES = {null, WeatherState.Scene.CLEAR, WeatherState.Scene.PARTLY,
             WeatherState.Scene.CLOUDY, WeatherState.Scene.FOG, WeatherState.Scene.DRIZZLE, WeatherState.Scene.RAIN,
             WeatherState.Scene.SNOW, WeatherState.Scene.THUNDER};
@@ -97,7 +98,7 @@ public final class WeatherPreview extends LinearLayout {
         phone.addView(screen, new FrameLayout.LayoutParams(screenW, screenH));
 
         off = new TextView(context);
-        off.setText("날씨 애니메이션이 꺼져 있습니다");
+        off.setText(Tr.t("날씨 애니메이션이 꺼져 있습니다"));
         off.setTextColor(Color.WHITE);
         off.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         off.setPadding(M3.dp(context, 12), M3.dp(context, 6), M3.dp(context, 12), M3.dp(context, 6));
@@ -117,7 +118,7 @@ public final class WeatherPreview extends LinearLayout {
         addView(bezel, blp);
 
         TextView caption = new TextView(context);
-        caption.setText(now != null ? "지금: " + now.glance(LauncherPrefs.weatherAir(context)) : "미리보기 · 예시 배경화면");
+        caption.setText(now != null ? Tr.t("지금: ") + now.glance(LauncherPrefs.weatherAir(context)) : Tr.t("미리보기 · 예시 배경화면"));
         caption.setTextColor(M3.color(context, com.google.android.material.R.attr.colorOnSurfaceVariant));
         caption.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         caption.setGravity(Gravity.CENTER);
@@ -131,11 +132,11 @@ public final class WeatherPreview extends LinearLayout {
         ChipGroup extra = new ChipGroup(context);
         extra.setSingleLine(true);
         extra.setChipSpacingHorizontal(M3.dp(context, 8));
-        extra.addView(group(context, new String[] {"지금 시각", "낮", "노을", "밤"}, i -> {
+        extra.addView(group(context, new String[] {Tr.t("지금 시각"), Tr.t("낮"), Tr.t("노을"), Tr.t("밤")}, i -> {
             timeOfDay = i;
             refresh();
         }));
-        extra.addView(group(context, new String[] {"지금 대기", "맑은 공기", "미세먼지", "황사"}, i -> {
+        extra.addView(group(context, new String[] {Tr.t("지금 대기"), Tr.t("맑은 공기"), Tr.t("미세먼지"), Tr.t("황사")}, i -> {
             air = i;
             refresh();
         }));

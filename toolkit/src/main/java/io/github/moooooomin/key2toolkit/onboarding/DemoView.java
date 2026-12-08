@@ -17,6 +17,7 @@ import android.text.TextPaint;
 import android.view.View;
 
 import io.github.moooooomin.key2toolkit.R;
+import io.github.moooooomin.key2.common.Tr;
 
 /**
  * How the toolkit's features work, as short looping scenes on the project's KEY2 illustration: keys
@@ -44,19 +45,19 @@ public final class DemoView extends View {
     private static final float U = 848f / 411f;   // one dp of the phone screen, in illustration units
 
     private static final String[][] CAPTIONS = {
-            {"포인터 옮기고 누르기", "커서 모드에서 키보드를 한 손가락으로 쓸면 포인터가 움직이고, 톡 치면 그 자리가 눌립니다."},
-            {"두 손가락으로 스크롤", "두 손가락으로 위아래로 쓸면 화면이 손가락을 따라 움직이고, 떼면 미끄러지듯 이어집니다."},
-            {"Speed 키 두 번", "Speed 키를 빠르게 두 번 누르면 기본(스크롤)과 커서 모드가 바뀝니다."},
-            {"글자 커서", "입력 중에 Speed 키를 누른 채 좌우로 쓸면 글자 커서가 한 칸씩 움직입니다."},
-            {"한/영 표시", "Shift + Space로 입력 언어를 바꾸면 상단바에 KR · EN이 바로 보입니다."},
-            {"Speed 키 단축키", "Speed 키를 누른 채 글자를 누르면 그 글자에 지정한 앱이 어디서든 열립니다."},
-            {"명령창", "Speed + Space로 명령창을 열고 앱 · 연락처 · 설정 · 계산 · 웹 검색을 칩니다."},
-            {"텍스트 확장", "':웃음'처럼 정해 둔 말을 치고 띄어쓰면 지정한 글로 바뀝니다."},
-            {"런처 알림 점", "알림이 오면 KEY2 런처의 앱 아이콘에 점과 개수가 뜹니다."},
+            {Tr.t("포인터 옮기고 누르기"), Tr.t("커서 모드에서 키보드를 한 손가락으로 쓸면 포인터가 움직이고, 톡 치면 그 자리가 눌립니다.")},
+            {Tr.t("두 손가락으로 스크롤"), Tr.t("두 손가락으로 위아래로 쓸면 화면이 손가락을 따라 움직이고, 떼면 미끄러지듯 이어집니다.")},
+            {Tr.t("Speed 키 두 번"), Tr.t("Speed 키를 빠르게 두 번 누르면 기본(스크롤)과 커서 모드가 바뀝니다.")},
+            {Tr.t("글자 커서"), Tr.t("입력 중에 Speed 키를 누른 채 좌우로 쓸면 글자 커서가 한 칸씩 움직입니다.")},
+            {Tr.t("한/영 표시"), Tr.t("Shift + Space로 입력 언어를 바꾸면 상단바에 KR · EN이 바로 보입니다.")},
+            {Tr.t("Speed 키 단축키"), Tr.t("Speed 키를 누른 채 글자를 누르면 그 글자에 지정한 앱이 어디서든 열립니다.")},
+            {Tr.t("명령창"), Tr.t("Speed + Space로 명령창을 열고 앱 · 연락처 · 설정 · 계산 · 웹 검색을 칩니다.")},
+            {Tr.t("텍스트 확장"), Tr.t("':웃음'처럼 정해 둔 말을 치고 띄어쓰면 지정한 글로 바뀝니다.")},
+            {Tr.t("런처 알림 점"), Tr.t("알림이 오면 KEY2 런처의 앱 아이콘에 점과 개수가 뜹니다.")},
     };
     private static final float[] SECONDS = {6f, 5f, 4.5f, 5.5f, 5f, 4.6f, 5.4f, 4.8f, 5f};
-    private static final String[] ROWS = {"네트워크 및 인터넷", "연결된 기기", "앱", "알림", "배터리", "저장용량", "소리 및 진동",
-            "디스플레이", "배경화면 및 스타일", "접근성", "보안 및 개인정보", "위치", "시스템"};
+    private static final String[] ROWS = {Tr.t("네트워크 및 인터넷"), Tr.t("연결된 기기"), Tr.t("앱"), Tr.t("알림"), Tr.t("배터리"), Tr.t("저장용량"), Tr.t("소리 및 진동"),
+            Tr.t("디스플레이"), Tr.t("배경화면 및 스타일"), Tr.t("접근성"), Tr.t("보안 및 개인정보"), Tr.t("위치"), Tr.t("시스템")};
     private static final int[] ROW_COLORS = {0xFF8AB4F8, 0xFF81C995, 0xFFF28B82, 0xFFFDD663, 0xFF78D9EC, 0xFFC58AF9,
             0xFFFCAD70, 0xFF8AB4F8, 0xFFF6AEA9, 0xFF81C995, 0xFFFDD663, 0xFF78D9EC, 0xFFC58AF9};
 
@@ -104,7 +105,7 @@ public final class DemoView extends View {
         arrow.lineTo(13.5f, 12.1f);
         arrow.close();
         setOnClickListener(v -> next());
-        setContentDescription("사용법 그림. 누르면 다음 장면");
+        setContentDescription(Tr.t("사용법 그림. 누르면 다음 장면"));
     }
 
     /** Shows these scenes from the first. */
@@ -244,7 +245,7 @@ public final class DemoView extends View {
             p.setColor(Color.argb((int) (235 * toast), 60, 64, 67));
             r.set(SCREEN.centerX() - u(90), SCREEN.bottom - u(110), SCREEN.centerX() + u(90), SCREEN.bottom - u(76));
             c.drawRoundRect(r, u(17), u(17), p);
-            label(c, "터치패드: 커서", SCREEN.centerX(), r.centerY() + u(5), u(14), Color.argb((int) (255 * toast), 255, 255, 255), true);
+            label(c, Tr.t("터치패드: 커서"), SCREEN.centerX(), r.centerY() + u(5), u(14), Color.argb((int) (255 * toast), 255, 255, 255), true);
         }
     }
 
@@ -253,15 +254,15 @@ public final class DemoView extends View {
         p.setColor(0xFF1F1F1F);
         c.drawRect(SCREEN, p);
         statusBar(c);
-        label(c, "메시지", SCREEN.left + u(56), SCREEN.top + u(24 + 36), u(20), 0xFFE3E3E3, false);
+        label(c, Tr.t("메시지"), SCREEN.left + u(56), SCREEN.top + u(24 + 36), u(20), 0xFFE3E3E3, false);
         // a received and a sent bubble
-        bubble(c, false, "몇 시에 볼까요?", SCREEN.top + u(110));
-        bubble(c, true, "3시 어때요", SCREEN.top + u(160));
+        bubble(c, false, Tr.t("몇 시에 볼까요?"), SCREEN.top + u(110));
+        bubble(c, true, Tr.t("3시 어때요"), SCREEN.top + u(160));
         // the compose field
         p.setColor(0xFF2D2F31);
         r.set(SCREEN.left + u(12), SCREEN.bottom - u(70), SCREEN.right - u(60), SCREEN.bottom - u(22));
         c.drawRoundRect(r, u(24), u(24), p);
-        String msg = "내일 3시에 만나요";
+        String msg = Tr.t("내일 3시에 만나요");
         float tx = r.left + u(18), ty = r.centerY() + u(6);
         label(c, msg, tx, ty, u(16), 0xFFE3E3E3, false);
         // the caret: from the end, back four characters, then forward two
@@ -290,7 +291,7 @@ public final class DemoView extends View {
         r.set(SCREEN.left + u(56), SCREEN.top + u(4), SCREEN.left + u(56) + u(26 + 6 * pop), SCREEN.top + u(20 + 2 * pop));
         c.drawRoundRect(r, u(4), u(4), p);
         label(c, lang, r.centerX(), r.bottom - u(4.5f), u(11 + 2 * pop), 0xFF1F1F1F, true);
-        String typed = en ? "see you" : "내일 봐요";
+        String typed = en ? "see you" : Tr.t("내일 봐요");
         composeText(c, typed.substring(0, Math.min(typed.length(), (int) (seg(t, en ? 0.45f : 0.05f, en ? 0.62f : 0.22f) * typed.length() + 0.99f))));
     }
 
@@ -307,7 +308,7 @@ public final class DemoView extends View {
             c.clipRect(SCREEN);
             c.drawCircle(cx, cy, rad, p);
             c.restore();
-            label(c, "지도", cx, cy + u(10), u(30) * Math.min(1f, open * 1.4f), Color.argb((int) (255 * open), 255, 255, 255), true);
+            label(c, Tr.t("지도"), cx, cy + u(10), u(30) * Math.min(1f, open * 1.4f), Color.argb((int) (255 * open), 255, 255, 255), true);
         }
         if (t > 0.18f && t < 0.42f) {
             chip(c, "Speed + M", SCREEN.centerX(), SCREEN.bottom - u(130));
@@ -325,11 +326,11 @@ public final class DemoView extends View {
         p.setColor(Color.argb((int) (255 * open), 43, 45, 48));
         r.set(SCREEN.left + u(16), SCREEN.top + u(80), SCREEN.right - u(16), SCREEN.top + u(80) + u(56 + 52 * 3));
         c.drawRoundRect(r, u(24), u(24), p);
-        String q = "지도".substring(0, Math.min(2, (int) (seg(t, 0.34f, 0.5f) * 2.99f)));
-        label(c, q.isEmpty() ? "앱 · 연락처 · 설정 · 계산 · 웹" : q, r.left + u(24), r.top + u(36), u(17),
+        String q = Tr.t("지도").substring(0, Math.min(2, (int) (seg(t, 0.34f, 0.5f) * 2.99f)));
+        label(c, q.isEmpty() ? Tr.t("앱 · 연락처 · 설정 · 계산 · 웹") : q, r.left + u(24), r.top + u(36), u(17),
                 q.isEmpty() ? 0xFF9AA0A6 : 0xFFE3E3E3, false);
         if (!q.isEmpty()) {
-            String[] rows = {"지도", "지도에서 '지도' 검색", "웹에서 '지도' 검색"};
+            String[] rows = {Tr.t("지도"), Tr.t("지도에서 '지도' 검색"), Tr.t("웹에서 '지도' 검색")};
             for (int i = 0; i < 3; i++) {
                 float y = r.top + u(56 + 52 * i);
                 if (i == 0 && t > 0.6f) {
@@ -346,7 +347,7 @@ public final class DemoView extends View {
     /** ":웃음" and a space turn into the emoji. */
     private void expandScene(Canvas c, float t) {
         messageScreen(c, "", 0f);
-        String full = ":웃음";
+        String full = Tr.t(":웃음");
         String shown = t < 0.6f ? full.substring(0, Math.min(full.length(), (int) (seg(t, 0.08f, 0.55f) * full.length() + 0.99f))) : "😄 ";
         composeText(c, seg(t, 0.08f, 0.55f) > 0f || t >= 0.6f ? shown : "");
     }
@@ -356,7 +357,7 @@ public final class DemoView extends View {
         p.setColor(0xFF2B3A55);
         c.drawRect(SCREEN, p);
         statusBar(c);
-        String[] names = {"메시지", "전화", "카메라", "사진", "메일", "지도", "캘린더", "설정"};
+        String[] names = {Tr.t("메시지"), Tr.t("전화"), Tr.t("카메라"), Tr.t("사진"), Tr.t("메일"), Tr.t("지도"), Tr.t("캘린더"), Tr.t("설정")};
         int[] colors = {0xFF1A73E8, 0xFF34A853, 0xFF5F6368, 0xFFFBBC04, 0xFFEA4335, 0xFF1E8E3E, 0xFF4285F4, 0xFF757575};
         float cw = SCREEN.width() / 4f;
         for (int i = 0; i < names.length; i++) {
@@ -381,8 +382,8 @@ public final class DemoView extends View {
             c.drawRoundRect(r, u(20), u(20), p);
             p.setColor(0xFF1A73E8);
             c.drawCircle(r.left + u(30), r.centerY(), u(14), p);
-            label(c, "민지", r.left + u(54), r.top + u(26), u(14), 0xFFE3E3E3, false);
-            label(c, "오늘 저녁 어때요?", r.left + u(54), r.top + u(47), u(13), 0xFFBDC1C6, false);
+            label(c, Tr.t("민지"), r.left + u(54), r.top + u(26), u(14), 0xFFE3E3E3, false);
+            label(c, Tr.t("오늘 저녁 어때요?"), r.left + u(54), r.top + u(47), u(13), 0xFFBDC1C6, false);
         }
     }
 
@@ -390,9 +391,9 @@ public final class DemoView extends View {
         p.setColor(0xFF1F1F1F);
         c.drawRect(SCREEN, p);
         statusBar(c);
-        label(c, "메시지", SCREEN.left + u(56), SCREEN.top + u(24 + 36), u(20), 0xFFE3E3E3, false);
-        bubble(c, false, "몇 시에 볼까요?", SCREEN.top + u(110));
-        bubble(c, true, "3시 어때요", SCREEN.top + u(160));
+        label(c, Tr.t("메시지"), SCREEN.left + u(56), SCREEN.top + u(24 + 36), u(20), 0xFFE3E3E3, false);
+        bubble(c, false, Tr.t("몇 시에 볼까요?"), SCREEN.top + u(110));
+        bubble(c, true, Tr.t("3시 어때요"), SCREEN.top + u(160));
     }
 
     /** The compose field with this text and a caret after it. */
@@ -401,7 +402,7 @@ public final class DemoView extends View {
         r.set(SCREEN.left + u(12), SCREEN.bottom - u(70), SCREEN.right - u(60), SCREEN.bottom - u(22));
         c.drawRoundRect(r, u(24), u(24), p);
         float tx = r.left + u(18), ty = r.centerY() + u(6);
-        label(c, s.isEmpty() ? "메시지 입력" : s, tx, ty, u(16), s.isEmpty() ? 0xFF9AA0A6 : 0xFFE3E3E3, false);
+        label(c, s.isEmpty() ? Tr.t("메시지 입력") : s, tx, ty, u(16), s.isEmpty() ? 0xFF9AA0A6 : 0xFFE3E3E3, false);
         text.setTextSize(u(16));
         float cx = tx + (s.isEmpty() ? 0 : text.measureText(s));
         p.setColor(accent);
@@ -515,7 +516,7 @@ public final class DemoView extends View {
         r.set(SCREEN.left, SCREEN.top, SCREEN.right, SCREEN.top + u(92));
         c.drawRect(r, p);
         statusBar(c);
-        label(c, "설정", SCREEN.left + u(20), SCREEN.top + u(74), u(30), 0xFFE3E3E3, false);
+        label(c, Tr.t("설정"), SCREEN.left + u(20), SCREEN.top + u(74), u(30), 0xFFE3E3E3, false);
     }
 
     private void bubble(Canvas c, boolean mine, String s, float y) {

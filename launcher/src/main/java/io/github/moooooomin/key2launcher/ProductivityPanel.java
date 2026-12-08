@@ -46,6 +46,7 @@ import java.util.Locale;
 
 import io.github.moooooomin.key2.common.ui.M3;
 import io.github.moooooomin.key2launcher.hub.HubTab;
+import io.github.moooooomin.key2.common.Tr;
 
 /**
  * The BlackBerry Launcher's productivity tab: from a handle on the right edge, a panel with the
@@ -65,7 +66,7 @@ final class ProductivityPanel extends FrameLayout {
     private static final int TAB_EVENTS = 0, TAB_TODO = 1, TAB_CONTACTS = 2, TAB_HUB = 3;
     /** The notification Hub comes first: it is the one tab that changes by itself and is worked from the keyboard. */
     private static final int[] ORDER = {TAB_HUB, TAB_EVENTS, TAB_TODO, TAB_CONTACTS};
-    private static final String[] LABELS = {"알림", "일정", "할 일", "연락처"};
+    private static final String[] LABELS = {Tr.t("알림"), Tr.t("일정"), Tr.t("할 일"), Tr.t("연락처")};
     private final Host host;
     private final MaterialCardView sheet;
     private final LinearLayout list;
@@ -97,7 +98,7 @@ final class ProductivityPanel extends FrameLayout {
         box.setOrientation(LinearLayout.VERTICAL);
         // The sheet sticks 28 dp past the right edge (only its left corners are rounded): keep the content clear of it.
         box.setPadding(M3.dp(context, 16), M3.dp(context, 16) + topInset, M3.dp(context, 16 + 28), M3.dp(context, 12) + bottomInset);
-        TextView title = M3.textView(context, "생산성 탭", R.attr.textAppearanceTitleLarge, R.attr.colorOnSurface);
+        TextView title = M3.textView(context, Tr.t("생산성 탭"), R.attr.textAppearanceTitleLarge, R.attr.colorOnSurface);
         box.addView(title);
         View tabs = M3.segmented(context, LABELS, position(tab), i -> {
             tab = ORDER[i];
@@ -216,7 +217,7 @@ final class ProductivityPanel extends FrameLayout {
     private void askFor(String permission, String why) {
         list.addView(note(why));
         MaterialButton b = new MaterialButton(getContext());
-        b.setText("허용하기");
+        b.setText(Tr.t("허용하기"));
         b.setOnClickListener(v -> host.requestPermission(permission, this::refresh));
         list.addView(b, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
@@ -229,7 +230,7 @@ final class ProductivityPanel extends FrameLayout {
     private void showEvents() {
         Context c = getContext();
         if (!allowed(Manifest.permission.READ_CALENDAR)) {
-            askFor(Manifest.permission.READ_CALENDAR, "일정을 보려면 캘린더 읽기 권한이 필요합니다. 일정은 이 화면에만 보여 줍니다.");
+            askFor(Manifest.permission.READ_CALENDAR, Tr.t("일정을 보려면 캘린더 읽기 권한이 필요합니다. 일정은 이 화면에만 보여 줍니다."));
             return;
         }
         long now = System.currentTimeMillis();
@@ -263,17 +264,17 @@ final class ProductivityPanel extends FrameLayout {
 
         long addAt;
         if (chosenDay >= 0) {
-            list.addView(header(new SimpleDateFormat("M월 d일 (E)", Locale.KOREA).format(new Date(chosenDay))));
+            list.addView(header(new SimpleDateFormat(Tr.t("M월 d일 (E)"), Locale.getDefault()).format(new Date(chosenDay))));
             int n = listEvents(c, chosenDay, chosenDay + 24L * 3600_000L, false);
-            if (n == 0) list.addView(note("이 날은 일정이 없습니다."));
+            if (n == 0) list.addView(note(Tr.t("이 날은 일정이 없습니다.")));
             addAt = chosenDay + 9L * 3600_000L;
         } else {
             int n = listEvents(c, now, now + 7L * 24 * 3600_000L, true);
-            if (n == 0) list.addView(note("앞으로 7일 동안 일정이 없습니다."));
+            if (n == 0) list.addView(note(Tr.t("앞으로 7일 동안 일정이 없습니다.")));
             addAt = -1;
         }
         MaterialButton add = new MaterialButton(c, null, R.attr.materialButtonOutlinedStyle);
-        add.setText("일정 추가");
+        add.setText(Tr.t("일정 추가"));
         add.setOnClickListener(v -> {
             Intent insert = new Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI);
             if (addAt > 0) {
@@ -308,9 +309,9 @@ final class ProductivityPanel extends FrameLayout {
                         lastDay = day;
                     }
                 }
-                String time = allDay ? "하루 종일" : new SimpleDateFormat("HH:mm", Locale.KOREA).format(new Date(begin));
+                String time = allDay ? Tr.t("하루 종일") : new SimpleDateFormat("HH:mm", Locale.KOREA).format(new Date(begin));
                 String place = cur.getString(5);
-                View row = row(cur.getInt(6), time, cur.getString(0) == null ? "일정" : cur.getString(0), place);
+                View row = row(cur.getInt(6), time, cur.getString(0) == null ? Tr.t("일정") : cur.getString(0), place);
                 row.setOnClickListener(v -> open(new Intent(Intent.ACTION_VIEW,
                         ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id))
                         .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, begin)
@@ -319,7 +320,7 @@ final class ProductivityPanel extends FrameLayout {
                 count++;
             }
         } catch (RuntimeException e) {
-            list.addView(note("캘린더를 읽지 못했습니다."));
+            list.addView(note(Tr.t("캘린더를 읽지 못했습니다.")));
         }
         return count;
     }
@@ -364,9 +365,9 @@ final class ProductivityPanel extends FrameLayout {
         Calendar today = Calendar.getInstance(), then = Calendar.getInstance();
         then.setTimeInMillis(at);
         int diff = (int) Math.round((startOfDay(then) - startOfDay(today)) / (24.0 * 3600_000.0));
-        if (diff == 0) return "오늘";
-        if (diff == 1) return "내일";
-        return new SimpleDateFormat("M월 d일 (E)", Locale.KOREA).format(new Date(at));
+        if (diff == 0) return Tr.t("오늘");
+        if (diff == 1) return Tr.t("내일");
+        return new SimpleDateFormat(Tr.t("M월 d일 (E)"), Locale.getDefault()).format(new Date(at));
     }
 
     private static long startOfDay(Calendar c) {
@@ -395,7 +396,7 @@ final class ProductivityPanel extends FrameLayout {
     private void showTodos() {
         Context c = getContext();
         TextInputLayout box = new TextInputLayout(c, null, R.attr.textInputOutlinedStyle);
-        box.setHint("할 일 추가 · Enter");
+        box.setHint(Tr.t("할 일 추가 · Enter"));
         TextInputEditText input = new TextInputEditText(box.getContext());
         input.setSingleLine(true);
         input.setImeOptions(EditorInfo.IME_ACTION_DONE);
@@ -451,10 +452,10 @@ final class ProductivityPanel extends FrameLayout {
             });
             list.addView(check);
         }
-        if (array.length() == 0) list.addView(note("할 일이 없습니다. 위에 적고 Enter를 누르세요. 길게 누르면 지웁니다."));
+        if (array.length() == 0) list.addView(note(Tr.t("할 일이 없습니다. 위에 적고 Enter를 누르세요. 길게 누르면 지웁니다.")));
         if (anyDone) {
             MaterialButton clear = new MaterialButton(c, null, R.attr.borderlessButtonStyle);
-            clear.setText("완료한 일 지우기");
+            clear.setText(Tr.t("완료한 일 지우기"));
             clear.setOnClickListener(v -> {
                 JSONArray a = todos(), keep = new JSONArray();
                 for (int i = 0; i < a.length(); i++) {
@@ -473,7 +474,7 @@ final class ProductivityPanel extends FrameLayout {
     private void showContacts() {
         Context c = getContext();
         if (!allowed(Manifest.permission.READ_CONTACTS)) {
-            askFor(Manifest.permission.READ_CONTACTS, "즐겨찾는 연락처를 보려면 연락처 읽기 권한이 필요합니다. 이 화면에만 보여 줍니다.");
+            askFor(Manifest.permission.READ_CONTACTS, Tr.t("즐겨찾는 연락처를 보려면 연락처 읽기 권한이 필요합니다. 이 화면에만 보여 줍니다."));
             return;
         }
         String[] cols = {ContactsContract.Contacts._ID, ContactsContract.Contacts.DISPLAY_NAME_PRIMARY,
@@ -483,19 +484,19 @@ final class ProductivityPanel extends FrameLayout {
                 ContactsContract.Contacts.STARRED + "=1", null, ContactsContract.Contacts.DISPLAY_NAME_PRIMARY + " ASC")) {
             while (cur != null && cur.moveToNext()) {
                 long id = cur.getLong(0);
-                String name = cur.getString(1) == null ? "이름 없음" : cur.getString(1);
+                String name = cur.getString(1) == null ? Tr.t("이름 없음") : cur.getString(1);
                 Uri lookup = ContactsContract.Contacts.getLookupUri(id, cur.getString(2));
                 String phone = cur.getInt(3) > 0 ? firstPhone(c, id) : null;
                 list.addView(contactRow(name, phone, lookup));
                 count++;
             }
         } catch (RuntimeException e) {
-            list.addView(note("연락처를 읽지 못했습니다."));
+            list.addView(note(Tr.t("연락처를 읽지 못했습니다.")));
         }
         if (count == 0) {
-            list.addView(note("즐겨찾기(별표)한 연락처가 없습니다. 연락처 앱에서 별표를 누르면 여기에 나옵니다."));
+            list.addView(note(Tr.t("즐겨찾기(별표)한 연락처가 없습니다. 연락처 앱에서 별표를 누르면 여기에 나옵니다.")));
             MaterialButton open = new MaterialButton(c, null, R.attr.materialButtonOutlinedStyle);
-            open.setText("연락처 열기");
+            open.setText(Tr.t("연락처 열기"));
             open.setOnClickListener(v -> open(new Intent(Intent.ACTION_VIEW, ContactsContract.Contacts.CONTENT_URI)));
             list.addView(open, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
@@ -523,9 +524,9 @@ final class ProductivityPanel extends FrameLayout {
         text.setPadding(M3.dp(c, 12), 0, 0, 0);
         row.addView(text, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         if (phone != null) {
-            row.addView(iconButton(io.github.moooooomin.key2.common.R.drawable.ic_m3_sms, "문자",
+            row.addView(iconButton(io.github.moooooomin.key2.common.R.drawable.ic_m3_sms, Tr.t("문자"),
                     v -> open(new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(phone))))));
-            row.addView(iconButton(io.github.moooooomin.key2.common.R.drawable.ic_m3_call, "전화",
+            row.addView(iconButton(io.github.moooooomin.key2.common.R.drawable.ic_m3_call, Tr.t("전화"),
                     v -> open(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(phone))))));
         }
         TypedValue ripple = new TypedValue();
@@ -593,7 +594,7 @@ final class ProductivityPanel extends FrameLayout {
         try {
             getContext().startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         } catch (ActivityNotFoundException | SecurityException e) {
-            Toast.makeText(getContext(), "열 수 있는 앱이 없습니다", Toast.LENGTH_SHORT).show();
+            Toast.makeText(getContext(), Tr.t("열 수 있는 앱이 없습니다"), Toast.LENGTH_SHORT).show();
         }
     }
 }

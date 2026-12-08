@@ -805,3 +805,97 @@ yyyy년 M월 d일 EEEE	EEEE, MMMM d, yyyy
 회색	Gray
 휴대전화 정보	About phone
 흐림	Cloudy
+%d시간 안에 비 소식	Rain likely within %d h
+Enter 보내기 · Esc 취소	Enter send · Esc cancel
+J/K 이동 · Enter 열기 · R 답장 · D 지우기	J/K move · Enter open · R reply · D dismiss
+KEY2 툴킷과 연결하지 못했습니다. 런처와 같은 곳에서 받은 툴킷인지 확인해 주세요.	Couldn't connect to KEY2 Toolkit. Check that the Toolkit came from the same place as the launcher.
+KEY2 툴킷의 알림 접근을 허용해 주세요. 다음 화면에서 'KEY2 런처 알림 점'을 켜면 됩니다.	Please allow notification access for KEY2 Toolkit. Turn on 'KEY2 Launcher notification dots' on the next screen.
+M월 d일	MMM d
+Speed 키를 누르고 있으면 최근 알림	Recent notifications while holding the Speed key
+곧 눈 소식	Snow coming soon
+꺼짐 · 눌러서 알림 접근 허용 (내용은 키보드 허브를 켰을 때만 읽음)	Off · tap to allow notification access (content is read only when the keyboard Hub is on)
+다음 화면에서 'KEY2 런처 알림 점'(KEY2 툴킷)의 알림 접근을 켜 주세요. 알림 점에는 어떤 앱에 알림이 있는지만 쓰고, 알림 내용은 툴킷에서 '키보드 허브'를 켰을 때만 읽으며 저장하지 않습니다.\n\n	On the next screen, turn on notification access for 'KEY2 Launcher notification dots' (KEY2 Toolkit). The dots only use which apps have notifications; notification content is read only when 'Keyboard Hub' is on in the Toolkit, and is never saved.\n\n
+답장	Reply
+답장을 보내지 못했습니다 · Enter로 앱을 열어 주세요	Couldn't send the reply · press Enter to open the app
+답장을 보냈습니다 · 	Reply sent · 
+런처 알림 점은 어떤 앱에 알림이 몇 개 있는지만 KEY2 런처에 알려 줍니다. 	Launcher notification dots only tell the KEY2 Launcher how many notifications each app has. 
+방금	Just now
+벚꽃 철(3월 말~4월 중순)에 비나 눈이 오지 않는 날, 분홍 꽃잎 몇 장이 바람에 날립니다	In cherry-blossom season (late March to mid April), on days without rain or snow, a few pink petals drift in the wind
+봄 꽃잎	Spring petals
+분 전	 min ago
+새 버전 받기	Get the new version
+새 알림이 없습니다	No new notifications
+새 알림이 없습니다.	No new notifications.
+설치된 KEY2 툴킷에 키보드 허브가 없습니다. 툴킷을 새 버전으로 업데이트해 주세요.	The installed KEY2 Toolkit has no keyboard Hub. Please update the Toolkit.
+시간 전	 h ago
+알림 접근을 허용하면 KEY2 런처 아이콘에 새 알림 점과 개수가 뜹니다(알림 내용은 '키보드 허브'를 켰을 때만 읽음).런처의 화면 끄기 · 최근 앱 · 스크린샷 제스처도 툴킷이 대신 합니다.	Allow notification access and new-notification dots with counts appear on KEY2 Launcher icons (notification content is read only when 'Keyboard Hub' is on). The Toolkit also does the launcher's screen off · recent apps · screenshot gestures.
+알림 접근이 필요합니다 · 위 '런처 알림 점'을 눌러 허용\n	Needs notification access · tap 'Launcher notification dots' above to allow\n
+알림 제목과 내용은 키보드 허브를 켰을 때만 읽고, 메모리에만 두며 저장하거나 보내지 않습니다. 	Notification titles and text are read only when the keyboard Hub is on, kept in memory only, never saved or sent. 
+알림 탭은 KEY2 툴킷이 받은 알림을 보여 줍니다. 툴킷을 설치한 뒤 '키보드 허브'를 켜 주세요.	The Notifications tab shows notifications received by KEY2 Toolkit. Install the Toolkit, then turn on 'Keyboard Hub'.
+알림은 폰의 메모리에만 머물고 저장하거나 보내지 않습니다.	Notifications stay only in the phone's memory and are never saved or sent.
+알림을 불러오는 중…	Loading notifications…
+어제	Yesterday
+열기	Open
+이 알림에는 바로 답장할 수 없습니다 · Enter로 열어 주세요	This notification can't be replied to directly · press Enter to open it
+입력 중이 아닐 때 Speed 키만 0.7초 누르고 있으면 화면 위에 최근 알림이 뜨고, 떼면 사라집니다 (키보드 허브가 켜져 있어야 내용이 보임)	While not typing, hold only the Speed key for 0.7 s and recent notifications show at the top; let go and they disappear (content shows only when the keyboard Hub is on)
+지우기	Dismiss
+지우지 못했습니다	Couldn't dismiss
+최근 알림	Recent notifications
+켜면 알림 제목·내용을 읽어 런처의 허브에 보여 줍니다 · 폰 메모리에만 두고 저장·전송 안 함(인터넷 권한 없음)	When on, notification titles and text are read and shown in the launcher's Hub · kept only in phone memory, never saved or sent (no internet permission)
+키보드 허브	Keyboard Hub
+툴킷 받기	Get the Toolkit
+툴킷 열기	Open the Toolkit
+툴킷에서 '키보드 허브'를 켜 주세요. 켜면 알림 제목과 내용을 여기서 보고, 키보드로 열고 답장할 수 있습니다. 	Turn on 'Keyboard Hub' in the Toolkit. Then you can see notification titles and text here, and open and reply from the keyboard. 
+툴킷에서 '키보드 허브'를 켜면 여기서 최근 알림을 봅니다	Turn on 'Keyboard Hub' in the Toolkit to see recent notifications here
+툴킷의 알림 접근을 허용해 주세요	Please allow notification access for the Toolkit
+툴킷이 아직 알림에 연결되지 않았습니다. 잠시 기다리거나 툴킷을 한 번 열어 주세요.	The Toolkit isn't connected to notifications yet. Wait a moment or open the Toolkit once.
+파일	Files
+4개	4
+5개	5
+6개	6
+Google 앱 (오른쪽으로 쓸기)	Google app (swipe right)
+Google 앱이 설치되어 있지 않아 지금은 동작하지 않습니다	The Google app isn't installed, so this doesn't work right now
+KEY2 런처를 기본 홈 앱으로 고릅니다	Picks KEY2 Launcher as the default home app
+KEY2 툴킷을 함께 쓰면 알림 숫자, 화면 끄기 · 최근 앱 제스처, Speed 키 단축키도 됩니다.	With KEY2 Toolkit you also get notification counts, screen off · recent apps gestures and Speed key shortcuts.
+글자 단축키 추천 보기	See letter shortcut suggestions
+기본 설정 	Setup 
+기본 설정은 여기까지입니다. 제스처, 생산성 탭, 위젯 스택, 아이콘 모양, 숨긴 앱 · 보호 앱, 백업 · 복원 같은 	That's the end of the setup. For more features like gestures, the productivity tab, widget stacks, icon shapes, hidden · protected apps and backup · restore, 
+기본 홈 앱	Default home app
+독 칸 수	Dock slots
+런처 시작	Start the launcher
+레이아웃 잠금	Lock layout
+릴리스 페이지 열기	Open the release page
+마무리	Finish
+배경화면 앱을 엽니다	Opens the wallpaper app
+배경화면 함께 움직이기	Move the wallpaper too
+버전 	Version 
+새 버전 받기 · 바뀐 점 보기	Get the new version · see what changed
+새 앱을 홈 화면에 추가	Add new apps to the home screen
+새로 설치한 앱의 아이콘을 빈 칸에 놓습니다	Puts new apps' icons in an empty cell
+숫자	Number
+아이콘 크기	Icon size
+알림 표시 모양	Notification badge style
+앱 이름 글자 크기	App name text size
+앱을 길게 누르면 앱 바로가기가 나오고(있는 앱만), 그대로 움직이면 아이콘을 옮깁니다. 바로가기를 길게 눌러 홈에 둘 수도 있습니다. 	Long-press an app for its app shortcuts (if it has any), and keep moving to move the icon. You can also long-press a shortcut to keep it on the home screen. 
+앱을 다른 앱 위에 놓으면 폴더가 생깁니다. 위젯을 길게 눌렀다 그 자리에 놓으면 크기를 바꿀 수 있습니다. 	Drop an app on another app to make a folder. Long-press a widget and drop it in place to resize it. 
+업데이트 알림	Update notice
+오른쪽 가장자리의 손잡이를 누르거나 왼쪽으로 밀면 이번 주 일정 · 할 일 · 즐겨찾는 연락처가 나옵니다 (BlackBerry처럼)	Tap the handle on the right edge or push it left for this week's events · to-dos · favorite contacts (like BlackBerry)
+옮기는 동안 위의 '편집'에 놓으면 앱 이름과 아이콘을 바꿉니다. 같은 크기의 위젯끼리 겹쳐 놓으면 위젯 스택이 됩니다. 	While moving, drop on 'Edit' at the top to change the app's name and icon. Stack widgets of the same size to make a widget stack. 
+위젯이 있는 앱은 아이콘 밑에 점 세 개가 보이고, 아이콘을 위로 쓸면 그 위젯이 뜹니다 (BlackBerry 런처처럼)	Apps with widgets show three dots under the icon; swipe up on the icon to pop up its widget (like the BlackBerry launcher)
+자동	Auto
+자동은 화면에 들어가는 만큼 놓습니다	Auto fits as many as the screen allows
+자주 쓸 앱을 글자 키에 담아 둡니다	Puts the apps you use most on letter keys
+점	Dot
+줄 수	Rows
+첫 페이지에서 오른쪽으로 쓸면 Google 앱(피드)을 엽니다	Swiping right on the first page opens the Google app (feed)
+추가 기능은 런처 설정에 들어가서 확인해 보세요! (빈 곳 길게 누르기 → 홈 화면 설정) 	look in the launcher settings! (long-press an empty spot → Home screen settings) 
+켜면 홈 화면의 아이콘과 위젯을 추가·이동·제거할 수 없습니다	When on, icons and widgets on the home screen can't be added, moved or removed
+페이지를 넘기면 배경화면도 조금씩 따라 움직입니다	The wallpaper moves a little as you change pages
+하루에 한 번 GitHub에서 새 버전을 확인해 시계 아래에 알려 줍니다 (길게 누르면 그 버전은 숨김)	Once a day, checks GitHub for a new version and tells you under the clock (long-press to hide that version)
+홈 버튼을 누르면 KEY2 런처가 열리게 합니다	Makes the home button open KEY2 Launcher
+홈 화면 뒤에 움직이는 날씨를 어떻게 보여 줄지 고릅니다. 나중에 설정에서 언제든 바꿀 수 있습니다.	Choose how the weather moves behind the home screen. You can change it any time in Settings.
+홈 화면 미리보기	Home screen preview
+홈 화면 빈 곳을 길게 누르면 편집 화면이 됩니다: 페이지 추가·삭제, 기본 페이지 정하기, 배경화면 · 테마 · 위젯. 	Long-press an empty spot on the home screen for the edit screen: add · delete pages, set the default page, wallpaper · theme · widgets. 
+홈 화면에 앱 이름 표시	Show app names on the home screen
+화면 끝으로 끌면 옆 페이지로 넘어갑니다.	Drag to the screen edge to go to the next page.
+화면 회전 허용	Allow screen rotation

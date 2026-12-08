@@ -10,6 +10,7 @@ import android.service.quicksettings.Tile;
 import android.service.quicksettings.TileService;
 
 import io.github.moooooomin.key2toolkit.ToolkitPrefs;
+import io.github.moooooomin.key2.common.Tr;
 
 /** Quick settings tile: tap to switch the touch pad between its default (scrolling) and the cursor; long-press opens its settings. */
 public class TouchpadTile extends TileService {
@@ -55,10 +56,10 @@ public class TouchpadTile extends TileService {
         }
         boolean on = TouchpadService.running() != null;
         int mode = TouchpadPrefs.mode(this);
-        tile.setLabel("터치패드");
+        tile.setLabel(Tr.t("터치패드"));
         tile.setIcon(Icon.createWithResource(this, io.github.moooooomin.key2.common.R.drawable.ic_m3_touch));
         if (Build.VERSION.SDK_INT >= 29) {
-            tile.setSubtitle(on ? (mode == TouchpadPrefs.MODE_CURSOR ? "커서" : "스크롤") : "꺼짐");
+            tile.setSubtitle(on ? (mode == TouchpadPrefs.MODE_CURSOR ? Tr.t("커서") : Tr.t("스크롤")) : Tr.t("꺼짐"));
         }
         tile.setState(on && mode == TouchpadPrefs.MODE_CURSOR ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
         tile.updateTile();

@@ -6,6 +6,7 @@ import android.graphics.Paint;
 import android.graphics.Typeface;
 
 import com.google.android.material.R;
+import io.github.moooooomin.key2.common.Tr;
 
 /**
  * Two phones in the current theme: the app drawer (with themed icons when on) and a settings screen,
@@ -42,10 +43,10 @@ public final class ThemePreview extends DrawerPreview {
 
         text.setTextAlign(Paint.Align.LEFT);
         text.setTypeface(Typeface.DEFAULT);
-        label(c, "설정", 20, 96, 34, onSurface, false);
+        label(c, Tr.t("설정"), 20, 96, 34, onSurface, false);
 
-        String[] groups = {"홈 화면", "앱 서랍"};
-        String[][] titles = {{"한 줄에 놓을 앱 개수", "알림 점", "팝업 위젯"}, {"자주 쓰는 앱", "글자별로 나눠 보기"}};
+        String[] groups = {Tr.t("홈 화면"), Tr.t("앱 서랍")};
+        String[][] titles = {{Tr.t("한 줄에 놓을 앱 개수"), Tr.t("알림 점"), Tr.t("팝업 위젯")}, {Tr.t("자주 쓰는 앱"), Tr.t("글자별로 나눠 보기")}};
         boolean[][] on = {{false, true, true}, {true, false}};
         float yy = 128;
         for (int g = 0; g < groups.length; g++) {
@@ -62,7 +63,7 @@ public final class ThemePreview extends DrawerPreview {
                 p.setColor(color(R.attr.colorOnSecondaryContainer));
                 c.drawCircle(x(48), y(yy + 36), 6 * k, p);
                 label(c, titles[g][i], 82, yy + 33, 16, onSurface, false);
-                label(c, i == 0 && g == 0 ? "4개 · 5개 · 6개" : "켜면 바로 바뀝니다", 82, yy + 54, 13, onVariant, false);
+                label(c, i == 0 && g == 0 ? Tr.t("4개 · 5개 · 6개") : Tr.t("켜면 바로 바뀝니다"), 82, yy + 54, 13, onVariant, false);
                 if (!(g == 0 && i == 0)) toggle(c, PHONE_W - 60, yy + 36, on[g][i]);
                 yy += 76;
             }

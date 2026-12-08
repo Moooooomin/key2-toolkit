@@ -16,6 +16,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 import io.github.moooooomin.key2.common.ui.M3;
+import io.github.moooooomin.key2.common.Tr;
 
 /**
  * A month at a glance for the productivity tab: the month with ‹ › to move between months, the days
@@ -32,7 +33,7 @@ final class MonthCalendarView extends View {
         void onMonthChanged(long firstDay);
     }
 
-    private static final String[] WEEKDAYS = {"일", "월", "화", "수", "목", "금", "토"};
+    private static final String[] WEEKDAYS = {Tr.t("일"), Tr.t("월"), Tr.t("화"), Tr.t("수"), Tr.t("목"), Tr.t("금"), Tr.t("토")};
     private static final int SUNDAY_COLOR = 0xFFE57373, SATURDAY_COLOR = 0xFF64B5F6;
 
     private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -58,7 +59,7 @@ final class MonthCalendarView extends View {
         slop = ViewConfiguration.get(context).getScaledTouchSlop();
         text.setTextAlign(Paint.Align.CENTER);
         firstOfMonth(month);
-        setContentDescription("월 달력");
+        setContentDescription(Tr.t("월 달력"));
     }
 
     void setListener(Listener listener) {
@@ -113,7 +114,8 @@ final class MonthCalendarView extends View {
         text.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         text.setTextSize(dp(17));
         text.setColor(onSurface);
-        c.drawText(month.get(Calendar.YEAR) + "년 " + (month.get(Calendar.MONTH) + 1) + "월", w / 2f, dp(30), text);
+        c.drawText(Tr.isKorean() ? month.get(Calendar.YEAR) + Tr.t("년 ") + (month.get(Calendar.MONTH) + 1) + Tr.t("월")
+                : new java.text.SimpleDateFormat("MMMM yyyy", java.util.Locale.getDefault()).format(month.getTime()), w / 2f, dp(30), text);
         fill.setStyle(Paint.Style.STROKE);
         fill.setStrokeWidth(dp(2));
         fill.setStrokeCap(Paint.Cap.ROUND);

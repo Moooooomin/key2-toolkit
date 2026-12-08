@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 
 import io.github.moooooomin.key2toolkit.ToolkitPrefs;
+import io.github.moooooomin.key2.common.Tr;
 
 /**
  * Small key helpers for typing (all need Shizuku to send the changed key):
@@ -89,8 +90,8 @@ public final class KeyTweaks {
     }
 
     public static String targetName(String target) {
-        if (TO_SHIFT.equals(target)) return "Shift (다음 글자 하나)";
-        if (TO_ALT.equals(target)) return "Alt (다음 글자 하나)";
+        if (TO_SHIFT.equals(target)) return Tr.t("Shift (다음 글자 하나)");
+        if (TO_ALT.equals(target)) return Tr.t("Alt (다음 글자 하나)");
         return AppKeys.actionName(target);
     }
 

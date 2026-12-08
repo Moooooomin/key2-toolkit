@@ -34,6 +34,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
+import io.github.moooooomin.key2.common.Tr;
 
 /** Bottom sheet listing widgets by app, with the launcher's own clock &amp; weather block first. */
 final class WidgetPicker {
@@ -55,7 +56,7 @@ final class WidgetPicker {
         PackageManager pm = context.getPackageManager();
         List<Object> rows = new ArrayList<>();   // String = header, AppWidgetProviderInfo = widget, Boolean = clock
         if (clockAvailable) {
-            rows.add("KEY2 런처");
+            rows.add(Tr.t("KEY2 런처"));
             rows.add(Boolean.TRUE);
         }
         List<AppWidgetProviderInfo> all = new ArrayList<>(AppWidgetManager.getInstance(context)
@@ -77,10 +78,10 @@ final class WidgetPicker {
 
         LinearLayout box = new LinearLayout(context);
         box.setOrientation(LinearLayout.VERTICAL);
-        TextView title = M3.textView(context, "위젯", R.attr.textAppearanceTitleLarge, R.attr.colorOnSurface);
+        TextView title = M3.textView(context, Tr.t("위젯"), R.attr.textAppearanceTitleLarge, R.attr.colorOnSurface);
         title.setPadding(M3.dp(context, 24), M3.dp(context, 8), 0, M3.dp(context, 4));
         box.addView(title);
-        TextView hint = M3.textView(context, "누르면 지금 페이지의 빈 곳에 놓입니다. 놓은 뒤 길게 눌러 옮길 수 있습니다.",
+        TextView hint = M3.textView(context, Tr.t("누르면 지금 페이지의 빈 곳에 놓입니다. 놓은 뒤 길게 눌러 옮길 수 있습니다."),
                 R.attr.textAppearanceBodyMedium, R.attr.colorOnSurfaceVariant);
         hint.setPadding(M3.dp(context, 24), 0, M3.dp(context, 24), M3.dp(context, 8));
         box.addView(hint);
@@ -139,8 +140,8 @@ final class WidgetPicker {
                 TextView name = (TextView) texts.getChildAt(0), size = (TextView) texts.getChildAt(1);
                 if (row instanceof Boolean) {
                     preview.setImageResource(io.github.moooooomin.key2.common.R.drawable.ic_m3_sunny);
-                    name.setText("시계 · 날씨");
-                    size.setText(columns + " × 2 · 홈 화면 위쪽의 그 시계");
+                    name.setText(Tr.t("시계 · 날씨"));
+                    size.setText(columns + Tr.t(" × 2 · 홈 화면 위쪽의 그 시계"));
                     holder.itemView.setOnClickListener(v -> {
                         sheet.dismiss();
                         listener.onPickClock();
@@ -178,10 +179,10 @@ final class WidgetPicker {
         LinearLayout box = new LinearLayout(context);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(M3.dp(context, 12), 0, M3.dp(context, 12), M3.dp(context, 24));
-        TextView title = M3.textView(context, app + " · 위로 쓸면 띄울 위젯", R.attr.textAppearanceTitleLarge, R.attr.colorOnSurface);
+        TextView title = M3.textView(context, app + Tr.t(" · 위로 쓸면 띄울 위젯"), R.attr.textAppearanceTitleLarge, R.attr.colorOnSurface);
         title.setPadding(M3.dp(context, 12), M3.dp(context, 8), 0, M3.dp(context, 4));
         box.addView(title);
-        TextView hint = M3.textView(context, "고르면 다음부터 바로 뜹니다. 팝업의 '다른 위젯'으로 언제든 바꿀 수 있습니다.",
+        TextView hint = M3.textView(context, Tr.t("고르면 다음부터 바로 뜹니다. 팝업의 '다른 위젯'으로 언제든 바꿀 수 있습니다."),
                 R.attr.textAppearanceBodyMedium, R.attr.colorOnSurfaceVariant);
         hint.setPadding(M3.dp(context, 12), 0, M3.dp(context, 12), M3.dp(context, 8));
         box.addView(hint);

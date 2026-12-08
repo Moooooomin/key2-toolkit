@@ -33,6 +33,12 @@ public class LauncherApp extends Application {
         });
     }
 
+    @Override
+    public void onConfigurationChanged(@androidx.annotation.NonNull android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        io.github.moooooomin.key2.common.Tr.reset();   // the phone's language may have changed
+    }
+
     public static void applyNightMode(Context context) {
         int night = LauncherPrefs.themeNight(context);
         AppCompatDelegate.setDefaultNightMode(night == 1 ? AppCompatDelegate.MODE_NIGHT_NO

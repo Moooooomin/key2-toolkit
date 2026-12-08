@@ -12,6 +12,7 @@ import java.util.Date;
 import java.util.Locale;
 
 import io.github.moooooomin.key2launcher.LauncherPrefs;
+import io.github.moooooomin.key2.common.Tr;
 
 /**
  * The home screen as the current settings draw it: columns, icon size, labels, notification dots,
@@ -116,7 +117,7 @@ public final class HomePreview extends PhonePreview {
             searchPill(c, 16, pillTop, PHONE_W - 16, pillH, searchStyle, searchSize);
             if (focus == FOCUS_SEARCH) focusRing(c, 16, pillTop, PHONE_W - 16, pillTop + pillH, pillH / 2f);
         } else if (focus == FOCUS_SEARCH) {
-            String hint = "숨김 · 글자를 치거나 위로 쓸면 검색";
+            String hint = Tr.t("숨김 · 글자를 치거나 위로 쓸면 검색");
             text.setTextSize(13 * k);
             float tw = text.measureText(hint) / k + 28;
             float hy = clockBottom + 10;
@@ -147,12 +148,12 @@ public final class HomePreview extends PhonePreview {
         text.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         if (date) {
             y += 26;
-            label(c, new SimpleDateFormat("M월 d일 EEEE", Locale.KOREAN).format(now), PHONE_W / 2f, y - 4, 16, Color.WHITE, true);
+            label(c, new SimpleDateFormat(Tr.t("M월 d일 EEEE"), Locale.getDefault()).format(now), PHONE_W / 2f, y - 4, 16, Color.WHITE, true);
         }
         text.setTypeface(Typeface.DEFAULT);
         if (weather) {
             y += 28;
-            String line = LauncherPrefs.cityName(ctx) + " 8° 맑음 · 11° / 2°";
+            String line = LauncherPrefs.cityName(ctx) + Tr.t(" 8° 맑음 · 11° / 2°");
             text.setTextSize(15 * k);
             float tw = text.measureText(line) / k;
             float startX = PHONE_W / 2f - (tw + 26) / 2f;
@@ -163,7 +164,7 @@ public final class HomePreview extends PhonePreview {
         }
         if (alarm) {
             y += 24;
-            String line = "내일 07:00";
+            String line = Tr.t("내일 07:00");
             text.setTextSize(14 * k);
             float tw = text.measureText(line) / k;
             float startX = PHONE_W / 2f - (tw + 22) / 2f;

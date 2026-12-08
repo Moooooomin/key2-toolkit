@@ -20,6 +20,7 @@ android {
     testOptions {
         unitTests {
             includeAndroidResources = true   // Robolectric renders of the tutorial (build/shots)
+            all { systemProperty 'key2.lang', (project.findProperty('lang') ?: 'ko') }   // texts as written (Korean); see common Tr
         }
     }
     compileOptions {

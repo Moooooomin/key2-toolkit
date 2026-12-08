@@ -38,6 +38,7 @@ import java.util.concurrent.Executors;
 
 import io.github.moooooomin.key2.common.hub.HubContract;
 import io.github.moooooomin.key2.common.ui.M3;
+import io.github.moooooomin.key2.common.Tr;
 
 /**
  * The productivity tab's "알림" page: the keyboard Hub (BlackBerry Hub style). Notifications from
@@ -75,7 +76,7 @@ public final class HubTab {
     public HubTab(Context context, LinearLayout list) {
         this.context = context;
         this.list = list;
-        hint = M3.textView(context, "J/K 이동 · Enter 열기 · R 답장 · D 지우기", R.attr.textAppearanceLabelMedium,
+        hint = M3.textView(context, Tr.t("J/K 이동 · Enter 열기 · R 답장 · D 지우기"), R.attr.textAppearanceLabelMedium,
                 R.attr.colorOnSurfaceVariant);
         hint.setPadding(M3.dp(context, 4), 0, M3.dp(context, 4), M3.dp(context, 6));
         hint.setVisibility(View.GONE);
@@ -240,32 +241,32 @@ public final class HubTab {
         HubClient.Snapshot s = snapshot;
         hint.setVisibility(View.GONE);
         if (s == null) {
-            list.addView(note("알림을 불러오는 중…"));
+            list.addView(note(Tr.t("알림을 불러오는 중…")));
             return;
         }
         switch (s.state) {
             case NO_TOOLKIT:
-                blocked("알림 탭은 KEY2 툴킷이 받은 알림을 보여 줍니다. 툴킷을 설치한 뒤 '키보드 허브'를 켜 주세요.",
-                        "툴킷 받기", () -> HubClient.openReleases(context));
+                blocked(Tr.t("알림 탭은 KEY2 툴킷이 받은 알림을 보여 줍니다. 툴킷을 설치한 뒤 '키보드 허브'를 켜 주세요."),
+                        Tr.t("툴킷 받기"), () -> HubClient.openReleases(context));
                 return;
             case OLD_TOOLKIT:
-                blocked("설치된 KEY2 툴킷에 키보드 허브가 없습니다. 툴킷을 새 버전으로 업데이트해 주세요.",
-                        "새 버전 받기", () -> HubClient.openReleases(context));
+                blocked(Tr.t("설치된 KEY2 툴킷에 키보드 허브가 없습니다. 툴킷을 새 버전으로 업데이트해 주세요."),
+                        Tr.t("새 버전 받기"), () -> HubClient.openReleases(context));
                 return;
             case UNREACHABLE:
-                blocked("KEY2 툴킷과 연결하지 못했습니다. 런처와 같은 곳에서 받은 툴킷인지 확인해 주세요.", null, null);
+                blocked(Tr.t("KEY2 툴킷과 연결하지 못했습니다. 런처와 같은 곳에서 받은 툴킷인지 확인해 주세요."), null, null);
                 return;
             case OFF:
-                blocked("툴킷에서 '키보드 허브'를 켜 주세요. 켜면 알림 제목과 내용을 여기서 보고, 키보드로 열고 답장할 수 있습니다. "
-                        + "알림은 폰의 메모리에만 머물고 저장하거나 보내지 않습니다.", "툴킷 열기", () -> HubClient.openToolkit(context));
+                blocked(Tr.t("툴킷에서 '키보드 허브'를 켜 주세요. 켜면 알림 제목과 내용을 여기서 보고, 키보드로 열고 답장할 수 있습니다. ")
+                        + Tr.t("알림은 폰의 메모리에만 머물고 저장하거나 보내지 않습니다."), Tr.t("툴킷 열기"), () -> HubClient.openToolkit(context));
                 return;
             case NO_ACCESS:
                 if (s.permitted) {
-                    blocked("툴킷이 아직 알림에 연결되지 않았습니다. 잠시 기다리거나 툴킷을 한 번 열어 주세요.",
-                            "툴킷 열기", () -> HubClient.openToolkit(context));
+                    blocked(Tr.t("툴킷이 아직 알림에 연결되지 않았습니다. 잠시 기다리거나 툴킷을 한 번 열어 주세요."),
+                            Tr.t("툴킷 열기"), () -> HubClient.openToolkit(context));
                 } else {
-                    blocked("KEY2 툴킷의 알림 접근을 허용해 주세요. 다음 화면에서 'KEY2 런처 알림 점'을 켜면 됩니다.",
-                            "허용하러 가기", () -> HubClient.openAccess(context));
+                    blocked(Tr.t("KEY2 툴킷의 알림 접근을 허용해 주세요. 다음 화면에서 'KEY2 런처 알림 점'을 켜면 됩니다."),
+                            Tr.t("허용하러 가기"), () -> HubClient.openAccess(context));
                 }
                 return;
             default:
@@ -274,7 +275,7 @@ public final class HubTab {
         List<HubClient.Entry> all = s.entries;
         if (all.isEmpty()) {
             closeReply();
-            list.addView(note("새 알림이 없습니다."));
+            list.addView(note(Tr.t("새 알림이 없습니다.")));
             return;
         }
         int at = indexOf(selectedKey);
@@ -437,7 +438,7 @@ public final class HubTab {
         HubClient.Entry e = selectedEntry();
         if (e == null) return;
         if (!HubClient.open(context, e)) {
-            toast("열 수 있는 앱이 없습니다");
+            toast(Tr.t("열 수 있는 앱이 없습니다"));
             return;
         }
         if (e.autoCancel) {
@@ -451,7 +452,7 @@ public final class HubTab {
         HubClient.Entry e = selectedEntry();
         if (e == null) return;
         if (!e.canReply()) {
-            toast("이 알림에는 바로 답장할 수 없습니다 · Enter로 열어 주세요");
+            toast(Tr.t("이 알림에는 바로 답장할 수 없습니다 · Enter로 열어 주세요"));
             return;
         }
         if (e.key.equals(replyKey) && replyInput != null) {
@@ -461,8 +462,8 @@ public final class HubTab {
         closeReply();
         replyKey = e.key;
         replyBox = new TextInputLayout(context, null, R.attr.textInputOutlinedStyle);
-        replyBox.setHint(e.replyLabel != null ? e.replyLabel : "답장");
-        replyBox.setHelperText("Enter 보내기 · Esc 취소");
+        replyBox.setHint(e.replyLabel != null ? e.replyLabel : Tr.t("답장"));
+        replyBox.setHelperText(Tr.t("Enter 보내기 · Esc 취소"));
         replyInput = new TextInputEditText(replyBox.getContext());
         replyInput.setSingleLine(true);
         replyInput.setImeOptions(EditorInfo.IME_ACTION_SEND);
@@ -496,11 +497,11 @@ public final class HubTab {
         if (text.isEmpty()) return;
         HubClient.Entry e = entries().get(at);
         if (HubClient.reply(context, e, text)) {
-            toast("답장을 보냈습니다 · " + (e.title.isEmpty() ? e.appLabel : e.title));
+            toast(Tr.t("답장을 보냈습니다 · ") + (e.title.isEmpty() ? e.appLabel : e.title));
             closeReply();
             main.postDelayed(this::reload, 600);   // the app updates its notification
         } else {
-            toast("답장을 보내지 못했습니다 · Enter로 앱을 열어 주세요");
+            toast(Tr.t("답장을 보내지 못했습니다 · Enter로 앱을 열어 주세요"));
         }
     }
 
@@ -528,7 +529,7 @@ public final class HubTab {
                     if (e.key.equals(replyKey)) closeReply();
                     render();
                 } else if (!ok && report) {
-                    toast("지우지 못했습니다");
+                    toast(Tr.t("지우지 못했습니다"));
                 }
                 if (shown) reload();
             });
@@ -537,9 +538,9 @@ public final class HubTab {
 
     private void menu(View anchor, HubClient.Entry e) {
         PopupMenu menu = new PopupMenu(context, anchor);
-        menu.getMenu().add(0, 1, 0, "열기");
-        if (e.canReply()) menu.getMenu().add(0, 2, 1, "답장");
-        menu.getMenu().add(0, 3, 2, "지우기");
+        menu.getMenu().add(0, 1, 0, Tr.t("열기"));
+        if (e.canReply()) menu.getMenu().add(0, 2, 1, Tr.t("답장"));
+        menu.getMenu().add(0, 3, 2, Tr.t("지우기"));
         menu.setOnMenuItemClickListener(item -> {
             if (item.getItemId() == 1) openSelected();
             else if (item.getItemId() == 2) startReply();

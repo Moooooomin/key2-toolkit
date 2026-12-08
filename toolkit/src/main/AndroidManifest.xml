@@ -66,33 +66,33 @@
         <activity
             android:name=".onboarding.OnboardingActivity"
             android:exported="false"
-            android:label="KEY2 툴킷 사용법" />
+            android:label="@string/label_onboarding" />
 
         <activity
             android:name=".keys.SpeedKeyActivity"
             android:exported="false"
-            android:label="Speed 키 단축키" />
+            android:label="@string/label_speed" />
 
         <activity
             android:name=".keys.AppKeysActivity"
             android:exported="false"
-            android:label="앱별 키" />
+            android:label="@string/label_app_keys" />
 
         <activity
             android:name=".keys.KeyTweaksActivity"
             android:exported="false"
-            android:label="키 편의 기능" />
+            android:label="@string/label_key_tweaks" />
 
         <activity
             android:name=".shade.PrivacyShadeActivity"
             android:exported="false"
-            android:label="프라이버시 셰이드" />
+            android:label="@string/shade_short" />
 
         <!-- No screen: toggles the privacy shade (app shortcut; exported so launchers can start it). -->
         <activity
             android:name=".shade.ShadeToggleActivity"
             android:exported="true"
-            android:label="프라이버시 셰이드"
+            android:label="@string/shade_short"
             android:excludeFromRecents="true"
             android:noHistory="true"
             android:taskAffinity=""
@@ -101,17 +101,17 @@
         <activity
             android:name=".lang.LangKeyActivity"
             android:exported="false"
-            android:label="한/영 전환 키" />
+            android:label="@string/label_lang_key" />
 
         <activity
             android:name=".text.SnippetsActivity"
             android:exported="false"
-            android:label="텍스트 확장" />
+            android:label="@string/label_snippets" />
 
         <activity
             android:name=".command.CommandActivity"
             android:exported="false"
-            android:label="명령창"
+            android:label="@string/label_command"
             android:excludeFromRecents="true"
             android:taskAffinity=""
             android:launchMode="singleTask"
@@ -160,7 +160,7 @@
 
         <service
             android:name=".shade.ShadeTile"
-            android:label="프라이버시 셰이드"
+            android:label="@string/shade_short"
             android:icon="@drawable/ic_m3_layers"
             android:exported="true"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
@@ -171,7 +171,7 @@
 
         <service
             android:name=".touchpad.TouchpadTile"
-            android:label="터치패드"
+            android:label="@string/label_touchpad"
             android:icon="@drawable/ic_m3_touch"
             android:exported="true"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
@@ -192,7 +192,7 @@
         <activity
             android:name=".touchpad.TouchpadActivity"
             android:exported="true"
-            android:label="터치패드">
+            android:label="@string/label_touchpad">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
             </intent-filter>
@@ -204,7 +204,7 @@
         <service
             android:name=".dots.DotListenerService"
             android:exported="true"
-            android:label="KEY2 런처 알림 점"
+            android:label="@string/label_dots"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />

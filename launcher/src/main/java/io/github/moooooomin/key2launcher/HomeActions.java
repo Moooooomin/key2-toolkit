@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.widget.Toast;
+import io.github.moooooomin.key2.common.Tr;
 
 /**
  * What a home screen gesture does (double tap, swipe down, swipe up). Screen off, recent apps and
@@ -15,8 +16,8 @@ final class HomeActions {
 
     static final int NONE = 0, SCREEN_OFF = 1, NOTIFICATIONS = 2, QUICK_SETTINGS = 3, RECENTS = 4, SCREENSHOT = 5,
             DRAWER = 6, SEARCH = 7, WEATHER = 8, EDIT = 9;
-    static final String[] NAMES = {"없음", "화면 끄기", "알림 창", "빠른 설정", "최근 앱", "스크린샷", "앱 서랍", "앱 검색",
-            "날씨 보기", "홈 편집"};
+    static final String[] NAMES = {Tr.t("없음"), Tr.t("화면 끄기"), Tr.t("알림 창"), Tr.t("빠른 설정"), Tr.t("최근 앱"), Tr.t("스크린샷"), Tr.t("앱 서랍"), Tr.t("앱 검색"),
+            Tr.t("날씨 보기"), Tr.t("홈 편집")};
     /** Actions done by the toolkit (shown with a note in settings). */
     static boolean needsToolkit(int action) {
         return action == SCREEN_OFF || action == RECENTS || action == SCREENSHOT;
@@ -40,8 +41,8 @@ final class HomeActions {
                 if (getResultCode() != 1) {
                     boolean installed = context.getPackageManager().getLaunchIntentForPackage(TOOLKIT) != null;
                     Toast.makeText(context, installed
-                            ? "툴킷의 접근성 서비스(한/영 표시 · 키 단축키 · 텍스트 확장 중 하나)를 켜야 합니다"
-                            : "KEY2 툴킷이 있어야 하는 동작입니다", Toast.LENGTH_LONG).show();
+                            ? Tr.t("툴킷의 접근성 서비스(한/영 표시 · 키 단축키 · 텍스트 확장 중 하나)를 켜야 합니다")
+                            : Tr.t("KEY2 툴킷이 있어야 하는 동작입니다"), Toast.LENGTH_LONG).show();
                 }
             }
         }, null, 0, null, null);

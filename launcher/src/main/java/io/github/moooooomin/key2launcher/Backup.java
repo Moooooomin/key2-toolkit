@@ -11,6 +11,7 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
+import io.github.moooooomin.key2.common.Tr;
 
 /**
  * Home screen and settings to a JSON file and back: pages, dock, folders, letter shortcuts, hidden
@@ -62,7 +63,7 @@ final class Backup {
     /** Replaces the saved layout and settings with the backup's. Returns how many widgets were left out. */
     static int restore(Context context, JSONObject root) throws JSONException {
         if (!"KEY2 Launcher".equals(root.optString("app"))) {
-            throw new JSONException("KEY2 런처 백업 파일이 아닙니다");
+            throw new JSONException(Tr.t("KEY2 런처 백업 파일이 아닙니다"));
         }
         JSONObject files = root.getJSONObject("files");
         int dropped = 0;

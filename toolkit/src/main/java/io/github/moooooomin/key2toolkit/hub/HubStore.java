@@ -29,6 +29,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 
 import io.github.moooooomin.key2.common.hub.HubContract;
 import io.github.moooooomin.key2toolkit.ToolkitPrefs;
+import io.github.moooooomin.key2.common.Tr;
 
 /**
  * The keyboard Hub: the notifications a person would want in an inbox, for the KEY2 launcher's
@@ -53,7 +54,7 @@ public final class HubStore {
 
     static final String LAUNCHER = "io.github.moooooomin.key2launcher";
     /** Shown as the sender of the user's own messages. */
-    static final String SELF = "나";
+    static final String SELF = Tr.t("나");
     private static final int MAX_TITLE = 200, MAX_TEXT = 1000;
     /** A time this far past the post time is an event time (a reminder's), not when it happened. */
     private static final long FUTURE_SLACK = 60_000L;
@@ -283,7 +284,7 @@ public final class HubStore {
             if (title.isEmpty() && !self) title = sender;
             String said = text(last.getText());
             if (said.isEmpty() && last.getDataMimeType() != null) {
-                said = last.getDataMimeType().startsWith("image/") ? "사진" : "파일";
+                said = last.getDataMimeType().startsWith("image/") ? Tr.t("사진") : Tr.t("파일");
             }
             boolean withSender = !sender.isEmpty() && (group || !sender.equals(title));
             body = !withSender ? said : said.isEmpty() ? sender : sender + ": " + said;

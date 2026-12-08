@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import io.github.moooooomin.key2.common.Tr;
 
 /** Loads weather for the configured place (or current location), caches it, refreshes when stale. */
 public final class WeatherController {
@@ -140,7 +141,7 @@ public final class WeatherController {
     private String placeName(Location location) {
         try {
             if (Geocoder.isPresent()) {
-                List<Address> list = new Geocoder(context, Locale.KOREA).getFromLocation(location.getLatitude(), location.getLongitude(), 1);
+                List<Address> list = new Geocoder(context, Tr.isKorean() ? Locale.KOREA : Locale.getDefault()).getFromLocation(location.getLatitude(), location.getLongitude(), 1);
                 if (list != null && !list.isEmpty()) {
                     Address a = list.get(0);
                     String name = a.getSubLocality() != null ? a.getSubLocality()
@@ -153,6 +154,6 @@ public final class WeatherController {
         } catch (Exception ignored) {
             // Geocoder unavailable.
         }
-        return "현재 위치";
+        return Tr.t("현재 위치");
     }
 }

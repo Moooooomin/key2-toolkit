@@ -18,6 +18,7 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import io.github.moooooomin.key2.common.Tr;
 
 /**
  * Asks GitHub once a day which release is the newest (only the public release list is read; nothing
@@ -79,8 +80,8 @@ final class UpdateChecker {
         if (!newLauncher && !newToolkit) return null;
         String key = launcher + "/" + toolkit;
         if (key.equals(p.getString(SKIP, ""))) return null;
-        String text = "새 버전: " + (newLauncher ? "런처 " + launcher : "") + (newLauncher && newToolkit ? " · " : "")
-                + (newToolkit ? "툴킷 " + toolkit : "") + " · 눌러서 받기";
+        String text = Tr.t("새 버전: ") + (newLauncher ? Tr.t("런처 ") + launcher : "") + (newLauncher && newToolkit ? " · " : "")
+                + (newToolkit ? Tr.t("툴킷 ") + toolkit : "") + Tr.t(" · 눌러서 받기");
         return new AtAGlance.Item(text, new Intent(Intent.ACTION_VIEW, Uri.parse(p.getString(PAGE, RELEASE_PAGE))));
     }
 

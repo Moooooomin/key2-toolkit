@@ -18,6 +18,7 @@ import android.widget.FrameLayout;
 import io.github.moooooomin.key2launcher.R;
 import io.github.moooooomin.key2launcher.weather.WeatherSceneView;
 import io.github.moooooomin.key2launcher.weather.WeatherState;
+import io.github.moooooomin.key2.common.Tr;
 
 /**
  * The project's KEY2 illustration with a short looping demo on its screen and keyboard: keys light
@@ -37,7 +38,7 @@ final class DeviceDemoView extends FrameLayout {
     private static final float U = 848f / 411f;   // one dp of the phone screen, in illustration units
     private static final int[] APP_COLORS = {0xFF03C75A, 0xFF1EC800, 0xFFEA4335, 0xFF1E88E5, 0xFFFBBC04,
             0xFFFF0000, 0xFF3A8DDE, 0xFFF9AB00, 0xFF2D6BFF, 0xFF00A3A3};
-    private static final String[] APP_GLYPHS = {"N", "지", "M", "3", "✿", "▶", "☀", "K", "w", "L"};
+    private static final String[] APP_GLYPHS = {"N", Tr.t("지"), "M", "3", "✿", "▶", "☀", "K", "w", "L"};
 
     private final Bitmap device;
     private final Paint bitmapPaint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
@@ -171,7 +172,7 @@ final class DeviceDemoView extends FrameLayout {
             }
         }
         if (t > 0.18f && t < 0.6f) {
-            chip(c, "B 길게 → Chrome", SCREEN.centerX(), SCREEN.top + u(40));
+            chip(c, Tr.t("B 길게 → Chrome"), SCREEN.centerX(), SCREEN.top + u(40));
         }
     }
 
@@ -259,13 +260,13 @@ final class DeviceDemoView extends FrameLayout {
                 p.setStyle(Paint.Style.FILL);
                 // "기본 페이지" chip above the page
                 text.setTextSize(u(14));
-                float w = text.measureText("기본 페이지") + u(48);
+                float w = text.measureText(Tr.t("기본 페이지")) + u(48);
                 p.setColor(Color.argb(a, 255, 255, 255));
                 r.set(SCREEN.centerX() - w / 2f, SCREEN.top + u(14), SCREEN.centerX() + w / 2f, SCREEN.top + u(50));
                 c.drawRoundRect(r, u(18), u(18), p);
-                label(c, "⌂ 기본 페이지", SCREEN.centerX(), SCREEN.top + u(37), u(14), Color.argb(a, 27, 28, 30), true);
+                label(c, Tr.t("⌂ 기본 페이지"), SCREEN.centerX(), SCREEN.top + u(37), u(14), Color.argb(a, 27, 28, 30), true);
                 // wallpaper · theme · widgets · settings along the bottom
-                String[] names = {"배경화면", "테마", "위젯", "홈 화면 설정"};
+                String[] names = {Tr.t("배경화면"), Tr.t("테마"), Tr.t("위젯"), Tr.t("홈 화면 설정")};
                 String[] glyphs = {"▣", "◐", "▦", "⚙"};
                 float bw = SCREEN.width() / 4f, by = SCREEN.bottom - u(70);
                 for (int i = 0; i < 4; i++) {
@@ -298,7 +299,7 @@ final class DeviceDemoView extends FrameLayout {
             p.setColor(Color.argb((int) (245 * pop), 45, 48, 54));
             r.set(x, y, x + w, y + h);
             c.drawRoundRect(r, u(20), u(20), p);
-            String[] items = {"새 탭", "새 시크릿 탭", "검색"};
+            String[] items = {Tr.t("새 탭"), Tr.t("새 시크릿 탭"), Tr.t("검색")};
             for (int i = 0; i < 3; i++) {
                 float ry = y + u(6) + u(52) * (i + 0.5f);
                 appIcon(c, x + u(30), ry, u(26), 0xFF4285F4, "C", pop);
@@ -324,9 +325,9 @@ final class DeviceDemoView extends FrameLayout {
         r.set(x, SCREEN.top, SCREEN.right + u(30), SCREEN.bottom);
         c.drawRoundRect(r, u(28), u(28), p);
         float lx = x + u(18), y = SCREEN.top + u(56);
-        label(c, "생산성 탭", lx, y, u(22), 0xFFE1E2E8, false);
+        label(c, Tr.t("생산성 탭"), lx, y, u(22), 0xFFE1E2E8, false);
         boolean todo = t > 0.56f;
-        String[] tabs = {"일정", "할 일", "연락처"};
+        String[] tabs = {Tr.t("일정"), Tr.t("할 일"), Tr.t("연락처")};
         float tw = (w - u(36)) / 3f, ty = y + u(22);
         for (int i = 0; i < 3; i++) {
             boolean on = (i == 1) == todo;
@@ -337,7 +338,7 @@ final class DeviceDemoView extends FrameLayout {
         }
         float ry = ty + u(70);
         if (!todo) {
-            String[][] rows = {{"오늘", null}, {"10:00", "팀 회의"}, {"14:30", "치과"}, {"내일", null}, {"09:00", "출근 · 보고서"}};
+            String[][] rows = {{Tr.t("오늘"), null}, {"10:00", Tr.t("팀 회의")}, {"14:30", Tr.t("치과")}, {Tr.t("내일"), null}, {"09:00", Tr.t("출근 · 보고서")}};
             for (String[] row : rows) {
                 if (row[1] == null) {
                     label(c, row[0], lx, ry, u(13), 0xFFA0CAFD, false);
@@ -352,7 +353,7 @@ final class DeviceDemoView extends FrameLayout {
                 ry += u(48);
             }
         } else {
-            String[] items = {"우유 사기", "보고서 보내기", "택배 찾기"};
+            String[] items = {Tr.t("우유 사기"), Tr.t("보고서 보내기"), Tr.t("택배 찾기")};
             for (int i = 0; i < items.length; i++) {
                 boolean done = i == 0 || (i == 1 && t > 0.72f);
                 p.setStyle(done ? Paint.Style.FILL : Paint.Style.STROKE);
@@ -414,8 +415,8 @@ final class DeviceDemoView extends FrameLayout {
         text.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
         label(c, "10:00", SCREEN.centerX(), SCREEN.top + u(24 + 24 + 60), u(66), Color.WHITE, true);
         text.setTypeface(Typeface.DEFAULT);
-        label(c, "12월 3일 목요일", SCREEN.centerX(), SCREEN.top + u(24 + 24 + 90), u(15), Color.WHITE, true);
-        label(c, "☀ 서울 8° 맑음 · 11° / 2°", SCREEN.centerX(), SCREEN.top + u(24 + 24 + 116), u(14), Color.WHITE, true);
+        label(c, Tr.t("12월 3일 목요일"), SCREEN.centerX(), SCREEN.top + u(24 + 24 + 90), u(15), Color.WHITE, true);
+        label(c, Tr.t("☀ 서울 8° 맑음 · 11° / 2°"), SCREEN.centerX(), SCREEN.top + u(24 + 24 + 116), u(14), Color.WHITE, true);
         float cw = (SCREEN.width() - u(16)) / 5f;
         for (int i = 0; i < 10; i++) {
             int row = 1 - i / 5, col = i % 5;
@@ -444,7 +445,7 @@ final class DeviceDemoView extends FrameLayout {
         r.set(SCREEN.left + u(16), SCREEN.bottom - u(14 + 52), SCREEN.right - u(16), SCREEN.bottom - u(14));
         c.drawRoundRect(r, u(26), u(26), p);
         magnifier(c, r.left + u(28), r.centerY(), 0xFFC3C6CF);
-        label(c, "앱 검색 · 바로 타이핑해도 돼요", r.left + u(46), r.centerY() + u(5), u(14), 0xFFC3C6CF, false);
+        label(c, Tr.t("앱 검색 · 바로 타이핑해도 돼요"), r.left + u(46), r.centerY() + u(5), u(14), 0xFFC3C6CF, false);
     }
 
     private void drawer(Canvas c, float offset, String query, String[] results) {
@@ -459,7 +460,7 @@ final class DeviceDemoView extends FrameLayout {
         c.drawRoundRect(r, u(23), u(23), p);
         magnifier(c, r.left + u(24), r.centerY(), 0xFFC3C6CF);
         boolean typed = query != null && !query.isEmpty();
-        label(c, typed ? query : "앱 검색 · 초성도 돼요", r.left + u(44), r.centerY() + u(5), u(15), typed ? 0xFFE1E2E8 : 0xFFC3C6CF, false);
+        label(c, typed ? query : Tr.t("앱 검색 · 초성도 돼요"), r.left + u(44), r.centerY() + u(5), u(15), typed ? 0xFFE1E2E8 : 0xFFC3C6CF, false);
         float x = r.left + u(44);
         if (typed) {
             text.setTextSize(u(15));
@@ -470,7 +471,7 @@ final class DeviceDemoView extends FrameLayout {
         float y = top + u(98);
         float cw = (SCREEN.width() - u(46)) / 5f;
         if (results != null) {
-            label(c, "검색 결과 " + results.length + "개 · Enter로 첫 번째 앱 실행", SCREEN.left + u(20), y, u(12), 0xFFC3C6CF, false);
+            label(c, Tr.t("검색 결과 ") + results.length + Tr.t("개 · Enter로 첫 번째 앱 실행"), SCREEN.left + u(20), y, u(12), 0xFFC3C6CF, false);
             for (int i = 0; i < results.length; i++) {
                 float cx = SCREEN.left + u(12) + cw * (i + 0.5f);
                 appIcon(c, cx, y + u(44), u(46), i == 0 ? 0xFFFF0000 : 0xFFFF0033, i == 0 ? "▶" : "♪", 1f);
@@ -478,18 +479,18 @@ final class DeviceDemoView extends FrameLayout {
             }
             return;
         }
-        label(c, "자주 쓰는 앱", SCREEN.left + u(20), y, u(12), 0xFFC3C6CF, false);
+        label(c, Tr.t("자주 쓰는 앱"), SCREEN.left + u(20), y, u(12), 0xFFC3C6CF, false);
         for (int i = 0; i < 5; i++) {
             appIcon(c, SCREEN.left + u(12) + cw * (i + 0.5f), y + u(42), u(44), APP_COLORS[(i * 3) % 10], APP_GLYPHS[(i * 3) % 10], 1f);
         }
-        label(c, "모든 앱", SCREEN.left + u(20), y + u(92), u(12), 0xFFC3C6CF, false);
+        label(c, Tr.t("모든 앱"), SCREEN.left + u(20), y + u(92), u(12), 0xFFC3C6CF, false);
         for (int i = 0; i < 15; i++) {
             float cx = SCREEN.left + u(12) + cw * (i % 5 + 0.5f), cy = y + u(134) + u(76) * (i / 5);
             if (cy > SCREEN.bottom) break;
             appIcon(c, cx, cy, u(44), i == 1 ? 0xFF5E35B1 : APP_COLORS[(i + 4) % 10], i == 1 ? "O" : APP_GLYPHS[(i + 4) % 10], 1f);
         }
         // ㄱ..ㅎ / A..Z index on the right
-        String keys = "ㄱㄴㄷㅁㅂㅅㅇㅈㅋㅎABCGKMNOSY";
+        String keys = Tr.t("ㄱㄴㄷㅁㅂㅅㅇㅈㅋㅎABCGKMNOSY");
         float iy = y - u(6), step = (SCREEN.bottom - u(20) - iy) / keys.length();
         for (int i = 0; i < keys.length(); i++) {
             label(c, String.valueOf(keys.charAt(i)), SCREEN.right - u(12), iy + step * (i + 0.7f), u(9), 0xFFC3C6CF, true);
@@ -497,7 +498,7 @@ final class DeviceDemoView extends FrameLayout {
     }
 
     private void dropTargets(Canvas c) {
-        String[] names = {"제거", "앱 정보", "단축키", "편집"};
+        String[] names = {Tr.t("제거"), Tr.t("앱 정보"), Tr.t("단축키"), Tr.t("편집")};
         float gap = u(6), w = (SCREEN.width() - u(16) - gap * 3) / 4f, total = w * 4 + gap * 3, x = SCREEN.centerX() - total / 2f, y = SCREEN.top + u(34);
         for (int i = 0; i < 4; i++) {
             p.setColor(0xFF3B4858);

@@ -21,6 +21,7 @@ import com.google.android.material.shape.ShapeAppearanceModel;
 
 import java.util.ArrayList;
 import java.util.List;
+import io.github.moooooomin.key2.common.Tr;
 
 /**
  * A Material 3 settings page built in code: large collapsing title, then groups of rows.
@@ -64,7 +65,7 @@ public final class SettingsScreen {
         toolbar = new MaterialToolbar(activity);
         if (showBack) {
             toolbar.setNavigationIcon(io.github.moooooomin.key2.common.R.drawable.ic_m3_arrow_back);
-            toolbar.setNavigationContentDescription("뒤로");
+            toolbar.setNavigationContentDescription(Tr.t("뒤로"));
             toolbar.setNavigationOnClickListener(v -> activity.getOnBackPressedDispatcher().onBackPressed());
         }
         CollapsingToolbarLayout.LayoutParams tlp = new CollapsingToolbarLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, M3.dp(activity, 64));

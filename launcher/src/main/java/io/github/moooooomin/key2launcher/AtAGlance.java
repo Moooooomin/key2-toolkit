@@ -14,6 +14,7 @@ import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.Locale;
+import io.github.moooooomin.key2.common.Tr;
 
 /** The next alarm and the next calendar event, for a line under the clock (like Pixel's At a Glance). */
 final class AtAGlance {
@@ -40,7 +41,7 @@ final class AtAGlance {
         long at = info.getTriggerTime();
         if (at - System.currentTimeMillis() > 24 * 3600_000L) return null;
         Intent open = new Intent(android.provider.AlarmClock.ACTION_SHOW_ALARMS);
-        return new Item("알람 " + when(at), open);
+        return new Item(Tr.t("알람 ") + when(at), open);
     }
 
     static boolean calendarAllowed(Context context) {
@@ -65,8 +66,8 @@ final class AtAGlance {
             Intent open = new Intent(Intent.ACTION_VIEW, ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id))
                     .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, begin)
                     .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, end);
-            String name = title == null || title.isEmpty() ? "일정" : title;
-            return new Item((begin <= now ? "지금" : when(begin)) + " · " + name, open);
+            String name = title == null || title.isEmpty() ? Tr.t("일정") : title;
+            return new Item((begin <= now ? Tr.t("지금") : when(begin)) + " · " + name, open);
         } catch (RuntimeException e) {
             return null;
         }
@@ -80,6 +81,6 @@ final class AtAGlance {
         String time = new SimpleDateFormat("HH:mm", Locale.KOREA).format(new Date(at));
         boolean sameDay = today.get(Calendar.YEAR) == then.get(Calendar.YEAR)
                 && today.get(Calendar.DAY_OF_YEAR) == then.get(Calendar.DAY_OF_YEAR);
-        return sameDay ? time : "내일 " + time;
+        return sameDay ? time : Tr.t("내일 ") + time;
     }
 }

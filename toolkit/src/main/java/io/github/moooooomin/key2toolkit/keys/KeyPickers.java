@@ -24,6 +24,7 @@ import java.util.function.IntConsumer;
 
 import io.github.moooooomin.key2.common.ui.M3;
 import io.github.moooooomin.key2toolkit.touchpad.MouseBridge;
+import io.github.moooooomin.key2.common.Tr;
 
 /** Dialogs shared by the key screens: press a key, pick an action, pick an app. */
 final class KeyPickers {
@@ -45,7 +46,7 @@ final class KeyPickers {
         AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
                 .setTitle(title)
                 .setView(box)
-                .setNegativeButton("취소", null)
+                .setNegativeButton(Tr.t("취소"), null)
                 .create();
         dialog.setOnKeyListener((d, keyCode, e) -> {
             if (keyCode == KeyEvent.KEYCODE_BACK) return false;
@@ -65,7 +66,7 @@ final class KeyPickers {
         for (int i = 0; i < choices.size(); i++) {
             String c = choices.get(i);
             String label = names.apply(c);
-            if (AppKeys.needsShizuku(c) && !MouseBridge.permitted()) label += "  (Shizuku 필요)";
+            if (AppKeys.needsShizuku(c) && !MouseBridge.permitted()) label += Tr.t("  (Shizuku 필요)");
             labels.add(label);
             if (c.equals(current)) checked = i;
         }
@@ -75,7 +76,7 @@ final class KeyPickers {
                     d.dismiss();
                     done.accept(which < choices.size() ? choices.get(which) : null);
                 })
-                .setNegativeButton("취소", null);
+                .setNegativeButton(Tr.t("취소"), null);
         b.show();
     }
 
@@ -97,9 +98,9 @@ final class KeyPickers {
         list.setAdapter(adapter);
         list.setTextFilterEnabled(true);   // typing on the keyboard filters the list
         AlertDialog dialog = new MaterialAlertDialogBuilder(activity)
-                .setTitle("앱 고르기 (글자를 쳐서 찾기)")
+                .setTitle(Tr.t("앱 고르기 (글자를 쳐서 찾기)"))
                 .setView(list)
-                .setNegativeButton("취소", null)
+                .setNegativeButton(Tr.t("취소"), null)
                 .create();
         list.setOnItemClickListener((parent, view, position, id) -> {
             dialog.dismiss();

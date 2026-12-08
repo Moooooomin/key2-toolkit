@@ -24,6 +24,7 @@ import android.widget.Toast;
 import java.util.List;
 
 import io.github.moooooomin.key2toolkit.ToolkitPrefs;
+import io.github.moooooomin.key2.common.Tr;
 
 /**
  * The KEY2 keyboard as a touch pad (Android 14+: an accessibility service may take the touch
@@ -325,7 +326,7 @@ public class TouchpadService extends AccessibilityService
     private void toggleMode() {
         int next = mode == TouchpadPrefs.MODE_CURSOR ? TouchpadPrefs.MODE_SYSTEM : TouchpadPrefs.MODE_CURSOR;
         TouchpadPrefs.setMode(this, next);   // the listener applies it
-        Toast.makeText(this, next == TouchpadPrefs.MODE_CURSOR ? "터치패드: 커서" : "터치패드: 기본 (스크롤)", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, next == TouchpadPrefs.MODE_CURSOR ? Tr.t("터치패드: 커서") : Tr.t("터치패드: 기본 (스크롤)"), Toast.LENGTH_SHORT).show();
         if (next == TouchpadPrefs.MODE_CURSOR && !keyboardShown) {
             handler.postDelayed(() -> {
                 if (!realMouse()) pointer.show();
@@ -379,7 +380,7 @@ public class TouchpadService extends AccessibilityService
                     action = ACT_WHEEL;
                     if (!realMouse() && !toldNoWheel) {
                         toldNoWheel = true;
-                        Toast.makeText(this, "두 손가락 스크롤은 Shizuku가 켜져 있어야 합니다", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(this, Tr.t("두 손가락 스크롤은 Shizuku가 켜져 있어야 합니다"), Toast.LENGTH_SHORT).show();
                     }
                 } else if (!moved) {
                     ignoring = true;

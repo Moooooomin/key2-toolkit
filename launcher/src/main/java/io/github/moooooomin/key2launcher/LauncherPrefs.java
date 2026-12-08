@@ -2,6 +2,7 @@ package io.github.moooooomin.key2launcher;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import io.github.moooooomin.key2.common.Tr;
 
 /** Launcher settings. */
 public final class LauncherPrefs {
@@ -113,9 +114,9 @@ public final class LauncherPrefs {
 
     /** Seed colors for the fixed color themes, index = THEME_COLOR - 1. */
     public static final int[] SEED_COLORS = {0xFF3A6EA5, 0xFF2E7D5B, 0xFF6B4FA0, 0xFFC0622B, 0xFFB0456A, 0xFF5F6B73};
-    public static final String[] SEED_NAMES = {"파랑", "초록", "보라", "주황", "분홍", "회색"};
+    public static final String[] SEED_NAMES = {Tr.t("파랑"), Tr.t("초록"), Tr.t("보라"), Tr.t("주황"), Tr.t("분홍"), Tr.t("회색")};
 
-    public static final String DEFAULT_CITY = "서울";
+    public static final String DEFAULT_CITY = Tr.t("서울");
     public static final float DEFAULT_LAT = 37.5665f;
     public static final float DEFAULT_LON = 126.9780f;
 

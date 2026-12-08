@@ -23,6 +23,7 @@ import com.google.android.material.R;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import io.github.moooooomin.key2.common.ui.M3;
+import io.github.moooooomin.key2.common.Tr;
 
 /**
  * Other apps' "홈 화면에 추가" (a Chrome site, a contact, a widget…): Android asks the default home
@@ -65,15 +66,15 @@ public class AddItemActivity extends AppCompatActivity {
         CharSequence label = s.getShortLabel() != null ? s.getShortLabel() : s.getLongLabel();
         LinearLayout box = row(deep.icon(s), label == null ? "" : label.toString(), appName(s.getPackage()));
         new MaterialAlertDialogBuilder(this)
-                .setTitle("홈 화면에 추가")
+                .setTitle(Tr.t("홈 화면에 추가"))
                 .setView(box)
-                .setPositiveButton("추가", (d, w) -> {
+                .setPositiveButton(Tr.t("추가"), (d, w) -> {
                     if (request.accept()) {
                         place(HomeStore.shortcut(s.getPackage(), s.getId()), 1, 1);
                     }
                     finish();
                 })
-                .setNegativeButton("취소", (d, w) -> finish())
+                .setNegativeButton(Tr.t("취소"), (d, w) -> finish())
                 .setOnCancelListener(d -> finish())
                 .show();
     }
@@ -95,10 +96,10 @@ public class AddItemActivity extends AppCompatActivity {
         name.setPadding(0, M3.dp(this, 12), 0, 0);
         box.addView(name);
         new MaterialAlertDialogBuilder(this)
-                .setTitle("홈 화면에 위젯 추가")
+                .setTitle(Tr.t("홈 화면에 위젯 추가"))
                 .setView(box)
-                .setPositiveButton("추가", (d, w) -> addWidget())
-                .setNegativeButton("취소", (d, w) -> finish())
+                .setPositiveButton(Tr.t("추가"), (d, w) -> addWidget())
+                .setNegativeButton(Tr.t("취소"), (d, w) -> finish())
                 .setOnCancelListener(d -> finish())
                 .show();
     }
@@ -150,7 +151,7 @@ public class AddItemActivity extends AppCompatActivity {
         HomeStore store = new HomeStore(this);
         int[] at = store.placeAnywhere(item, spanX, spanY, store.lastRows(), LauncherPrefs.gridColumns(this),
                 Math.min(LauncherPrefs.defaultPage(this), store.pageCount() - 1));
-        Toast.makeText(this, "홈 화면 " + (at[0] + 1) + "페이지에 추가했습니다", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, Tr.t("홈 화면 ") + (at[0] + 1) + Tr.t("페이지에 추가했습니다"), Toast.LENGTH_SHORT).show();
     }
 
     private LinearLayout row(android.graphics.drawable.Drawable icon, String title, String subtitle) {

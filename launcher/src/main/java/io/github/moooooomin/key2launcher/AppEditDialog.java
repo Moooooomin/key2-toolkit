@@ -31,6 +31,7 @@ import java.util.Map;
 import java.util.function.Consumer;
 
 import io.github.moooooomin.key2.common.ui.M3;
+import io.github.moooooomin.key2.common.Tr;
 
 /**
  * Change an app's name and icon (the "편집" target that appears while dragging an icon). The icon
@@ -59,15 +60,15 @@ final class AppEditDialog {
         preview.setImageDrawable(icons.iconFor(app));
         top.addView(preview, new LinearLayout.LayoutParams(M3.dp(activity, 64), M3.dp(activity, 64)));
         MaterialButton change = new MaterialButton(activity, null, R.attr.materialButtonOutlinedStyle);
-        change.setText("아이콘 바꾸기");
+        change.setText(Tr.t("아이콘 바꾸기"));
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         clp.setMarginStart(M3.dp(activity, 16));
         top.addView(change, clp);
         box.addView(top);
 
         TextInputLayout nameBox = new TextInputLayout(activity, null, R.attr.textInputOutlinedStyle);
-        nameBox.setHint("이름");
-        nameBox.setHelperText("원래 이름: " + app.originalLabel);
+        nameBox.setHint(Tr.t("이름"));
+        nameBox.setHelperText(Tr.t("원래 이름: ") + app.originalLabel);
         TextInputEditText name = new TextInputEditText(nameBox.getContext());
         name.setSingleLine(true);
         name.setText(app.label);
@@ -83,21 +84,21 @@ final class AppEditDialog {
         }));
 
         new MaterialAlertDialogBuilder(activity)
-                .setTitle("앱 편집")
+                .setTitle(Tr.t("앱 편집"))
                 .setView(box)
-                .setPositiveButton("저장", (d, w) -> {
+                .setPositiveButton(Tr.t("저장"), (d, w) -> {
                     String label = String.valueOf(name.getText()).trim();
                     overrides.setLabel(component, label.equals(app.originalLabel) ? null : label);
                     overrides.setIcon(component, spec[0]);
                     repository.reload();
                     onChanged.run();
                 })
-                .setNeutralButton("원래대로", (d, w) -> {
+                .setNeutralButton(Tr.t("원래대로"), (d, w) -> {
                     overrides.clear(component);
                     repository.reload();
                     onChanged.run();
                 })
-                .setNegativeButton("취소", null)
+                .setNegativeButton(Tr.t("취소"), null)
                 .show();
     }
 
@@ -116,7 +117,7 @@ final class AppEditDialog {
         LinearLayout box = new LinearLayout(activity);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(M3.dp(activity, 16), M3.dp(activity, 8), M3.dp(activity, 16), M3.dp(activity, 16));
-        TextView title = M3.textView(activity, "아이콘 고르기", R.attr.textAppearanceTitleLarge, R.attr.colorOnSurface);
+        TextView title = M3.textView(activity, Tr.t("아이콘 고르기"), R.attr.textAppearanceTitleLarge, R.attr.colorOnSurface);
         box.addView(title);
 
         Map<String, String> packs = IconPack.installed(activity);
@@ -126,7 +127,7 @@ final class AppEditDialog {
         chips.setSingleSelection(true);
         chips.setSelectionRequired(true);
         TextInputLayout searchBox = new TextInputLayout(activity, null, R.attr.textInputOutlinedStyle);
-        searchBox.setHint("찾기");
+        searchBox.setHint(Tr.t("찾기"));
         TextInputEditText search = new TextInputEditText(searchBox.getContext());
         search.setSingleLine(true);
         searchBox.addView(search);
@@ -143,7 +144,7 @@ final class AppEditDialog {
             Chip chip = new Chip(activity);
             chip.setChipDrawable(ChipDrawable.createFromAttributes(activity, null, 0,
                     com.google.android.material.R.style.Widget_Material3_Chip_Filter));
-            chip.setText(src.isEmpty() ? "다른 앱 아이콘" : packs.get(src));
+            chip.setText(src.isEmpty() ? Tr.t("다른 앱 아이콘") : packs.get(src));
             chip.setCheckable(true);
             chip.setId(View.generateViewId());
             chip.setOnCheckedChangeListener((b, on) -> {
@@ -153,7 +154,7 @@ final class AppEditDialog {
             if (i == 0) chip.setChecked(true);
         }
         MaterialButton reset = new MaterialButton(activity, null, R.attr.borderlessButtonStyle);
-        reset.setText("기본 아이콘으로");
+        reset.setText(Tr.t("기본 아이콘으로"));
         reset.setOnClickListener(v -> {
             sheet.dismiss();
             chosen.accept(null);
@@ -165,7 +166,7 @@ final class AppEditDialog {
         });
         box.addView(chips);
         if (packs.isEmpty()) {
-            box.addView(M3.textView(activity, "설치된 아이콘 팩이 없어 다른 앱의 아이콘만 고를 수 있습니다.",
+            box.addView(M3.textView(activity, Tr.t("설치된 아이콘 팩이 없어 다른 앱의 아이콘만 고를 수 있습니다."),
                     R.attr.textAppearanceBodyMedium, R.attr.colorOnSurfaceVariant));
         }
         box.addView(searchBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));

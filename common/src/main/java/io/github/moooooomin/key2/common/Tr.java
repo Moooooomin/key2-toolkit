@@ -53,6 +53,8 @@ public final class Tr {
     public static boolean isKorean() {
         Boolean k = korean;
         if (k == null) {
+            String forced = System.getProperty("key2.lang");   // unit tests run in Korean unless they say otherwise
+            if (forced != null) return "ko".equals(forced);
             Locale l = Resources.getSystem().getConfiguration().getLocales().get(0);
             k = l != null && "ko".equals(l.getLanguage());
             korean = k;
