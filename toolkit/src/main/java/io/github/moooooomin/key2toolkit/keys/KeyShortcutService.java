@@ -18,7 +18,7 @@ import io.github.moooooomin.key2.common.shortcut.LetterShortcuts;
 import io.github.moooooomin.key2toolkit.ToolkitPrefs;
 import io.github.moooooomin.key2toolkit.command.CommandActivity;
 import io.github.moooooomin.key2toolkit.lang.LangSwitch;
-import io.github.moooooomin.key2toolkit.touchpad.KeyInjector;
+import io.github.moooooomin.key2toolkit.touchpad.KeyInjector;
 import io.github.moooooomin.key2.common.Tr;
 
 /**
@@ -131,6 +131,7 @@ public class KeyShortcutService extends AccessibilityService {
         trackModifierTaps(event);
         if (code == ToolkitPrefs.speedKey(this)) {
             speedDown = down;
+            if (down && event.getRepeatCount() == 0) SharedShortcuts.refresh(this);
             if (down && event.getRepeatCount() == 0 && KeyTweaks.peek(this) && !typing()) {
                 handler.postDelayed(peekNow, PEEK_MS);
             } else if (!down) {
@@ -186,7 +187,10 @@ public class KeyShortcutService extends AccessibilityService {
     private void showPeek() {
         if (!speedDown) return;
         if (peek == null) peek = new io.github.moooooomin.key2toolkit.peek.PeekOverlay(this);
-        peek.show(peekRows(), peekEmptyText());
+        // On the lock screen only which apps have how many: the overlay shows above it, without unlocking.
+        android.app.KeyguardManager keyguard = getSystemService(android.app.KeyguardManager.class);
+        boolean locked = keyguard == null || keyguard.isKeyguardLocked();
+        peek.show(peekRows(io.github.moooooomin.key2toolkit.hub.HubStore.items(), locked), peekEmptyText());
     }
 
     private void hidePeek() {
@@ -194,10 +198,26 @@ public class KeyShortcutService extends AccessibilityService {
         if (peek != null) peek.hide();
     }
 
-    /** The newest notifications from the keyboard Hub (empty when it is off). */
-    private java.util.List<io.github.moooooomin.key2toolkit.peek.PeekOverlay.Row> peekRows() {
+    /**
+     * The newest notifications from the keyboard Hub (empty when it is off). {@code locked}: one line
+     * per app with the number of its notifications, no title or text.
+     */
+    public static java.util.List<io.github.moooooomin.key2toolkit.peek.PeekOverlay.Row> peekRows(
+            java.util.List<io.github.moooooomin.key2toolkit.hub.HubItem> items, boolean locked) {
         java.util.List<io.github.moooooomin.key2toolkit.peek.PeekOverlay.Row> rows = new java.util.ArrayList<>();
-        for (io.github.moooooomin.key2toolkit.hub.HubItem item : io.github.moooooomin.key2toolkit.hub.HubStore.items()) {
+        if (locked) {
+            java.util.Map<String, Integer> counts = new java.util.HashMap<>();
+            for (io.github.moooooomin.key2toolkit.hub.HubItem item : items) counts.merge(item.pkg, 1, Integer::sum);
+            for (io.github.moooooomin.key2toolkit.hub.HubItem item : items) {   // newest first
+                Integer n = counts.remove(item.pkg);
+                if (n == null) continue;   // this app has its line already
+                rows.add(new io.github.moooooomin.key2toolkit.peek.PeekOverlay.Row(item.pkg, item.appLabel, null,
+                        String.format(java.util.Locale.ROOT, Tr.t("알림 %d개"), n), item.when));
+                if (rows.size() >= 5) break;
+            }
+            return rows;
+        }
+        for (io.github.moooooomin.key2toolkit.hub.HubItem item : items) {
             rows.add(new io.github.moooooomin.key2toolkit.peek.PeekOverlay.Row(item.pkg, item.appLabel, item.title, item.text, item.when));
             if (rows.size() >= 5) break;
         }

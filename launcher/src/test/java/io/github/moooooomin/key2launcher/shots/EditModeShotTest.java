@@ -1,6 +1,8 @@
 package io.github.moooooomin.key2launcher.shots;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotSame;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
@@ -21,6 +23,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 import org.robolectric.shadow.api.Shadow;
@@ -32,6 +35,7 @@ import java.util.TreeMap;
 
 import io.github.moooooomin.key2launcher.HomeStore;
 import io.github.moooooomin.key2launcher.LauncherActivity;
+import io.github.moooooomin.key2launcher.HomeGridView;
 import io.github.moooooomin.key2launcher.LauncherPrefs;
 import io.github.moooooomin.key2launcher.Workspace;
 
@@ -187,5 +191,88 @@ public class EditModeShotTest {
         call(activity, "openProductivity");
         settle();
         Shots.save(Shots.overWallpaper(activity.getWindow().getDecorView()), "home_productivity_calendar.png");
+    }
+
+    private static HomeGridView firstPage(LauncherActivity activity) {
+        return Shots.find(activity.getWindow().getDecorView(), Workspace.class).get(0).page(0);
+    }
+
+    /** Coming back to the home screen keeps it as it is, and builds it again only when something it shows changed. */
+    @Test
+    public void rebuiltOnlyWhenChanged() {
+        ActivityController<LauncherActivity> c = Robolectric.buildActivity(LauncherActivity.class).setup();
+        settle();
+        c.pause().stop().restart().resume();   // (the first layout may have noted its number of rows)
+        settle();
+        LauncherActivity activity = c.get();
+        HomeGridView before = firstPage(activity);
+
+        c.pause().stop().restart().resume();
+        settle();
+        assertSame(before, firstPage(activity));
+
+        c.pause().stop();
+        LauncherPrefs.get(activity).edit().putBoolean(LauncherPrefs.LABELS_HOME, false).apply();   // a setting
+        c.restart().resume();
+        settle();
+        HomeGridView settings = firstPage(activity);
+        assertNotSame(before, settings);
+
+        c.pause().stop();
+        activity.onShortcutsChanged("com.example.app1");   // a chat app's new shortcuts: none of them is on the home screen
+        c.restart().resume();
+        settle();
+        assertSame(settings, firstPage(activity));
+
+        c.pause().stop();
+        activity.onAppsChanged();   // an app was updated meanwhile
+        assertSame(settings, firstPage(activity));   // not while out of sight
+        c.restart().resume();
+        settle();
+        assertNotSame(settings, firstPage(activity));
+    }
+
+    private static boolean weatherMoves(LauncherActivity activity) throws Exception {
+        java.lang.reflect.Field scene = LauncherActivity.class.getDeclaredField("sceneView");
+        scene.setAccessible(true);
+        Object view = scene.get(activity);
+        java.lang.reflect.Field animate = view.getClass().getDeclaredField("animate");
+        animate.setAccessible(true);
+        return animate.getBoolean(view);
+    }
+
+    /** The drawer lists its apps when it opens (nothing is listed while closed), and the weather behind it rests. */
+    @Test
+    public void drawerListsAppsAndRestsTheWeather() throws Exception {
+        LauncherActivity activity = Robolectric.buildActivity(LauncherActivity.class).setup().get();
+        settle();
+        androidx.recyclerview.widget.RecyclerView list = Shots.find(activity.getWindow().getDecorView(),
+                androidx.recyclerview.widget.RecyclerView.class).get(0);
+        assertTrue(weatherMoves(activity));
+
+        call(activity, "openDrawer", "", false);
+        settle();
+        int all = list.getAdapter().getItemCount();
+        assertTrue("apps listed: " + all, all > NAMES.length);
+        assertTrue(!weatherMoves(activity));
+        Shots.save(Shots.overWallpaper(activity.getWindow().getDecorView()), "home_drawer.png");
+
+        activity.getOnBackPressedDispatcher().onBackPressed();
+        settle();
+        assertTrue(weatherMoves(activity));
+
+        call(activity, "openDrawer", "날씨", true);   // typed on the home screen
+        settle();
+        assertEquals(2, list.getAdapter().getItemCount());   // the heading and the one app
+        activity.getOnBackPressedDispatcher().onBackPressed();
+        settle();
+
+        call(activity, "openDrawer", "", false);   // and all of them again
+        settle();
+        assertEquals(all, list.getAdapter().getItemCount());
+
+        activity.getOnBackPressedDispatcher().onBackPressed();
+        call(activity, "openProductivity");
+        assertTrue(!weatherMoves(activity));
     }
 }

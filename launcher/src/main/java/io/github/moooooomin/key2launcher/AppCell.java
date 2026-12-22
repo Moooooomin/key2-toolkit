@@ -23,6 +23,7 @@ public final class AppCell extends LinearLayout {
     private boolean dot;
     private int count;
     private boolean popupHint;
+    private int folder = -1;
     /** Label size (sp) and badge style, from settings (set before the cells are made). */
     private static float labelSp = 12f;
     private static boolean numbers;
@@ -85,6 +86,15 @@ public final class AppCell extends LinearLayout {
 
     public AppRepository.App app() {
         return app;
+    }
+
+    /** The folder this cell stands for (its badge is the sum of its apps'), or -1. */
+    void setFolder(int id) {
+        folder = id;
+    }
+
+    int folder() {
+        return folder;
     }
 
     /** Notification dot on the icon's top-right corner. */

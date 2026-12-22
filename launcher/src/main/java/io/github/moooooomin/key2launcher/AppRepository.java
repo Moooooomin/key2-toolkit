@@ -48,6 +48,9 @@ public final class AppRepository {
     /** Called on the main thread after apps were added, removed, or changed. */
     public interface Listener {
         void onAppsChanged();
+
+        /** An app changed its shortcuts (many do with every message); the apps themselves are the same. */
+        default void onShortcutsChanged(String packageName) { }
     }
 
     private final Context context;
@@ -60,15 +63,17 @@ public final class AppRepository {
     private IconPack iconPack;
     private final AppOverrides overrides;
     private int iconShape;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final Runnable reload = this::reload;
 
     private final LauncherApps.Callback callback = new LauncherApps.Callback() {
-        @Override public void onPackageRemoved(String packageName, UserHandle user) { reload(); }
-        @Override public void onPackageAdded(String packageName, UserHandle user) { reload(); }
-        @Override public void onPackageChanged(String packageName, UserHandle user) { reload(); }
-        @Override public void onPackagesAvailable(String[] packageNames, UserHandle user, boolean replacing) { reload(); }
-        @Override public void onPackagesUnavailable(String[] packageNames, UserHandle user, boolean replacing) { reload(); }
+        @Override public void onPackageRemoved(String packageName, UserHandle user) { reloadSoon(); }
+        @Override public void onPackageAdded(String packageName, UserHandle user) { reloadSoon(); }
+        @Override public void onPackageChanged(String packageName, UserHandle user) { reloadSoon(); }
+        @Override public void onPackagesAvailable(String[] packageNames, UserHandle user, boolean replacing) { reloadSoon(); }
+        @Override public void onPackagesUnavailable(String[] packageNames, UserHandle user, boolean replacing) { reloadSoon(); }
         @Override public void onShortcutsChanged(String packageName, java.util.List<android.content.pm.ShortcutInfo> shortcuts, UserHandle user) {
-            if (listener != null) listener.onAppsChanged();   // pinned shortcuts on the home screen may have changed
+            if (listener != null) listener.onShortcutsChanged(packageName);
         }
     };
 
@@ -82,10 +87,17 @@ public final class AppRepository {
     public void setListener(Listener listener) {
         this.listener = listener;
         if (listener != null) {
-            launcherApps.registerCallback(callback, new Handler(Looper.getMainLooper()));
+            launcherApps.registerCallback(callback, main);
         } else {
             launcherApps.unregisterCallback(callback);
+            main.removeCallbacks(reload);
         }
+    }
+
+    /** Updating one app reports several changes in a row: read the apps once, shortly after. */
+    private void reloadSoon() {
+        main.removeCallbacks(reload);
+        main.postDelayed(reload, 200);
     }
 
     /** Reads the apps again (also after a name or icon was changed by hand). */

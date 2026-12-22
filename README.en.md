@@ -85,7 +85,7 @@ Each feature has its own accessibility service, so turn on only the ones you wan
 | Keys per app | While not typing: Space one screen down, Shift + Space up, T top, B bottom. On/off and keys per app |
 | PC key layer | Hold Sym and press a key: Q Esc, E Tab, W A S D arrows, R/F Page Up/Down, T/G Home/End, X Delete. Per app, keys can be changed (Shizuku) |
 | Key helpers | Sticky Shift/Alt (tap once for the next key, twice to lock), remap a rarely used key (Shizuku) |
-| Peek | Hold Speed alone while not typing to see the newest notifications |
+| Peek | Hold Speed alone while not typing to see the newest notifications (on the lock screen, only app names and counts) |
 | Keyboard Hub | Optional: notifications as an inbox in the launcher's productivity tab, driven by keys (J/K, Enter, R reply, D dismiss) |
 | Privacy shade | Darkens the screen except one band you can move; Speed + Sym (changeable), quick settings tile and app shortcut. Optionally one finger on the touch pad moves the band and two fingers scroll |
 | Text expansion | Type a set word like `:smile` and a space to get the text you chose |

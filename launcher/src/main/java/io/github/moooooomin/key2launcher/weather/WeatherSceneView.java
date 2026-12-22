@@ -66,6 +66,7 @@ public class WeatherSceneView extends View {
     /** When the sky was last shown in {@link #MODE_BRIEF}; -1 once it has faded out. */
     private long briefStartMs = -1;
     private boolean animate = true;
+    private boolean powerSave;
     private boolean shown;
     private boolean built;
     private long lastFrameMs;
@@ -386,9 +387,17 @@ public class WeatherSceneView extends View {
         return shaderRenderer != null;
     }
 
-    /** Off: draw a still frame (battery saver). */
+    /** Off: a still frame, no drawing (while something covers the home screen). */
     public void setAnimate(boolean animate) {
+        if (animate == this.animate) return;
         this.animate = animate;
+        kick();
+    }
+
+    /** Battery saver: the weather still plays when the home screen is shown, then rests as a still frame. */
+    public void setPowerSave(boolean on) {
+        if (on == powerSave) return;
+        powerSave = on;
         kick();
     }
 
@@ -760,6 +769,10 @@ public class WeatherSceneView extends View {
 
     private void scheduleNext() {
         if (warming) return;
+        if (powerSave && introStartMs < 0 && wiperStartMs < 0 && breathStartMs < 0
+                && !(mode == MODE_BRIEF && briefStartMs >= 0)) {
+            return;
+        }
         if (shown && animate) {
             long now = SystemClock.uptimeMillis();
             boolean sweeping = wiperStartMs >= 0 && now - wiperStartMs < WIPER_SWEEP_MS

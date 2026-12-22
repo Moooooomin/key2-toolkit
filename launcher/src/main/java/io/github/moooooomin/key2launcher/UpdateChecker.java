@@ -35,6 +35,9 @@ final class UpdateChecker {
     private static final Pattern TOOLKIT_APK = Pattern.compile("KEY2-Toolkit-(\\d+(?:\\.\\d+)*)\\.apk");
     private static final String CHECKED = "update_checked", LAUNCHER = "update_launcher", TOOLKIT_V = "update_toolkit",
             PAGE = "update_page", SKIP = "update_skip";
+
+    /** The checker's own notes among the settings (the clock block asks {@link #notice} by itself). */
+    static boolean isOwnNote(String key) { return key != null && key.startsWith("update_"); }
     private static boolean running;
 
     private UpdateChecker() {

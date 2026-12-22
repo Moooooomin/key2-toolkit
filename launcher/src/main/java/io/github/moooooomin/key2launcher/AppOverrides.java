@@ -9,10 +9,11 @@ import android.content.SharedPreferences;
  */
 final class AppOverrides {
 
+    static final String PREFS = "app_overrides";
     private final SharedPreferences prefs;
 
     AppOverrides(Context context) {
-        prefs = context.getSharedPreferences("app_overrides", Context.MODE_PRIVATE);
+        prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
     String label(String component) {

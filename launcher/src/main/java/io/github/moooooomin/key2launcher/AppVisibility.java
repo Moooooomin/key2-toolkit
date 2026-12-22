@@ -10,7 +10,7 @@ import java.util.Set;
 public final class AppVisibility {
 
     public static final int NORMAL = 0, HIDDEN = 1, PROTECTED = 2;
-    private static final String PREFS = "app_visibility";
+    static final String PREFS = "app_visibility";
     private static final String KEY_HIDDEN = "hidden";
     private static final String KEY_PROTECTED = "protected";
     private final SharedPreferences prefs;

@@ -53,6 +53,9 @@ public final class AppDrawerView extends FrameLayout {
         void onLaunch(AppRepository.App app, View source);
         void onStartDrag(AppRepository.App app, AppCell cell);
         void onOpenSettings();
+        /** The drawer starts to open. */
+        void onOpen();
+        /** The drawer starts to close, or is gone at once. */
         void onClose();
     }
 
@@ -161,7 +164,7 @@ public final class AppDrawerView extends FrameLayout {
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) { }
-            @Override public void afterTextChanged(Editable s) { filter(s.toString()); }
+            @Override public void afterTextChanged(Editable s) { if (open) filter(s.toString()); }
         });
         barRow.addView(search, new LinearLayout.LayoutParams(0, M3.dp(context, 56), 1f));
         ImageButton settings = new ImageButton(context);
@@ -285,15 +288,15 @@ public final class AppDrawerView extends FrameLayout {
     public void open(String initialQuery, boolean focusSearch) {
         if (!open) {
             open = true;
+            if (callbacks != null) callbacks.onOpen();
             setVisibility(VISIBLE);
             setAlpha(0f);
             sheet.setTranslationY(getHeight() > 0 ? getHeight() * 0.35f : M3.dp(getContext(), 240));
             animate().alpha(1f).setDuration(220).start();
             sheet.animate().translationY(0).setInterpolator(EMPHASIZED_DECELERATE).setDuration(380).start();
         }
-        search.setText(initialQuery == null ? "" : initialQuery);
+        search.setText(initialQuery == null ? "" : initialQuery);   // lists the apps (afterTextChanged)
         search.setSelection(search.getText().length());
-        filter(search.getText().toString());
         layout.scrollToPositionWithOffset(0, 0);
         if (focusSearch || (initialQuery != null && !initialQuery.isEmpty())) {
             search.requestFocus();
@@ -325,6 +328,7 @@ public final class AppDrawerView extends FrameLayout {
         sheet.animate().cancel();
         setVisibility(GONE);
         search.setText("");
+        if (callbacks != null) callbacks.onClose();
     }
 
     private void hideKeyboard() {
@@ -333,12 +337,13 @@ public final class AppDrawerView extends FrameLayout {
         search.clearFocus();
     }
 
+    /** Lists the apps again; while closed there is nothing to do, opening lists them anyway. */
     public void refresh() {
-        filter(search.getText().toString());
+        if (open) filter(search.getText().toString());
     }
 
     public void refreshDots() {
-        adapter.notifyItemRangeChanged(0, rows.size());
+        if (open) adapter.notifyItemRangeChanged(0, rows.size());
     }
 
     private void filter(String query) {

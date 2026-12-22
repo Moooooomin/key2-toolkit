@@ -32,7 +32,10 @@ android {
             signingConfig signingConfigs.debug
         }
         release {
-            minifyEnabled false
+            // Leaves out the library code neither app uses (about 10 MB -> 3 MB). Names stay readable: r8.pro.
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), rootProject.file('r8.pro')
             if (System.getenv('KEY2_RELEASE_KEYSTORE')) {
                 signingConfig signingConfigs.release
             }

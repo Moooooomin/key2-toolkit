@@ -7,7 +7,7 @@ import io.github.moooooomin.key2.common.Tr;
 /** Launcher settings. */
 public final class LauncherPrefs {
 
-    private static final String PREFS = "launcher_settings";
+    static final String PREFS = "launcher_settings";
 
     // Keyboard
     /** Short press of a letter key runs its shortcut (off: typing starts a search, like the BlackBerry Launcher default). */

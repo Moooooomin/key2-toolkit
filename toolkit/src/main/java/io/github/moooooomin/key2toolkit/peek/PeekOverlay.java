@@ -29,7 +29,7 @@ public final class PeekOverlay {
 
     /** One line of the card. */
     public static final class Row {
-        final String pkg, app, title, text;
+        public final String pkg, app, title, text;
         final long when;
 
         public Row(String pkg, String app, String title, String text, long when) {

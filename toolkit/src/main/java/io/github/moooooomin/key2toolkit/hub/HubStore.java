@@ -150,7 +150,7 @@ public final class HubStore {
         return null;
     }
 
-    // ----- Fed by the notification listener (main thread) -----
+    // ----- Fed by the notification listener (update: its worker thread) -----
 
     /** The listener connected; it calls {@link #update} right after. */
     public static void attach(Source s) {
@@ -170,8 +170,13 @@ public final class HubStore {
     }
 
     private static void publish(Context context, List<HubItem> next) {
-        boolean enabled = enabled(context), connected = source != null;
+        boolean enabled, connected;
         synchronized (lock) {
+            // Looked at in here: the listener reads on its own thread, and must not bring items back
+            // after the switch went off (or the listener left) meanwhile.
+            enabled = enabled(context);
+            connected = source != null;
+            if (!enabled || !connected) next = Collections.emptyList();
             if (enabled == lastEnabled && connected == lastConnected && same(items, next)) return;
             items = Collections.unmodifiableList(new ArrayList<>(next));
             lastEnabled = enabled;

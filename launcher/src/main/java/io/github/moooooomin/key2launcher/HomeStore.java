@@ -27,11 +27,12 @@ public final class HomeStore {
     /** Dock slots kept; how many show is a setting (LauncherPrefs.dockCount). */
     public static final int DOCK_SLOTS = 6;
     public static final int MAX_COLUMNS = 16;
-    private static final String PREFS = "home_layout";
+    static final String PREFS = "home_layout";
     private static final String KEY_HOME = "home";          // old ordered list (migrated once)
     private static final String KEY_CELLS = "cells";         // page 0 (name kept from before pages existed)
     private static final String KEY_PAGES = "pages";
     private static final String KEY_DOCK = "dock";
+    private static final String KEY_LAST_ROWS = "last_rows";
     private static final String KEY_KNOWN = "known_apps";
     private static final String KEY_CLOCK_PLACED = "clock_placed";
     private static final String KEY_INITIALIZED = "initialized";
@@ -265,8 +266,11 @@ public final class HomeStore {
     // ----- placement from outside the home screen (other apps' "add to home screen") -----
 
     /** Rows the home grid had last time it was laid out (for placing items when it isn't showing). */
-    public int lastRows() { return prefs.getInt("last_rows", 5); }
-    public void setLastRows(int rows) { if (rows != lastRows()) prefs.edit().putInt("last_rows", rows).apply(); }
+    public int lastRows() { return prefs.getInt(KEY_LAST_ROWS, 5); }
+    public void setLastRows(int rows) { if (rows != lastRows()) prefs.edit().putInt(KEY_LAST_ROWS, rows).apply(); }
+
+    /** Notes the launcher keeps for itself here: changing them changes nothing on the home screen. */
+    static boolean isBookkeeping(String key) { return KEY_LAST_ROWS.equals(key) || KEY_KNOWN.equals(key); }
 
     /**
      * Puts an item in the first free spot (page {@code preferPage} first, filling from the top-left as

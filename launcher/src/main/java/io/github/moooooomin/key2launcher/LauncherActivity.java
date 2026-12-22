@@ -15,7 +15,9 @@ import android.content.pm.ShortcutInfo;
 import android.content.ClipData;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
+import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
@@ -24,6 +26,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.os.Process;
 import android.util.TypedValue;
 import android.view.DragEvent;
@@ -71,6 +74,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import io.github.moooooomin.key2.common.Tr;
 
 /**
@@ -185,9 +190,20 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
     private final BroadcastReceiver glanceReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
-            refreshGlanceExtra();
+            if (PowerManager.ACTION_POWER_SAVE_MODE_CHANGED.equals(intent.getAction())) applyPowerSave();
+            else refreshGlanceExtra();
         }
     };
+
+    /** Something the home screen shows was changed (settings, layout, names …) since it was last built. */
+    private boolean homeDirty;
+    private boolean started, shortcutsReadable;
+    /** Marks the home screen for rebuilding; what is changed here is shown by the code that changes it. */
+    private final SharedPreferences.OnSharedPreferenceChangeListener homeWatcher = (prefs, key) -> {
+        if (!HomeStore.isBookkeeping(key) && !UpdateChecker.isOwnNote(key)) homeDirty = true;
+    };
+    /** The files that decide what the home screen looks like. */
+    private static final String[] HOME_PREFS = {LauncherPrefs.PREFS, HomeStore.PREFS, AppVisibility.PREFS, AppOverrides.PREFS};
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private int flipDirection;
@@ -245,8 +261,12 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
         if (!homeStore.hasKnownApps()) {
             homeStore.setKnownApps(currentComponents());
         }
+        for (String name : HOME_PREFS) getSharedPreferences(name, MODE_PRIVATE).registerOnSharedPreferenceChangeListener(homeWatcher);
+        shortcutsReadable = deep.available();
+        applySearchBar();
         bindHome();
         bindDock();
+        homeDirty = false;
         workspace.setCurrentPage(Math.min(LauncherPrefs.defaultPage(this), homeStore.pageCount() - 1), false);
         repository.setListener(this);
         workspace.getViewTreeObserver().addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
@@ -280,6 +300,7 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
     @Override
     protected void onStart() {
         super.onStart();
+        started = true;
         widgetHost.startListening();
         if (LauncherPrefs.googleFeed(this)) {
             feed.connect();
@@ -289,6 +310,7 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
         NotificationDots.addListener(this, this);
         IntentFilter filter = new IntentFilter(Intent.ACTION_TIME_TICK);
         filter.addAction(android.app.AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED);
+        filter.addAction(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED);
         androidx.core.content.ContextCompat.registerReceiver(this, glanceReceiver, filter,
                 androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
         refreshGlanceExtra();
@@ -300,6 +322,7 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
     @Override
     protected void onStop() {
         super.onStop();
+        started = false;
         widgetHost.stopListening();
         NotificationDots.removeListener(this);
         try {
@@ -364,7 +387,14 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
     }
 
     @Override
+    public void onConfigurationChanged(@androidx.annotation.NonNull Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        homeDirty = true;   // colors or sizes may differ: rebuilt the next time the home screen comes back
+    }
+
+    @Override
     protected void onDestroy() {
+        for (String name : HOME_PREFS) getSharedPreferences(name, MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(homeWatcher);
         feed.disconnect();
         repository.setListener(null);
         weather.setListener(null);
@@ -648,10 +678,37 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
         sceneView.setPetals(LauncherPrefs.weatherPetals(this));
         applyAir();
         sceneView.setQuality(LauncherPrefs.weatherQualityScale(this));
+        applyPowerSave();
+        updateWeatherPaused();
+        boolean readable = deep.available();   // (changes when this becomes the default home app)
+        if (homeDirty || readable != shortcutsReadable) {
+            shortcutsReadable = readable;
+            rebuildHome();
+        } else {
+            onDotsChanged();   // the notification access may have changed
+        }
+    }
+
+    /**
+     * Makes the home screen, dock, search bar and drawer again. Not done every time the home screen
+     * comes back, only when something they show has changed (see homeWatcher).
+     */
+    private void rebuildHome() {
         applySearchBar();
         bindHome();
         bindDock();
         drawer.refresh();
+        homeDirty = false;
+    }
+
+    private void applyPowerSave() {
+        PowerManager power = getSystemService(PowerManager.class);
+        sceneView.setPowerSave(power != null && power.isPowerSaveMode());
+    }
+
+    /** The drawer and the productivity tab cover the weather: no need to keep drawing it. */
+    private void updateWeatherPaused() {
+        sceneView.setAnimate(!drawer.isOpen() && productivity == null);
     }
 
     // ----- AppDrawerView.Source -----
@@ -837,6 +894,7 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
             int count = 0;
             for (AppRepository.App a : apps) count += dotCount(a);
             cell.setBadge(count);
+            cell.setFolder(id);
             cell.setOnClickListener(v -> showFolder(id, page, index));
             cell.setOnLongClickListener(v -> {
                 startItemDrag(new DragInfo(item, null, DragInfo.HOME, page, index, cell), cell.icon, cell);
@@ -943,9 +1001,20 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
             }
         }
         homeStore.setKnownApps(now);
-        bindHome();
-        bindDock();
-        drawer.refresh();
+        if (started) rebuildHome(); else homeDirty = true;   // out of sight: when the home screen comes back
+    }
+
+    @Override
+    public void onShortcutsChanged(String packageName) {
+        deep.invalidate();
+        for (int page = 0; page < homeStore.pageCount(); page++) {
+            for (String item : homeStore.cells(page, columns()).values()) {
+                if (HomeStore.isShortcut(item) && HomeStore.shortcutPackage(item).equals(packageName)) {
+                    if (started) bindHome(); else homeDirty = true;
+                    return;
+                }
+            }
+        }
     }
 
     /** Puts an item on the first page with room (current page first when {@code currentFirst}); adds a page if all are full. */
@@ -2197,8 +2266,13 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
     }
 
     @Override
+    public void onOpen() {
+        updateWeatherPaused();
+    }
+
+    @Override
     public void onClose() {
-        // Nothing extra; the home screen is already behind the drawer.
+        updateWeatherPaused();
     }
 
     // ----- Notification dots -----
@@ -2209,7 +2283,15 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
             HomeGridView grid = workspace.page(p);
             for (int i = 0; i < grid.getChildCount(); i++) {
                 View v = grid.getChildAt(i);
-                if (v instanceof AppCell && ((AppCell) v).app() != null) ((AppCell) v).setBadge(dotCount(((AppCell) v).app()));
+                if (!(v instanceof AppCell)) continue;
+                AppCell cell = (AppCell) v;
+                if (cell.app() != null) {
+                    cell.setBadge(dotCount(cell.app()));
+                } else if (cell.folder() >= 0) {
+                    int count = 0;
+                    for (AppRepository.App a : folderApps(cell.folder())) count += dotCount(a);
+                    cell.setBadge(count);
+                }
             }
         }
         for (int i = 0; i < dock.getChildCount(); i++) {
@@ -2606,11 +2688,29 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
             showGlanceItem(glanceAlarm, LauncherPrefs.clockAlarm(this) ? AtAGlance.nextAlarm(this) : null);
         }
         if (glanceEvent != null) {
-            showGlanceItem(glanceEvent, LauncherPrefs.clockEvent(this) ? AtAGlance.nextEvent(this) : null);
+            showGlanceItem(glanceEvent, LauncherPrefs.clockEvent(this) ? nextEvent : null);   // (as last read)
+            if (LauncherPrefs.clockEvent(this)) readNextEvent();
         }
         if (glanceUpdate != null) {
             showGlanceItem(glanceUpdate, UpdateChecker.notice(this));
         }
+    }
+
+    /** Reading the calendar can take a while (the calendar app may have to start), so not on the main thread. */
+    private static final ExecutorService calendarReader = Executors.newSingleThreadExecutor();
+    private AtAGlance.Item nextEvent;
+
+    private void readNextEvent() {
+        Context app = getApplicationContext();
+        calendarReader.execute(() -> {
+            AtAGlance.Item item = AtAGlance.nextEvent(app);
+            handler.post(() -> {
+                nextEvent = item;
+                if (glanceEvent != null && !isDestroyed()) {
+                    showGlanceItem(glanceEvent, LauncherPrefs.clockEvent(this) ? item : null);
+                }
+            });
+        });
     }
 
     private void showGlanceItem(TextView view, AtAGlance.Item item) {
@@ -2701,8 +2801,10 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
             @Override
             public void onPanelClosed() {
                 productivity = null;
+                updateWeatherPaused();
             }
         });
+        updateWeatherPaused();
         root.addView(productivity, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     }
 
