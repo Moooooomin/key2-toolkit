@@ -178,6 +178,8 @@ public class SettingsActivity extends AppCompatActivity {
         SettingsScreen.Group about = screen.group(Tr.t("정보"));
         about.actionRow(io.github.moooooomin.key2.common.R.drawable.ic_m3_info, Tr.t("사용법 다시 보기"), Tr.t("처음 실행할 때 나온 안내를 다시 봅니다"),
                 v -> startActivity(new Intent(this, OnboardingActivity.class)));
+        about.actionRow(io.github.moooooomin.key2.common.R.drawable.ic_m3_bolt, Tr.t("새로 생긴 기능"), Tr.t("최근 업데이트로 늘어난 기능만 모아 보기"),
+                v -> startActivity(new Intent(this, OnboardingActivity.class).putExtra(OnboardingActivity.EXTRA_NEWS, true)));
         about.actionRow(io.github.moooooomin.key2.common.R.drawable.ic_m3_tune, Tr.t("기본 설정 다시 하기"), Tr.t("처음 설정 단계를 다시 진행합니다"),
                 v -> startActivity(new Intent(this, SettingsActivity.class).putExtra(EXTRA_SETUP, true)));
         about.actionRow(io.github.moooooomin.key2.common.R.drawable.ic_m3_backup, Tr.t("백업 파일로 저장"),

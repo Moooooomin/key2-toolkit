@@ -32,6 +32,8 @@ public final class ToolkitPrefs {
 
     /** Set once the first-run tutorial was shown. */
     public static final String ONBOARDING_DONE = "onboarding_done";
+    /** The last "new features" guide shown (OnboardingActivity.NEWS). */
+    public static final String NEWS_SEEN = "news_seen";
 
     /**
      * Best effort: true when Android's "restricted settings" protection is still on for this app

@@ -348,6 +348,11 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
         }
         applySettings();
         feed.onResume();
+        if (LauncherPrefs.onboardingDone(this)
+                && LauncherPrefs.get(this).getInt(LauncherPrefs.NEWS_SEEN, 0) < OnboardingActivity.NEWS) {
+            // Updated: what is new, once (the guide notes that it was shown).
+            startActivity(new Intent(this, OnboardingActivity.class).putExtra(OnboardingActivity.EXTRA_NEWS, true));
+        }
         if (!editMode) workspace.settle();
         if (LauncherPrefs.weatherEnabled(this)) {
             weather.refreshIfStale();

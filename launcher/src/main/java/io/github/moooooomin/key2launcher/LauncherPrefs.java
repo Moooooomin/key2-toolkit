@@ -116,6 +116,8 @@ public final class LauncherPrefs {
 
     public static final String ONBOARDING_DONE = "onboarding_done";
     public static final String SETUP_DONE = "setup_done";
+    /** The last "new features" guide shown (OnboardingActivity.NEWS). */
+    public static final String NEWS_SEEN = "news_seen";
 
     /** Seed colors for the fixed color themes, index = THEME_COLOR - 1. */
     public static final int[] SEED_COLORS = {0xFF3A6EA5, 0xFF2E7D5B, 0xFF6B4FA0, 0xFFC0622B, 0xFFB0456A, 0xFF5F6B73};

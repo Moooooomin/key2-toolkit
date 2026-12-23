@@ -58,7 +58,8 @@ public class HubShotTest {
     public void setUp() {
         app = RuntimeEnvironment.getApplication();
         LauncherPrefs.get(app).edit().putBoolean(LauncherPrefs.ONBOARDING_DONE, true).putBoolean(LauncherPrefs.SETUP_DONE, true)
-                .putBoolean(LauncherPrefs.WEATHER_ENABLED, false).apply();
+                .putBoolean(LauncherPrefs.WEATHER_ENABLED, false)
+                .putInt(LauncherPrefs.NEWS_SEEN, io.github.moooooomin.key2launcher.onboarding.OnboardingActivity.NEWS).apply();
         app.getSharedPreferences("productivity", Context.MODE_PRIVATE).edit().putInt("tab", TAB_HUB).apply();
         FakeHubProvider.reset();
     }

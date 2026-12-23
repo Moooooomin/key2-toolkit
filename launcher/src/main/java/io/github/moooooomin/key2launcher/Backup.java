@@ -129,6 +129,9 @@ final class Backup {
                     }
                 }
             }
+            if (name.equals(LauncherPrefs.PREFS)) {   // the backup may be from before the guide shown last
+                e.putInt(LauncherPrefs.NEWS_SEEN, LauncherPrefs.get(context).getInt(LauncherPrefs.NEWS_SEEN, 0));
+            }
             e.commit();
         }
         return dropped;

@@ -31,7 +31,8 @@ public class HubActivity extends AppCompatActivity {
         SettingsScreen screen = new SettingsScreen(this, Tr.t("키보드 허브"), true);
         FeatureHelp.demo(screen, DemoView.HUB_SCENES);
         screen.note(Tr.t("KEY2 런처의 생산성 탭(오른쪽 끝 손잡이) → '알림'에서 J/K로 고르고, Enter로 열고, R로 그 자리에서 답장하고, D로 지웁니다. ")
-                + Tr.t("입력 중이 아닐 때 Speed 키만 누르고 있으면(Peek) 같은 알림이 잠깐 뜹니다."));
+                + Tr.t("입력 중이 아닐 때 Speed 키만 누르고 있으면(Peek) 같은 알림이 잠깐 뜹니다. ")
+                + Tr.t("홈 화면에 위젯 'KEY2 허브'를 놓으면 최근 알림이 거기에도 나옵니다."));
         SettingsScreen.Group g = screen.group(null);
         android.view.View sw = g.switchRow(R.drawable.ic_m3_sms, Tr.t("키보드 허브 사용"), "", HubStore.enabled(this), (b, on) -> {
             HubStore.setEnabled(this, on);

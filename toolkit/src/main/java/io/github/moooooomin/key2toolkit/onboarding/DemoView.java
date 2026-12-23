@@ -30,10 +30,10 @@ public final class DemoView extends View {
     public static final int POINTER = 0, SCROLL = 1, SPEED_TOGGLE = 2, TEXT_CURSOR = 3, INDICATOR = 4, SHORTCUT = 5,
             COMMAND = 6, EXPAND = 7, DOTS = 8, APP_KEYS = 9, PC_LAYER = 10, STICKY = 11, SELECT = 12, PEEK = 13,
             SHADE = 14, HUB = 15, REMAP = 16, LANG_KEY = 17, CALC = 18, CONTACT = 19, ACCESSIBILITY = 20, SNIPPET = 21,
-            RESTRICTED = 22, SHADE_PAD = 23, MACRO = 24, CLIP = 25, GLANCE = 26;
+            RESTRICTED = 22, SHADE_PAD = 23, MACRO = 24, CLIP = 25, GLANCE = 26, TOKENS = 27, SHADE_AUTO = 28;
     /** Every feature's scene, for an overview. */
     public static final int[] ALL = {INDICATOR, LANG_KEY, SHORTCUT, COMMAND, APP_KEYS, PC_LAYER, POINTER, SCROLL, TEXT_CURSOR,
-            SELECT, STICKY, EXPAND, PEEK, HUB, SHADE, DOTS};
+            SELECT, STICKY, EXPAND, PEEK, HUB, SHADE, DOTS, MACRO, CLIP, GLANCE};
     /** The touch pad's scenes, in order. */
     public static final int[] TOUCHPAD = {POINTER, SCROLL, SPEED_TOGGLE, TEXT_CURSOR, SELECT};
     /** Keys inside apps: single keys and the PC key layer. */
@@ -44,10 +44,12 @@ public final class DemoView extends View {
     public static final int[] SPEED_SCENES = {SHORTCUT, COMMAND};
     /** The command palette: apps, arithmetic, contacts. */
     public static final int[] COMMAND_SCENES = {COMMAND, CALC, CONTACT};
-    /** Text expansion: an emoji and a longer text. */
-    public static final int[] TEXT_SCENES = {EXPAND, SNIPPET};
-    /** The privacy shade: its handle, and (when set) the touch pad moving the band. */
-    public static final int[] SHADE_SCENES = {SHADE, SHADE_PAD};
+    /** Text expansion: an emoji, a longer text, and places filled in (the date, the caret). */
+    public static final int[] TEXT_SCENES = {EXPAND, SNIPPET, TOKENS};
+    /** The privacy shade: its handle, (when set) the touch pad moving the band, and coming up by itself in chosen apps. */
+    public static final int[] SHADE_SCENES = {SHADE, SHADE_PAD, SHADE_AUTO};
+    /** One key for several steps, the copied texts, and the screen lighting up for a notification. */
+    public static final int[] MORE_SCENES = {MACRO, CLIP, GLANCE};
     /** The keyboard Hub in the launcher and Peek, which shows the same notifications. */
     public static final int[] HUB_SCENES = {HUB, PEEK};
 
@@ -90,9 +92,11 @@ public final class DemoView extends View {
             {Tr.t("키 매크로"), Tr.t("키 하나로 정해 둔 일을 순서대로 합니다. 예: 인사말을 넣고, Enter로 보내고, 홈으로 갑니다.")},
             {Tr.t("클립보드 기록"), Tr.t("Sym + V를 누르면 최근에 복사한 글이 나옵니다. J/K로 고르고 Enter를 누르면 붙여넣습니다.")},
             {Tr.t("알림 잠깐 보기"), Tr.t("화면이 꺼져 있을 때 알림이 오면 시계와 앱 아이콘이 몇 초 동안 어둡게 켜졌다가 꺼집니다.")},
+            {Tr.t("날짜 · 커서 넣기"), Tr.t("상용구에 {날짜}를 넣으면 오늘 날짜로 바뀌고, {커서}를 넣은 자리에 커서가 갑니다. {시간}과 {클립보드}도 됩니다.")},
+            {Tr.t("앱별 자동 켜기"), Tr.t("고른 앱(예: 은행)을 열면 셰이드가 저절로 켜지고, 다른 앱으로 나가면 꺼집니다.")},
     };
     private static final float[] SECONDS = {6f, 5f, 4.5f, 5.5f, 7f, 4.6f, 5.4f, 4.8f, 5f, 6.4f, 6f, 6f, 5f, 5f, 5.4f, 6.4f, 4.6f,
-            6.4f, 5.2f, 5.8f, 8.5f, 4.8f, 6f, 6.4f, 6f, 6f, 5.4f};
+            6.4f, 5.2f, 5.8f, 8.5f, 4.8f, 6f, 6.4f, 6f, 6f, 5.4f, 5.6f, 5.6f};
     /** Section headers in the drawn Settings screens (dark, like the phone's). */
     private static final int SETTINGS_ACCENT = 0xFFD0BCFF;
     /** The conversation the privacy shade's touch pad scene scrolls through. */
@@ -272,6 +276,8 @@ public final class DemoView extends View {
             case MACRO: macroScene(canvas, t); break;
             case CLIP: clipScene(canvas, t); break;
             case GLANCE: glanceScene(canvas, t); break;
+            case TOKENS: tokensScene(canvas, t); break;
+            case SHADE_AUTO: shadeAutoScene(canvas, t); break;
             default: expandScene(canvas, t); break;
         }
         canvas.restore();
@@ -822,6 +828,48 @@ public final class DemoView extends View {
     }
 
     /** The first part of {@code s}, {@code k} (0..1) of the way through typing it. */
+    /** ";보고" becomes "12/23 보고: " with the date filled in and the caret where {커서} was. */
+    private void tokensScene(Canvas c, float t) {
+        messageScreen(c, "", 0f);
+        String key = Tr.t(";보고");
+        boolean done = t > 0.52f;
+        String before = Tr.t("12월 23일 보고: "), after = Tr.t(" 끝.");
+        if (!done) {
+            composeText(c, typing(key, seg(t, 0.08f, 0.42f)));
+        } else {
+            composeText(c, before + typing(Tr.t("완료"), seg(t, 0.66f, 0.82f)), after);
+        }
+        if (t < 0.9f) chip(c, key + " = " + Tr.t("{날짜} 보고: {커서} 끝."), SCREEN.centerX(), SCREEN.bottom - u(130));
+    }
+
+    /** Opening a chosen app brings the shade up by itself; back on the home screen it is gone. */
+    private void shadeAutoScene(Canvas c, float t) {
+        float open = ease(seg(t, 0.16f, 0.24f)) * (1f - ease(seg(t, 0.8f, 0.86f)));
+        homeIcons(c);
+        float ix = SCREEN.left + SCREEN.width() / 4f * 1.5f, iy = SCREEN.bottom - u(70);
+        tap(c, ix, iy, bump(t, 0.06f, 0.18f));
+        if (open <= 0f) return;
+        c.save();
+        c.scale(open, open, ix, iy);
+        p.setColor(0xFF14241B);
+        c.drawRect(SCREEN, p);
+        statusBar(c);
+        label(c, Tr.t("은행"), SCREEN.left + u(20), SCREEN.top + u(62), u(20), 0xFFE3E3E3, false);
+        String[][] rows = {{Tr.t("월급"), "+ 2,500,000"}, {Tr.t("커피"), "- 4,500"}, {Tr.t("교통"), "- 1,450"}, {Tr.t("책"), "- 18,000"}, {Tr.t("점심"), "- 9,000"}};
+        for (int i = 0; i < rows.length; i++) {
+            float y = SCREEN.top + u(100 + 62 * i);
+            p.setColor(0xFF22382B);
+            r.set(SCREEN.left + u(14), y, SCREEN.right - u(14), y + u(52));
+            c.drawRoundRect(r, u(14), u(14), p);
+            label(c, rows[i][0], r.left + u(18), r.centerY() + u(6), u(16), 0xFFE3E3E3, false);
+            label(c, rows[i][1], r.right - u(70), r.centerY() + u(6), u(16), 0xFFB7E4C7, true);
+        }
+        float on = ease(seg(t, 0.28f, 0.38f));
+        if (on > 0f) shadeBand(c, SCREEN.top + u(190), on);
+        c.restore();
+        if (t > 0.32f && t < 0.76f) chip(c, Tr.t("저절로 켜짐"), SCREEN.centerX(), SCREEN.bottom - u(110));
+    }
+
     private static String typing(String s, float k) {
         return k <= 0f ? "" : s.substring(0, Math.min(s.length(), (int) (k * s.length() + 0.99f)));
     }
@@ -1157,6 +1205,11 @@ public final class DemoView extends View {
 
     /** The compose field with this text and a caret after it. */
     private void composeText(Canvas c, String s) {
+        composeText(c, s, "");
+    }
+
+    /** The same with more text after the caret. */
+    private void composeText(Canvas c, String s, String after) {
         p.setColor(0xFF2D2F31);
         r.set(SCREEN.left + u(12), SCREEN.bottom - u(70) - composeLift, SCREEN.right - u(60), SCREEN.bottom - u(22) - composeLift);
         c.drawRoundRect(r, u(24), u(24), p);
@@ -1167,6 +1220,7 @@ public final class DemoView extends View {
         p.setColor(accent);
         c.drawRect(cx, ty - u(16), cx + u(2), ty + u(4), p);
         c.drawCircle(SCREEN.right - u(34), SCREEN.bottom - u(46) - composeLift, u(20), p);
+        if (!after.isEmpty()) label(c, after, cx + u(2), ty, u(16), 0xFFE3E3E3, false);
     }
 
     /** Like {@link #label} (left aligned), cut with "…" to fit {@code max}. */
@@ -1357,6 +1411,12 @@ public final class DemoView extends View {
                 break;
             }
             case GLANCE:
+            case SHADE_AUTO:
+                break;
+            case TOKENS:
+                typingKeys(c, t, 0.08f, 0.42f);
+                glow(c, SPACE, bump(t, 0.44f, 0.54f));
+                typingKeys(c, t, 0.66f, 0.82f);
                 break;
             case SNIPPET:
             case EXPAND: {

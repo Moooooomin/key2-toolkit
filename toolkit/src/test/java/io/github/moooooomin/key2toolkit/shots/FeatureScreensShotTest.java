@@ -109,8 +109,8 @@ public class FeatureScreensShotTest {
         Activity activity = Robolectric.buildActivity(io.github.moooooomin.key2toolkit.onboarding.OnboardingActivity.class).setup().get();
         int[] scenes = {DemoView.INDICATOR, DemoView.LANG_KEY, DemoView.CALC, DemoView.CONTACT, DemoView.ACCESSIBILITY,
                 DemoView.SNIPPET, DemoView.RESTRICTED, DemoView.COMMAND, DemoView.SHADE_PAD, DemoView.SHADE,
-                DemoView.MACRO, DemoView.CLIP, DemoView.GLANCE};
-        float[] seconds = {7f, 6.4f, 5.2f, 5.8f, 8.5f, 4.8f, 6f, 5.4f, 6.4f, 5.4f, 6f, 6f, 5.4f};
+                DemoView.MACRO, DemoView.CLIP, DemoView.GLANCE, DemoView.TOKENS, DemoView.SHADE_AUTO};
+        float[] seconds = {7f, 6.4f, 5.2f, 5.8f, 8.5f, 4.8f, 6f, 5.4f, 6.4f, 5.4f, 6f, 6f, 5.4f, 5.6f, 5.6f};
         float[][] at = {
             {0.12f, 0.3f, 0.5f, 0.6f, 0.85f, 0.95f},
             {0.1f, 0.32f, 0.46f, 0.6f, 0.75f, 0.9f},
@@ -125,6 +125,8 @@ public class FeatureScreensShotTest {
             {0.05f, 0.2f, 0.4f, 0.6f, 0.8f, 0.97f},
             {0.05f, 0.15f, 0.35f, 0.5f, 0.66f, 0.85f},
             {0.1f, 0.23f, 0.4f, 0.6f, 0.84f, 0.95f},
+            {0.05f, 0.25f, 0.45f, 0.58f, 0.76f, 0.95f},
+            {0.1f, 0.2f, 0.3f, 0.5f, 0.83f, 0.95f},
         };
         int w = 300, h = 621;
         for (int i = 0; i < scenes.length; i++) {

@@ -177,6 +177,7 @@
 
         <activity
             android:name=".onboarding.OnboardingActivity"
+            android:screenOrientation="portrait"
             android:exported="false"
             android:label="@string/label_onboarding"
             android:theme="@style/Theme.Key2Launcher.Settings" />

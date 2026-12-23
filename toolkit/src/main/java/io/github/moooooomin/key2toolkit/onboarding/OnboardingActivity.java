@@ -42,7 +42,13 @@ import io.github.moooooomin.key2.common.Tr;
  */
 public class OnboardingActivity extends AppCompatActivity {
 
-    private static final int SETUP_NONE = 0, SETUP_IME = 1, SETUP_KEYS = 2, SETUP_TOUCHPAD = 3, SETUP_TEXT = 4, SETUP_DOTS = 5;
+    private static final int SETUP_NONE = 0, SETUP_IME = 1, SETUP_KEYS = 2, SETUP_TOUCHPAD = 3, SETUP_TEXT = 4, SETUP_DOTS = 5,
+            SETUP_MORE = 6;
+
+    /** Shows only the pages of {@link #NEW_PAGES}: once after an update, or from the main screen. */
+    public static final String EXTRA_NEWS = "news";
+    /** Goes up by one whenever {@link #NEW_PAGES} changes, so people who update see them once. */
+    public static final int NEWS = 1;
 
     private static final String[][] PAGES = {
         {Tr.t("KEY2 툴킷"),
@@ -58,11 +64,13 @@ public class OnboardingActivity extends AppCompatActivity {
         {Tr.t("키 편의 기능 · Peek"),
             Tr.t("Shift · Alt를 한 번 톡 누르면 다음 글자에만 적용되고(두 번이면 고정), 잘 안 쓰는 키를 다른 키로 바꿉니다. 입력 중이 아닐 때 Speed 키만 누르고 있으면 최근 알림이 잠깐 뜹니다.")},
         {Tr.t("텍스트 확장"),
-            Tr.t("':웃음'처럼 정해 둔 말을 치고 띄어쓰면 지정한 글로 바뀝니다. 비밀번호 칸은 건너뛰고, 입력한 글은 저장하거나 보내지 않습니다.")},
+            Tr.t("':웃음'처럼 정해 둔 말을 치고 띄어쓰면 지정한 글로 바뀝니다. {날짜}, {커서}를 넣어 두면 오늘 날짜와 커서 자리로 채워집니다. 비밀번호 칸은 건너뛰고, 입력한 글은 저장하거나 보내지 않습니다.")},
         {Tr.t("프라이버시 셰이드"),
-            Tr.t("화면을 어둡게 가리고 띠 하나만 보이게 해서 옆 사람이 못 보게 합니다. 빠른 설정 타일이나 툴킷 아이콘을 길게 눌러 켭니다.")},
+            Tr.t("화면을 어둡게 가리고 띠 하나만 보이게 해서 옆 사람이 못 보게 합니다. Speed + Sym이나 빠른 설정 타일로 켜고 끄며, 은행 앱처럼 고른 앱에서만 저절로 켜지게 할 수도 있습니다.")},
+        {Tr.t("매크로 · 클립보드 · 알림 화면"),
+            Tr.t("키 하나로 여러 일을 순서대로 하고(키 매크로), 최근에 복사한 글을 Sym + V로 골라 붙여넣고(Shizuku 필요), 꺼진 화면을 알림이 올 때 잠깐 켭니다. 쓸 것만 켜세요.")},
         {Tr.t("KEY2 런처와 함께"),
-            Tr.t("알림 접근을 허용하면 KEY2 런처 아이콘에 새 알림 점과 개수가 뜹니다(알림 내용은 '키보드 허브'를 켰을 때만 읽음).런처의 화면 끄기 · 최근 앱 · 스크린샷 제스처도 툴킷이 대신 합니다.")},
+            Tr.t("알림 접근을 허용하면 KEY2 런처 아이콘에 새 알림 점이 뜹니다. '키보드 허브'를 켜면 알림을 생산성 탭과 홈 화면 위젯 'KEY2 허브'에서 봅니다(이때만 내용을 읽음). 런처의 화면 끄기 · 최근 앱 · 스크린샷 제스처도 툴킷이 대신 합니다.")},
         {Tr.t("준비됐습니다"),
             Tr.t("켜 둔 기능은 바로 동작합니다. 나중에 툴킷 화면에서 하나씩 켜고 끌 수 있고, 이 안내도 다시 볼 수 있습니다.")},
     };
@@ -75,15 +83,24 @@ public class OnboardingActivity extends AppCompatActivity {
         DemoView.TWEAK_SCENES,
         DemoView.TEXT_SCENES,
         DemoView.SHADE_SCENES,
+        DemoView.MORE_SCENES,
         {DemoView.DOTS, DemoView.HUB},
         DemoView.ALL,
     };
     private static final int[] SETUP = {SETUP_NONE, SETUP_IME, SETUP_KEYS, SETUP_KEYS, SETUP_TOUCHPAD, SETUP_KEYS, SETUP_TEXT,
-            SETUP_NONE, SETUP_DOTS, SETUP_NONE};
+            SETUP_NONE, SETUP_MORE, SETUP_DOTS, SETUP_NONE};
+    /** The pages with something new, by their place in {@link #PAGES}. */
+    private static final int[] NEW_PAGES = {8, 7, 6};
+    /** Their scenes, what is new first. */
+    private static final int[][] NEW_SCENES = {DemoView.MORE_SCENES, {DemoView.SHADE_AUTO, DemoView.SHADE}, {DemoView.TOKENS, DemoView.EXPAND}};
+
+    /** The pages shown, by their place in {@link #PAGES}; {@link #page} counts in it. */
+    private int[] order;
+    private boolean news;
 
     private DemoView demo;
     private TextView title, body, state;
-    private MaterialButton action, extra, next, back, skip;
+    private MaterialButton action, extra, third, next, back, skip;
     private LinearLayout dots;
     private GestureDetector swipes;
     private int page;
@@ -92,6 +109,10 @@ public class OnboardingActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         getWindow().setDecorFitsSystemWindows(false);
+        news = getIntent().getBooleanExtra(EXTRA_NEWS, false);
+        order = new int[news ? NEW_PAGES.length : PAGES.length];
+        for (int i = 0; i < order.length; i++) order[i] = news ? NEW_PAGES[i] : i;
+        if (news) ToolkitPrefs.get(this).edit().putInt(ToolkitPrefs.NEWS_SEEN, NEWS).apply();
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -103,9 +124,15 @@ public class OnboardingActivity extends AppCompatActivity {
         skip.setOnClickListener(v -> finishTutorial());
         top.addView(skip, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.END | Gravity.CENTER_VERTICAL));
+        if (news) {
+            TextView what = M3.textView(this, Tr.t("새로 생긴 기능"), R.attr.textAppearanceTitleMedium, R.attr.colorPrimary);
+            what.setPadding(M3.dp(this, 24), 0, 0, 0);
+            top.addView(what, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                    Gravity.START | Gravity.CENTER_VERTICAL));
+        }
         root.addView(top, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, M3.dp(this, 52)));
 
-        demo = new DemoView(this, SCENES[0], false);
+        demo = new DemoView(this, SCENES[order[0]], false);
         root.addView(demo, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         title = M3.textView(this, "", R.attr.textAppearanceHeadlineSmall, R.attr.colorOnSurface);
@@ -129,6 +156,8 @@ public class OnboardingActivity extends AppCompatActivity {
         extra = new MaterialButton(this, null, R.attr.borderlessButtonStyle);
         buttons.addView(action);
         buttons.addView(extra);
+        third = new MaterialButton(this, null, R.attr.borderlessButtonStyle);
+        buttons.addView(third);
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         bp.topMargin = M3.dp(this, 4);
         root.addView(buttons, bp);
@@ -142,7 +171,7 @@ public class OnboardingActivity extends AppCompatActivity {
         bottom.addView(back);
         dots = new LinearLayout(this);
         dots.setGravity(Gravity.CENTER);
-        for (int i = 0; i < PAGES.length; i++) {
+        for (int i = 0; i < order.length; i++) {
             View dot = new View(this);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(M3.dp(this, 8), M3.dp(this, 8));
             lp.setMargins(M3.dp(this, 3), 0, M3.dp(this, 3), 0);
@@ -150,8 +179,9 @@ public class OnboardingActivity extends AppCompatActivity {
         }
         bottom.addView(dots, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         next = new MaterialButton(this, null, R.attr.materialButtonStyle);
+        next.setFocusedByDefault(true);   // the first key press moves the focus here, not to "건너뛰기": Enter goes on
         next.setOnClickListener(v -> {
-            if (page == PAGES.length - 1) finishTutorial(); else show(page + 1);
+            if (page == order.length - 1) finishTutorial(); else show(page + 1);
         });
         bottom.addView(next);
         root.addView(bottom, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -190,9 +220,9 @@ public class OnboardingActivity extends AppCompatActivity {
 
     private void show(int index) {
         int was = page;
-        page = Math.max(0, Math.min(PAGES.length - 1, index));
-        title.setText(PAGES[page][0]);
-        body.setText(PAGES[page][1]);
+        page = Math.max(0, Math.min(order.length - 1, index));
+        title.setText(PAGES[order[page]][0]);
+        body.setText(PAGES[order[page]][1]);
         if (was != page || demo.getTag() == null) {
             demo.setTag(page);
             title.setAlpha(0f);
@@ -201,8 +231,8 @@ public class OnboardingActivity extends AppCompatActivity {
             body.animate().alpha(1f).setDuration(220).start();
             shownScenes = null;   // showSetup below picks them
         }
-        boolean last = page == PAGES.length - 1;
-        next.setText(last ? Tr.t("시작") : Tr.t("다음"));
+        boolean last = page == order.length - 1;
+        next.setText(last ? (news ? Tr.t("닫기") : Tr.t("시작")) : Tr.t("다음"));
         back.setVisibility(page == 0 ? View.INVISIBLE : View.VISIBLE);
         skip.setVisibility(last ? View.INVISIBLE : View.VISIBLE);
         for (int i = 0; i < dots.getChildCount(); i++) {
@@ -221,14 +251,14 @@ public class OnboardingActivity extends AppCompatActivity {
     /** This page's scenes, followed by how to turn its service on while it is off. */
     private void showScenes(int setup) {
         Class<? extends AccessibilityService> service = setup == SETUP_IME ? ImeIndicatorService.class
-                : setup == SETUP_KEYS ? KeyShortcutService.class
+                : setup == SETUP_KEYS || setup == SETUP_MORE ? KeyShortcutService.class
                 : setup == SETUP_TOUCHPAD ? TouchpadService.class
                 : setup == SETUP_TEXT ? TextExpandService.class : null;
         int label = setup == SETUP_IME ? io.github.moooooomin.key2toolkit.R.string.service_label
-                : setup == SETUP_KEYS ? io.github.moooooomin.key2toolkit.R.string.keys_label
+                : setup == SETUP_KEYS || setup == SETUP_MORE ? io.github.moooooomin.key2toolkit.R.string.keys_label
                 : setup == SETUP_TOUCHPAD ? io.github.moooooomin.key2toolkit.R.string.touchpad_label
                 : io.github.moooooomin.key2toolkit.R.string.text_label;
-        int[] scenes = FeatureHelp.withGuide(this, SCENES[page], service);
+        int[] scenes = FeatureHelp.withGuide(this, news ? NEW_SCENES[page] : SCENES[order[page]], service);
         if (!java.util.Arrays.equals(scenes, shownScenes)) {
             shownScenes = scenes;
             demo.setServiceLabel(getString(label));
@@ -240,10 +270,12 @@ public class OnboardingActivity extends AppCompatActivity {
 
     /** The state line and buttons of this page's switch. */
     private void showSetup() {
-        int setup = SETUP[page];
+        int setup = SETUP[order[page]];
         showScenes(setup);
         boolean restricted = ToolkitPrefs.restrictedByAndroid(this);
         extra.setVisibility(View.GONE);
+        third.setVisibility(View.GONE);
+        action.setEnabled(true);
         action.setVisibility(View.VISIBLE);
         state.setVisibility(View.VISIBLE);
         switch (setup) {
@@ -296,13 +328,24 @@ public class OnboardingActivity extends AppCompatActivity {
                 }
                 break;
             }
+            case SETUP_MORE: {
+                // Three features, each with its own screen: what is on, and a button to each.
+                int macros = io.github.moooooomin.key2toolkit.macro.MacroStore.all(this).size();
+                state.setText(Tr.t("매크로 ") + (macros == 0 ? Tr.t("없음") : macros + Tr.t("개"))
+                        + Tr.t(" · 클립보드 ") + onOff(io.github.moooooomin.key2toolkit.clip.ClipStore.enabled(this))
+                        + Tr.t(" · 알림 화면 ") + onOff(io.github.moooooomin.key2toolkit.glance.Glance.enabled(this)));
+                opens(action, Tr.t("매크로"), io.github.moooooomin.key2toolkit.macro.MacrosActivity.class);
+                opens(extra, Tr.t("클립보드"), io.github.moooooomin.key2toolkit.clip.ClipHistoryActivity.class);
+                opens(third, Tr.t("알림 화면"), io.github.moooooomin.key2toolkit.glance.GlanceActivity.class);
+                break;
+            }
             default:
-                if (page == 0 && restricted) {
+                if (order[page] == 0 && restricted) {
                     state.setText(Tr.t("이 폰에서는 먼저 '제한된 설정'을 허용해야 기능을 켤 수 있습니다"));
                     action.setEnabled(true);
                     action.setText(Tr.t("방법 보기"));
                     action.setOnClickListener(v -> openAppInfo());
-                } else if (page == PAGES.length - 1) {
+                } else if (order[page] == PAGES.length - 1) {
                     state.setText(summary());
                     action.setVisibility(View.GONE);
                 } else {
@@ -311,6 +354,16 @@ public class OnboardingActivity extends AppCompatActivity {
                 }
                 break;
         }
+    }
+
+    private static String onOff(boolean on) {
+        return on ? Tr.t("켜짐") : Tr.t("꺼짐");
+    }
+
+    private void opens(MaterialButton button, String label, Class<?> screen) {
+        button.setVisibility(View.VISIBLE);
+        button.setText(label);
+        button.setOnClickListener(v -> startActivity(new Intent(this, screen)));
     }
 
     private void serviceRow(boolean on, boolean restricted, String label) {
@@ -373,7 +426,7 @@ public class OnboardingActivity extends AppCompatActivity {
     }
 
     private void finishTutorial() {
-        ToolkitPrefs.get(this).edit().putBoolean(ToolkitPrefs.ONBOARDING_DONE, true).apply();
+        ToolkitPrefs.get(this).edit().putBoolean(ToolkitPrefs.ONBOARDING_DONE, true).putInt(ToolkitPrefs.NEWS_SEEN, NEWS).apply();
         finish();
     }
 
@@ -389,7 +442,7 @@ public class OnboardingActivity extends AppCompatActivity {
             case KeyEvent.KEYCODE_ENTER:
             case KeyEvent.KEYCODE_SPACE:
             case KeyEvent.KEYCODE_DPAD_RIGHT:
-                if (page == PAGES.length - 1) finishTutorial(); else show(page + 1);
+                if (page == order.length - 1) finishTutorial(); else show(page + 1);
                 return true;
             case KeyEvent.KEYCODE_DPAD_LEFT:
             case KeyEvent.KEYCODE_DEL:

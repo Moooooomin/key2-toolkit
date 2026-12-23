@@ -11,8 +11,8 @@ android {
         applicationId 'io.github.moooooomin.key2launcher'
         minSdk rootProject.ext.minSdk
         targetSdk rootProject.ext.targetSdk
-        versionCode 22
-        versionName '0.8.0'
+        versionCode 23
+        versionName '0.8.1'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

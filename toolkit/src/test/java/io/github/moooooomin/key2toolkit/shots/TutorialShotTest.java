@@ -46,11 +46,44 @@ public class TutorialShotTest {
     public void tutorialPages() throws Exception {
         OnboardingActivity activity = Robolectric.buildActivity(OnboardingActivity.class).setup().get();
         View decor = activity.getWindow().getDecorView();
-        for (int page = 0; page < 10; page++) {
+        for (int page = 0; page < 11; page++) {
             idle(2600);
             save(decor, "toolkit_tutorial_" + page + ".png");
             activity.onKeyUp(KeyEvent.KEYCODE_DPAD_RIGHT, new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_RIGHT));
         }
+    }
+
+    /** The first key press gives the focus to the button that goes on, so Enter never skips the guide. */
+    @Test
+    public void enterGoesOn() {
+        OnboardingActivity guide = Robolectric.buildActivity(OnboardingActivity.class).setup().get();
+        java.util.ArrayList<View> found = new java.util.ArrayList<>();
+        guide.getWindow().getDecorView().findViewsWithText(found, "다음", View.FIND_VIEWS_WITH_TEXT);
+        org.junit.Assert.assertEquals(1, found.size());
+        org.junit.Assert.assertTrue(found.get(0).isFocusedByDefault());
+    }
+
+    /** After an update the guide shows the new pages only, once. */
+    @Test
+    public void newsAfterAnUpdate() throws Exception {
+        android.app.Application app = org.robolectric.RuntimeEnvironment.getApplication();
+        io.github.moooooomin.key2toolkit.ToolkitPrefs.get(app).edit()
+                .putBoolean(io.github.moooooomin.key2toolkit.ToolkitPrefs.ONBOARDING_DONE, true).apply();
+        Robolectric.buildActivity(io.github.moooooomin.key2toolkit.MainActivity.class).setup();
+        android.content.Intent opened = shadowOf(app).getNextStartedActivity();
+        org.junit.Assert.assertNotNull(opened);
+        org.junit.Assert.assertTrue(opened.getBooleanExtra(OnboardingActivity.EXTRA_NEWS, false));
+        OnboardingActivity guide = Robolectric.buildActivity(OnboardingActivity.class, opened).setup().get();
+        idle(2600);
+        save(guide.getWindow().getDecorView(), "toolkit_news.png");
+        for (int i = 0; i < 3; i++) {
+            org.junit.Assert.assertFalse(guide.isFinishing());
+            guide.onKeyUp(KeyEvent.KEYCODE_DPAD_RIGHT, new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_RIGHT));
+        }
+        org.junit.Assert.assertTrue(guide.isFinishing());
+        while (shadowOf(app).getNextStartedActivity() != null) { }
+        Robolectric.buildActivity(io.github.moooooomin.key2toolkit.MainActivity.class).setup();
+        org.junit.Assert.assertNull(shadowOf(app).getNextStartedActivity());
     }
 
     /** The newer features' scenes, each at six moments, as one sheet per scene (looked at by hand). */

@@ -99,11 +99,20 @@ public class MainActivity extends AppCompatActivity {
                 v -> io.github.moooooomin.key2.common.CrashLog.copy(this, Tr.t("복사했습니다")));
         help.actionRow(R.drawable.ic_m3_info, Tr.t("사용법 다시 보기"), Tr.t("기능마다 움직이는 그림과 켜는 방법"),
                 v -> startActivity(new Intent(this, io.github.moooooomin.key2toolkit.onboarding.OnboardingActivity.class)));
+        help.actionRow(R.drawable.ic_m3_bolt, Tr.t("새로 생긴 기능"), Tr.t("최근 업데이트로 늘어난 기능만 모아 보기"), v -> openNews());
 
         setContentView(screen.root);
         if (savedInstanceState == null && !ToolkitPrefs.get(this).getBoolean(ToolkitPrefs.ONBOARDING_DONE, false)) {
             startActivity(new Intent(this, io.github.moooooomin.key2toolkit.onboarding.OnboardingActivity.class));
+        } else if (savedInstanceState == null && ToolkitPrefs.get(this).getInt(ToolkitPrefs.NEWS_SEEN, 0)
+                < io.github.moooooomin.key2toolkit.onboarding.OnboardingActivity.NEWS) {
+            openNews();   // updated: what is new, once
         }
+    }
+
+    private void openNews() {
+        startActivity(new Intent(this, io.github.moooooomin.key2toolkit.onboarding.OnboardingActivity.class)
+                .putExtra(io.github.moooooomin.key2toolkit.onboarding.OnboardingActivity.EXTRA_NEWS, true));
     }
 
     @Override
