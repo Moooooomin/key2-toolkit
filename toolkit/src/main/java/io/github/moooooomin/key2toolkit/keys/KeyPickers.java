@@ -27,7 +27,7 @@ import io.github.moooooomin.key2toolkit.touchpad.MouseBridge;
 import io.github.moooooomin.key2.common.Tr;
 
 /** Dialogs shared by the key screens: press a key, pick an action, pick an app. */
-final class KeyPickers {
+public final class KeyPickers {
 
     private KeyPickers() {
     }
@@ -36,7 +36,7 @@ final class KeyPickers {
      * Waits for one key press (not a modifier) and reports its key code, plus {@link AppKeys#SHIFT}
      * when Shift was held and {@code withShift} is true.
      */
-    static void captureKey(Activity activity, String title, String hint, boolean withShift, IntConsumer done) {
+    public static void captureKey(Activity activity, String title, String hint, boolean withShift, IntConsumer done) {
         TextView prompt = M3.textView(activity, hint, R.attr.textAppearanceBodyLarge, R.attr.colorOnSurfaceVariant);
         prompt.setGravity(Gravity.CENTER);
         LinearLayout box = new LinearLayout(activity);
@@ -59,7 +59,7 @@ final class KeyPickers {
     }
 
     /** Picks one of {@code choices} (shown with {@code names}); {@code extra} adds a last item (e.g. "지우기") reported as null. */
-    static void pick(Activity activity, String title, List<String> choices, java.util.function.Function<String, String> names,
+    public static void pick(Activity activity, String title, List<String> choices, java.util.function.Function<String, String> names,
                      String current, String extra, Consumer<String> done) {
         List<String> labels = new ArrayList<>();
         int checked = -1;
@@ -81,7 +81,7 @@ final class KeyPickers {
     }
 
     /** Picks an installed app with a launcher icon; type to filter. */
-    static void pickApp(Activity activity, Consumer<String> done) {
+    public static void pickApp(Activity activity, Consumer<String> done) {
         PackageManager pm = activity.getPackageManager();
         List<ResolveInfo> found = pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0);
         List<AppChoice> apps = new ArrayList<>();
@@ -110,7 +110,7 @@ final class KeyPickers {
     }
 
     /** The app's name, or the package name when it is gone. */
-    static String appLabel(Activity activity, String pkg) {
+    public static String appLabel(Activity activity, String pkg) {
         try {
             PackageManager pm = activity.getPackageManager();
             return pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString();

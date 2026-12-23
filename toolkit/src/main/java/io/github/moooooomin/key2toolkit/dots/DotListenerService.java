@@ -68,7 +68,12 @@ public class DotListenerService extends NotificationListenerService {
         refreshSoon();
     }
 
-    @Override public void onNotificationPosted(StatusBarNotification sbn, RankingMap rankingMap) { changed(sbn); }
+    @Override
+    public void onNotificationPosted(StatusBarNotification sbn, RankingMap rankingMap) {
+        changed(sbn);
+        io.github.moooooomin.key2toolkit.glance.Glance.posted(this, sbn, rankingMap);   // does nothing unless turned on
+    }
+
     @Override public void onNotificationRemoved(StatusBarNotification sbn, RankingMap rankingMap) { changed(sbn); }
     @Override public void onNotificationRankingUpdate(RankingMap rankingMap) { refreshSoon(); }
 

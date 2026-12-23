@@ -10,6 +10,7 @@ public class ToolkitApp extends Application {
     public void onCreate() {
         super.onCreate();
         io.github.moooooomin.key2.common.CrashLog.install(this);
+        io.github.moooooomin.key2toolkit.hub.HubStore.addListener(() -> io.github.moooooomin.key2toolkit.hub.HubWidget.refreshAll(this));
         DynamicColors.applyToActivitiesIfAvailable(this);
     }
 

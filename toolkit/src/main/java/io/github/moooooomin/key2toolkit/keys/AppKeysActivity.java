@@ -154,11 +154,14 @@ public class AppKeysActivity extends AppCompatActivity {
 
     private static String defaultsSummary(int layer) {
         return layer == AppKeys.SINGLE ? Tr.t("Space 한 화면 아래 · Shift+Space 위 · T 맨 위 · B 맨 아래")
-                : Tr.t("Q Esc · E Tab · W A S D 방향키 · R/F Page Up/Down · T/G Home/End · X Delete");
+                : Tr.t("Q Esc · E Tab · W A S D 방향키 · R/F Page Up/Down · T/G Home/End · X Delete · V 클립보드");
     }
 
     private void pickAction(String app, int layer, int key, String current) {
         List<String> actions = AppKeys.actions();
+        for (String macro : io.github.moooooomin.key2toolkit.macro.MacroStore.all(this).keySet()) {
+            actions.add(io.github.moooooomin.key2toolkit.macro.MacroStore.action(macro));
+        }
         KeyPickers.pick(this, AppKeys.keyName(key) + Tr.t(" 키"), actions, AppKeys::actionName, current,
                 current != null ? Tr.t("이 키 지우기") : null, action -> {
                     Map<Integer, String> keys = new LinkedHashMap<>(AppKeys.map(this, app, layer));

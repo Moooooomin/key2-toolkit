@@ -30,7 +30,7 @@ public final class DemoView extends View {
     public static final int POINTER = 0, SCROLL = 1, SPEED_TOGGLE = 2, TEXT_CURSOR = 3, INDICATOR = 4, SHORTCUT = 5,
             COMMAND = 6, EXPAND = 7, DOTS = 8, APP_KEYS = 9, PC_LAYER = 10, STICKY = 11, SELECT = 12, PEEK = 13,
             SHADE = 14, HUB = 15, REMAP = 16, LANG_KEY = 17, CALC = 18, CONTACT = 19, ACCESSIBILITY = 20, SNIPPET = 21,
-            RESTRICTED = 22, SHADE_PAD = 23;
+            RESTRICTED = 22, SHADE_PAD = 23, MACRO = 24, CLIP = 25, GLANCE = 26;
     /** Every feature's scene, for an overview. */
     public static final int[] ALL = {INDICATOR, LANG_KEY, SHORTCUT, COMMAND, APP_KEYS, PC_LAYER, POINTER, SCROLL, TEXT_CURSOR,
             SELECT, STICKY, EXPAND, PEEK, HUB, SHADE, DOTS};
@@ -87,9 +87,12 @@ public final class DemoView extends View {
             {Tr.t("긴 글도"), Tr.t("주소 · 메일 · 인사말처럼 자주 쓰는 글을 ';메일' 같은 말에 넣어 두면 띄어쓰기 한 번에 펼쳐집니다.")},
             {Tr.t("'제한된 설정'이라고 나오면"), Tr.t("스토어 밖에서 설치한 앱은 Android가 접근성을 막아 둡니다. 앱 정보 → 오른쪽 위 ⋮ → '제한된 설정 허용'을 누른 뒤 다시 켭니다.")},
             {Tr.t("터치패드로 띠 옮기기"), Tr.t("켜 두면 셰이드가 떠 있는 동안 한 손가락으로 쓸면 띠가 움직이고, 두 손가락으로 쓸면 화면이 스크롤됩니다.")},
+            {Tr.t("키 매크로"), Tr.t("키 하나로 정해 둔 일을 순서대로 합니다. 예: 인사말을 넣고, Enter로 보내고, 홈으로 갑니다.")},
+            {Tr.t("클립보드 기록"), Tr.t("Sym + V를 누르면 최근에 복사한 글이 나옵니다. J/K로 고르고 Enter를 누르면 붙여넣습니다.")},
+            {Tr.t("알림 잠깐 보기"), Tr.t("화면이 꺼져 있을 때 알림이 오면 시계와 앱 아이콘이 몇 초 동안 어둡게 켜졌다가 꺼집니다.")},
     };
     private static final float[] SECONDS = {6f, 5f, 4.5f, 5.5f, 7f, 4.6f, 5.4f, 4.8f, 5f, 6.4f, 6f, 6f, 5f, 5f, 5.4f, 6.4f, 4.6f,
-            6.4f, 5.2f, 5.8f, 8.5f, 4.8f, 6f, 6.4f};
+            6.4f, 5.2f, 5.8f, 8.5f, 4.8f, 6f, 6.4f, 6f, 6f, 5.4f};
     /** Section headers in the drawn Settings screens (dark, like the phone's). */
     private static final int SETTINGS_ACCENT = 0xFFD0BCFF;
     /** The conversation the privacy shade's touch pad scene scrolls through. */
@@ -266,6 +269,9 @@ public final class DemoView extends View {
             case SHADE: shadeScene(canvas, t); break;
             case HUB: hubScene(canvas, t); break;
             case REMAP: remapScene(canvas, t); break;
+            case MACRO: macroScene(canvas, t); break;
+            case CLIP: clipScene(canvas, t); break;
+            case GLANCE: glanceScene(canvas, t); break;
             default: expandScene(canvas, t); break;
         }
         canvas.restore();
@@ -773,6 +779,46 @@ public final class DemoView extends View {
         if (scene != LANG_KEY) return 0f;
         float k = Math.max(Math.max(bump(t, 0.3f, 0.335f), bump(t, 0.355f, 0.39f)), bump(t, 0.72f, 0.755f));
         return k <= 0f ? 0f : (float) Math.sin(t * SECONDS[scene] * 1000f / 40f * 2f * Math.PI) * 22f * k;
+    }
+
+    /** Sym + H: the greeting is typed, sent, and the home screen comes. */
+    private void macroScene(Canvas c, float t) {
+        String hello = Tr.t("안녕하세요!");
+        if (t > 0.72f) {
+            homeIcons(c);
+        } else {
+            messageScreen(c, "", 0f);
+            if (t > 0.52f) bubble(c, true, hello, SCREEN.top + u(210));
+            composeText(c, t > 0.3f && t <= 0.52f ? hello : "");
+        }
+        String step = t > 0.72f ? Tr.t("3. 홈 화면") : t > 0.52f ? "2. Enter" : t > 0.3f ? Tr.t("1. 글 넣기") : t > 0.12f ? "Sym + H" : null;
+        if (step != null && t < 0.94f) chip(c, step, SCREEN.centerX(), SCREEN.bottom - u(130));
+    }
+
+    /** Sym + V: the copied texts; J goes down one and Enter pastes it. */
+    private void clipScene(Canvas c, float t) {
+        String[] copied = {Tr.t("역 앞 카페요"), Tr.t("서울시 중구 세종대로 110"), "https://example.com"};
+        messageScreen(c, "", 0f);
+        composeText(c, t > 0.76f ? copied[1] : "");
+        float open = ease(seg(t, 0.18f, 0.28f)) * (1f - ease(seg(t, 0.68f, 0.76f)));
+        if (open > 0f) {
+            palette(c, open, Tr.t("클립보드 기록"), new String[][] {{copied[0], null}, {copied[1], null}, {copied[2], null}},
+                    new int[] {0xFF5F6368, 0xFF5F6368, 0xFF5F6368}, t > 0.46f ? 1 : 0);
+        }
+    }
+
+    /** A dark screen; a notification lights it for a moment. */
+    private void glanceScene(Canvas c, float t) {
+        p.setColor(Color.BLACK);
+        c.drawRect(SCREEN, p);
+        float on = ease(seg(t, 0.2f, 0.27f)) * (1f - ease(seg(t, 0.8f, 0.87f)));
+        if (on <= 0f) return;
+        int a = (int) (225 * on);
+        float x = SCREEN.centerX(), y = SCREEN.top + u(230);
+        label(c, "10:08", x, y, u(80), Color.argb(a, 232, 234, 237), true);
+        p.setColor(Color.argb(a, 26, 115, 232));
+        c.drawCircle(x, y + u(90), u(24), p);
+        label(c, Tr.t("메시지") + Tr.t(" · 새 알림"), x, y + u(142), u(17), Color.argb(a, 232, 234, 237), true);
     }
 
     /** The first part of {@code s}, {@code k} (0..1) of the way through typing it. */
@@ -1294,6 +1340,24 @@ public final class DemoView extends View {
                 key(c, 1, 0, bump(t, 0.4f, 0.48f));    // A
                 break;
             }
+            case MACRO: {
+                boolean held = t > 0.1f && t < 0.28f;
+                glow(c, SYM, held ? 1f : 0f);
+                key(c, 1, 5, bump(t, 0.16f, 0.28f));   // H
+                if (held) finger(c, SYM.centerX(), SYM.centerY(), 0.85f);
+                break;
+            }
+            case CLIP: {
+                boolean held = t > 0.06f && t < 0.22f;
+                glow(c, SYM, held ? 1f : 0f);
+                if (held) finger(c, SYM.centerX(), SYM.centerY(), 0.85f);
+                key(c, 2, 4, bump(t, 0.12f, 0.22f));   // V
+                key(c, 1, 6, bump(t, 0.42f, 0.5f));    // J
+                key(c, 2, 9, bump(t, 0.62f, 0.7f));    // Enter
+                break;
+            }
+            case GLANCE:
+                break;
             case SNIPPET:
             case EXPAND: {
                 float k = seg(t, 0.08f, 0.55f);

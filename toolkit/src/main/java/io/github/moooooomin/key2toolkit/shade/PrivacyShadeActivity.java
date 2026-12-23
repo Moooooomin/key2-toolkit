@@ -18,6 +18,7 @@ import io.github.moooooomin.key2.common.Tr;
 import io.github.moooooomin.key2.common.ui.M3;
 import io.github.moooooomin.key2.common.ui.SettingsScreen;
 import io.github.moooooomin.key2toolkit.ToolkitPrefs;
+import io.github.moooooomin.key2toolkit.keys.KeyPickers;
 import io.github.moooooomin.key2toolkit.keys.KeyShortcutService;
 import io.github.moooooomin.key2toolkit.onboarding.DemoView;
 import io.github.moooooomin.key2toolkit.onboarding.FeatureHelp;
@@ -30,6 +31,7 @@ public class PrivacyShadeActivity extends AppCompatActivity {
 
     private SettingsScreen.Group padStatus;
     private TextView shortcutSummary;
+    private SettingsScreen.Group autoApps;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -47,6 +49,9 @@ public class PrivacyShadeActivity extends AppCompatActivity {
         g.custom(slider(Tr.t("어둡기"), PrivacyShade.OPACITY, PrivacyShade.opacity(this), 0.5f, 0.97f));
         g.custom(slider(Tr.t("보이는 띠 높이"), PrivacyShade.BAND, PrivacyShade.band(this), 0.12f, 0.5f));
 
+        autoApps = screen.group(Tr.t("앱별 자동 켜기"));
+        screen.note(Tr.t("고른 앱을 열면 셰이드가 저절로 켜지고, 다른 앱으로 나가면 꺼집니다. 손으로 닫으면 그 앱을 다시 열 때까지 켜지지 않습니다."));
+
         SettingsScreen.Group pad = screen.group(Tr.t("터치패드"));
         pad.switchRow(R.drawable.ic_m3_touch, Tr.t("터치패드로 띠 옮기기"),
                 Tr.t("셰이드가 떠 있는 동안 한 손가락으로 위아래로 쓸어 띠를 옮기고, 두 손가락으로 쓸면 스크롤합니다. 커서 · 누르기 같은 다른 터치패드 기능은 쉽니다"),
@@ -63,7 +68,35 @@ public class PrivacyShadeActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         refreshShortcut();
+        refreshAutoApps();
         refreshPad();
+    }
+
+    /** The apps the shade comes up in (tap one to take it off the list), and what that needs. */
+    private void refreshAutoApps() {
+        autoApps.clear();
+        java.util.Set<String> apps = AutoShade.apps(this);
+        if (!apps.isEmpty() && !ToolkitPrefs.serviceEnabled(this, KeyShortcutService.class)) {
+            autoApps.actionRow(R.drawable.ic_m3_accessibility, Tr.t("KEY2 키 단축키 서비스가 꺼져 있습니다"),
+                    Tr.t("앱을 알아보고 셰이드를 켜려면 접근성에서 'KEY2 키 단축키'를 켜 주세요"),
+                    v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+        }
+        java.util.List<String> sorted = new java.util.ArrayList<>(apps);
+        sorted.sort(java.util.Comparator.comparing(pkg -> KeyPickers.appLabel(this, pkg)));
+        for (String pkg : sorted) {
+            autoApps.actionRow(R.drawable.ic_m3_layers, KeyPickers.appLabel(this, pkg), Tr.t("열면 셰이드 켜기 · 눌러서 빼기"), v -> {
+                java.util.Set<String> left = AutoShade.apps(this);
+                left.remove(pkg);
+                AutoShade.setApps(this, left);
+                refreshAutoApps();
+            });
+        }
+        autoApps.actionRow(R.drawable.ic_m3_grid, Tr.t("앱 추가"), Tr.t("예: 은행 · 메신저"), v -> KeyPickers.pickApp(this, pkg -> {
+            java.util.Set<String> more = AutoShade.apps(this);
+            more.add(pkg);
+            AutoShade.setApps(this, more);
+            refreshAutoApps();
+        }));
     }
 
     /** The shortcut now, and whether the key service that runs it is on. */

@@ -11,6 +11,7 @@ import android.os.RemoteException;
 import android.util.Log;
 import android.view.KeyEvent;
 
+import io.github.moooooomin.key2toolkit.clip.ClipStore;
 import rikka.shizuku.Shizuku;
 
 /**
@@ -37,6 +38,7 @@ public final class KeyInjector {
             if (binder != null && binder.pingBinder()) {
                 service = IVirtualMouse.Stub.asInterface(binder);
                 Log.i(TAG, "key injection ready");
+                watchClipboard();
             }
         }
 
@@ -105,6 +107,24 @@ public final class KeyInjector {
             bound = true;
         } catch (Throwable t) {
             Log.w(TAG, "can't start the key service", t);
+        }
+    }
+
+    private final IClipWatcher clips = new IClipWatcher.Stub() {
+        @Override
+        public void onClip(String text, boolean sensitive) {
+            if (ClipStore.enabled(context)) ClipStore.add(text, sensitive);
+        }
+    };
+
+    /** Starts or stops hearing of copied text, as the clipboard history's switch says. */
+    public void watchClipboard() {
+        IVirtualMouse s = service;
+        if (s == null) return;   // (again when it connects)
+        try {
+            s.watchClipboard(ClipStore.enabled(context) ? clips : null);
+        } catch (RemoteException | RuntimeException e) {
+            Log.w(TAG, "watchClipboard failed", e);
         }
     }
 

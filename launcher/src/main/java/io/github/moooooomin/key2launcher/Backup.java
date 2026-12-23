@@ -1,5 +1,7 @@
 package io.github.moooooomin.key2launcher;
 
+import android.appwidget.AppWidgetManager;
+import android.appwidget.AppWidgetProviderInfo;
 import android.content.Context;
 import android.content.SharedPreferences;
 
@@ -16,7 +18,8 @@ import io.github.moooooomin.key2.common.Tr;
 /**
  * Home screen and settings to a JSON file and back: pages, dock, folders, letter shortcuts, hidden
  * apps, app names / icons, to-dos and all settings. Widgets can't move between installs (their ids
- * belong to this one), so they are left out and have to be placed again.
+ * belong to this one): the file says which they were, and restoring leaves a box of the same size in
+ * their place that puts the widget back when it is tapped.
  */
 final class Backup {
 
@@ -57,15 +60,40 @@ final class Backup {
         root.put("app", "KEY2 Launcher");
         root.put("version", 1);
         root.put("files", files);
+        root.put("widgets", widgets(context));
         return root;
     }
 
-    /** Replaces the saved layout and settings with the backup's. Returns how many widgets were left out. */
+    /** Which widget each id (and each stack's first one) on the home screen is: {"9": "pkg/cls", "stack3": "pkg/cls"}. */
+    private static JSONObject widgets(Context context) throws JSONException {
+        JSONObject out = new JSONObject();
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        HomeStore store = new HomeStore(context);
+        for (int page = 0; page < store.pageCount(); page++) {
+            for (String item : store.cells(page, LauncherPrefs.gridColumns(context)).values()) {
+                if (HomeStore.isWidget(item)) {
+                    AppWidgetProviderInfo info = manager.getAppWidgetInfo(HomeStore.widgetId(item));
+                    if (info != null) out.put(String.valueOf(HomeStore.widgetId(item)), info.provider.flattenToString());
+                } else if (HomeStore.isStack(item)) {
+                    for (int id : store.stackWidgets(HomeStore.stackId(item))) {
+                        AppWidgetProviderInfo info = manager.getAppWidgetInfo(id);
+                        if (info == null) continue;
+                        out.put("stack" + HomeStore.stackId(item), info.provider.flattenToString());
+                        break;
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    /** Replaces the saved layout and settings with the backup's. Returns how many widgets have to be placed again. */
     static int restore(Context context, JSONObject root) throws JSONException {
         if (!"KEY2 Launcher".equals(root.optString("app"))) {
             throw new JSONException(Tr.t("KEY2 런처 백업 파일이 아닙니다"));
         }
         JSONObject files = root.getJSONObject("files");
+        JSONObject widgets = root.optJSONObject("widgets");   // (not in files from before 0.8.0)
         int dropped = 0;
         for (String name : FILES) {
             JSONObject file = files.optJSONObject(name);
@@ -91,9 +119,11 @@ final class Backup {
                     default: {
                         String value = entry.getString("v");
                         if (name.equals("home_layout") && key.startsWith("cells")) {
-                            int before = value.isEmpty() ? 0 : value.split("\\|").length;
-                            value = withoutWidgets(value);
-                            dropped += before - (value.isEmpty() ? 0 : value.split("\\|").length);
+                            for (String cell : value.split("\\|")) {
+                                String item = cell.substring(cell.indexOf('=') + 1);
+                                if (HomeStore.isWidget(item) || HomeStore.isStack(item)) dropped++;
+                            }
+                            value = withoutWidgets(value, widgets);
                         }
                         e.putString(key, value);
                     }
@@ -104,14 +134,19 @@ final class Backup {
         return dropped;
     }
 
-    /** A page's "index=item|…" list without widgets and widget stacks. */
-    static String withoutWidgets(String cells) {
+    /** A page's "index=item|…" list with boxes to place them again instead of widgets and stacks (left out if unknown). */
+    static String withoutWidgets(String cells, JSONObject widgets) {
         StringBuilder out = new StringBuilder();
         for (String entry : cells.split("\\|")) {
             int eq = entry.indexOf('=');
             if (eq < 0) continue;
             String item = entry.substring(eq + 1);
-            if (HomeStore.isWidget(item) || HomeStore.isStack(item)) continue;
+            if (HomeStore.isWidget(item) || HomeStore.isStack(item)) {
+                String key = HomeStore.isWidget(item) ? String.valueOf(HomeStore.widgetId(item)) : "stack" + HomeStore.stackId(item);
+                String provider = widgets == null ? "" : widgets.optString(key);
+                if (provider.isEmpty()) continue;
+                entry = entry.substring(0, eq + 1) + HomeStore.lost(provider, HomeStore.spanX(item), HomeStore.spanY(item));
+            }
             if (out.length() > 0) out.append('|');
             out.append(entry);
         }

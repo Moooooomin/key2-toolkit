@@ -74,7 +74,8 @@ public class SettingsActivity extends AppCompatActivity {
     private TextView hiddenSummary;
     private TextView dotsSummary;
     private ActivityResultLauncher<String> locationPermission;
-    private ActivityResultLauncher<String> calendarPermission;
+    private ActivityResultLauncher<String> calendarPermission, chargeCalendarPermission, contactsPermission;
+    private com.google.android.material.materialswitch.MaterialSwitch chargeEventSwitch, contactsSwitch;
     private ActivityResultLauncher<String> saveBackup;
     private ActivityResultLauncher<String[]> openBackup;
     private MaterialSwitch eventSwitch;
@@ -94,6 +95,18 @@ public class SettingsActivity extends AppCompatActivity {
             if (!granted && eventSwitch != null) {
                 eventSwitch.setChecked(false);
                 Toast.makeText(this, Tr.t("캘린더 권한이 없어 일정을 보여 줄 수 없습니다"), Toast.LENGTH_SHORT).show();
+            }
+        });
+        chargeCalendarPermission = registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+            if (!granted && chargeEventSwitch != null) {
+                chargeEventSwitch.setChecked(false);
+                Toast.makeText(this, Tr.t("캘린더 권한이 없어 일정을 보여 줄 수 없습니다"), Toast.LENGTH_SHORT).show();
+            }
+        });
+        contactsPermission = registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
+            if (!granted && contactsSwitch != null) {
+                contactsSwitch.setChecked(false);
+                Toast.makeText(this, Tr.t("연락처 권한이 없어 연락처를 찾을 수 없습니다"), Toast.LENGTH_SHORT).show();
             }
         });
         saveBackup = registerForActivityResult(new ActivityResultContracts.CreateDocument("application/json"), this::writeBackup);
@@ -161,13 +174,14 @@ public class SettingsActivity extends AppCompatActivity {
         buildTheme(screen);
         buildKeyboard(screen);
         buildWeather(screen);
+        buildChargeClock(screen);
         SettingsScreen.Group about = screen.group(Tr.t("정보"));
         about.actionRow(io.github.moooooomin.key2.common.R.drawable.ic_m3_info, Tr.t("사용법 다시 보기"), Tr.t("처음 실행할 때 나온 안내를 다시 봅니다"),
                 v -> startActivity(new Intent(this, OnboardingActivity.class)));
         about.actionRow(io.github.moooooomin.key2.common.R.drawable.ic_m3_tune, Tr.t("기본 설정 다시 하기"), Tr.t("처음 설정 단계를 다시 진행합니다"),
                 v -> startActivity(new Intent(this, SettingsActivity.class).putExtra(EXTRA_SETUP, true)));
         about.actionRow(io.github.moooooomin.key2.common.R.drawable.ic_m3_backup, Tr.t("백업 파일로 저장"),
-                Tr.t("홈 화면 배치 · 폴더 · 글자 단축키 · 숨긴 앱 · 할 일 · 모든 설정 (위젯 제외)"), v -> saveBackup.launch(
+                Tr.t("홈 화면 배치 · 폴더 · 글자 단축키 · 숨긴 앱 · 할 일 · 모든 설정 (위젯은 자리만)"), v -> saveBackup.launch(
                         "key2-launcher-" + new java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.KOREA).format(new java.util.Date()) + ".json"));
         about.actionRow(io.github.moooooomin.key2.common.R.drawable.ic_m3_backup, Tr.t("백업에서 복원"),
                 Tr.t("저장해 둔 백업 파일을 고릅니다"), v -> openBackup.launch(new String[] {"application/json", "application/octet-stream", "text/*"}));
@@ -460,6 +474,14 @@ public class SettingsActivity extends AppCompatActivity {
                 Tr.t("앱 서랍이 열릴 때 검색창에 커서를 둡니다"),
                 LauncherPrefs.drawerSearchFocus(this), (b, on) -> putBoolean(LauncherPrefs.DRAWER_SEARCH_FOCUS, on));
         if (!basic) {
+            contactsSwitch = drawer.switchRow(io.github.moooooomin.key2.common.R.drawable.ic_m3_call, Tr.t("검색에서 연락처도 찾기"),
+                    Tr.t("앱 아래에 연락처가 나오고, 누르면 전화 화면이 열립니다. 계산 · 설정 · 웹 검색은 늘 나옵니다"),
+                    LauncherPrefs.searchContacts(this), (b, on) -> {
+                        putBoolean(LauncherPrefs.SEARCH_CONTACTS, on);
+                        if (on && checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+                            contactsPermission.launch(Manifest.permission.READ_CONTACTS);
+                        }
+                    });
             hiddenSummary = drawer.actionRow(io.github.moooooomin.key2.common.R.drawable.ic_m3_accessibility, Tr.t("숨긴 앱 · 보호된 앱"), "",
                     v -> startActivity(new Intent(this, HiddenAppsActivity.class)));
         }
@@ -523,6 +545,17 @@ public class SettingsActivity extends AppCompatActivity {
                 Tr.t("홈 화면 뒤에 지금 날씨를 실사 느낌의 움직이는 하늘로 보여 줍니다"),
                 LauncherPrefs.weatherEnabled(this), (b, on) -> putBoolean(LauncherPrefs.WEATHER_ENABLED, on));
         weather.custom(displayModeChips());
+        if (!setup) {
+            weather.actionRow(io.github.moooooomin.key2.common.R.drawable.ic_m3_image, Tr.t("날씨 배경화면으로 설정"),
+                    Tr.t("잠금 화면에도 지금 날씨가 움직입니다. 화면이 보일 때만 그리고, 홈 화면에서는 두 번 그리지 않습니다"),
+                    v -> {
+                        try {
+                            startActivity(io.github.moooooomin.key2launcher.weather.WeatherWallpaperService.chooser(this));
+                        } catch (android.content.ActivityNotFoundException e) {
+                            Toast.makeText(this, Tr.t("이 폰에는 라이브 배경화면 설정 화면이 없습니다"), Toast.LENGTH_LONG).show();
+                        }
+                    });
+        }
         io.github.moooooomin.key2launcher.weather.WeatherState cached =
                 new io.github.moooooomin.key2launcher.weather.WeatherController(this).cached();
         String airNow = cached == null || cached.airDetail().isEmpty() ? "" : Tr.t(" · 지금 ") + cached.place + ": " + cached.airDetail();
@@ -554,6 +587,30 @@ public class SettingsActivity extends AppCompatActivity {
                 LauncherPrefs.cityName(this) + Tr.t(" · 위치를 쓰지 않을 때 사용"), v -> showCityDialog());
         screen.note(Tr.t("날씨 · 대기질 정보: Open-Meteo (API 키 없음). 좌표는 약 1km 단위로 반올림해 보냅니다. ")
                 + Tr.t("해 뜨고 지는 시각에 맞춰 노을과 해 진 뒤의 푸른 하늘도 보여 줍니다."));
+    }
+
+    private void buildChargeClock(SettingsScreen screen) {
+        SettingsScreen.Group clock = screen.group(Tr.t("충전 시계"));
+        clock.actionRow(io.github.moooooomin.key2.common.R.drawable.ic_m3_bolt, Tr.t("충전할 때 저절로 켜기"),
+                Tr.t("Android의 '화면 보호기'에서 'KEY2 충전 시계'를 고르고, 켜질 때를 '충전 중'으로 정합니다"), v -> {
+                    try {
+                        startActivity(new Intent(Settings.ACTION_DREAM_SETTINGS));
+                    } catch (android.content.ActivityNotFoundException e) {
+                        startActivity(new Intent(Settings.ACTION_DISPLAY_SETTINGS));
+                    }
+                });
+        clock.actionRow(io.github.moooooomin.key2.common.R.drawable.ic_m3_info, Tr.t("미리 보기"), Tr.t("화면을 누르거나 아무 키나 누르면 닫힙니다"),
+                v -> startActivity(new Intent(this, ChargeClockActivity.class)));
+        clock.switchRow(io.github.moooooomin.key2.common.R.drawable.ic_m3_tune, Tr.t("밤에는 어둡게"), Tr.t("밤 10시부터 아침 7시까지 화면을 어둡게 합니다"),
+                LauncherPrefs.chargeDim(this), (b, on) -> putBoolean(LauncherPrefs.CHARGE_DIM, on));
+        chargeEventSwitch = clock.switchRow(io.github.moooooomin.key2.common.R.drawable.ic_m3_event, Tr.t("다음 일정 표시"),
+                Tr.t("잠긴 화면에서도 일정 제목이 보입니다"), LauncherPrefs.chargeEvent(this), (b, on) -> {
+                    putBoolean(LauncherPrefs.CHARGE_EVENT, on);
+                    if (on && checkSelfPermission(Manifest.permission.READ_CALENDAR) != PackageManager.PERMISSION_GRANTED) {
+                        chargeCalendarPermission.launch(Manifest.permission.READ_CALENDAR);
+                    }
+                });
+        screen.note(Tr.t("큰 시계와 날씨, 배터리가 다 차는 시각, 다음 알람, 알림 개수를 보여 줍니다. 알림 내용은 보여 주지 않고, 화면에 자국이 남지 않게 조금씩 움직입니다."));
     }
 
     /**
@@ -693,6 +750,7 @@ public class SettingsActivity extends AppCompatActivity {
             TextView name = M3.textView(this, IconShapes.NAMES[i], R.attr.textAppearanceLabelSmall,
                     i == selected ? R.attr.colorPrimary : R.attr.colorOnSurfaceVariant);
             name.setPadding(0, M3.dp(this, 4), 0, 0);
+            name.setGravity(Gravity.CENTER_HORIZONTAL);
             cell.addView(name);
             if (i == selected) {
                 GradientDrawable ring = new GradientDrawable();
@@ -752,11 +810,11 @@ public class SettingsActivity extends AppCompatActivity {
         }
         new MaterialAlertDialogBuilder(this)
                 .setTitle(Tr.t("백업에서 복원할까요?"))
-                .setMessage(Tr.t("지금의 홈 화면 배치와 설정이 백업의 것으로 바뀝니다. 위젯은 옮겨지지 않아 다시 놓아야 합니다."))
+                .setMessage(Tr.t("지금의 홈 화면 배치와 설정이 백업의 것으로 바뀝니다. 위젯은 자리와 크기만 남고, 그 자리를 누르면 다시 놓입니다."))
                 .setPositiveButton(Tr.t("복원"), (d, w) -> {
                     try {
                         int dropped = Backup.restore(this, root);
-                        Toast.makeText(this, dropped > 0 ? Tr.t("복원했습니다 · 위젯 ") + dropped + Tr.t("개는 다시 놓아 주세요") : Tr.t("복원했습니다"),
+                        Toast.makeText(this, dropped > 0 ? Tr.t("복원했습니다 · 위젯 ") + dropped + Tr.t("개는 그 자리를 눌러 다시 놓아 주세요") : Tr.t("복원했습니다"),
                                 Toast.LENGTH_LONG).show();
                         startActivity(new Intent(this, LauncherActivity.class)
                                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));

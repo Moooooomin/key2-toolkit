@@ -21,6 +21,7 @@ import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.CheckBox;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
@@ -63,7 +64,7 @@ final class ProductivityPanel extends FrameLayout {
     }
 
     // Saved tab ids (prefs "tab"): kept stable; ORDER says where each sits in the segmented control.
-    private static final int TAB_EVENTS = 0, TAB_TODO = 1, TAB_CONTACTS = 2, TAB_HUB = 3;
+    static final int TAB_EVENTS = 0, TAB_TODO = 1, TAB_CONTACTS = 2, TAB_HUB = 3;
     /** The notification Hub comes first: it is the one tab that changes by itself and is worked from the keyboard. */
     private static final int[] ORDER = {TAB_HUB, TAB_EVENTS, TAB_TODO, TAB_CONTACTS};
     private static final String[] LABELS = {Tr.t("알림"), Tr.t("일정"), Tr.t("할 일"), Tr.t("연락처")};
@@ -129,6 +130,7 @@ final class ProductivityPanel extends FrameLayout {
     void close() {
         if (closing) return;
         closing = true;
+        getContext().getSystemService(InputMethodManager.class).hideSoftInputFromWindow(getWindowToken(), 0);
         sheet.animate().translationX(sheet.getWidth()).setDuration(180).withEndAction(() -> {
             if (getParent() instanceof ViewGroup) ((ViewGroup) getParent()).removeView(this);
             host.onPanelClosed();
@@ -391,6 +393,7 @@ final class ProductivityPanel extends FrameLayout {
 
     private void saveTodos(JSONArray array) {
         prefs.edit().putString("todos", array.toString()).apply();
+        TodoWidget.refreshAll(getContext());
     }
 
     private void showTodos() {
@@ -401,6 +404,8 @@ final class ProductivityPanel extends FrameLayout {
         input.setSingleLine(true);
         input.setImeOptions(EditorInfo.IME_ACTION_DONE);
         box.addView(input);
+        LinearLayout rows = new LinearLayout(c);
+        rows.setOrientation(LinearLayout.VERTICAL);
         input.setOnEditorActionListener((v, actionId, ev) -> {
             String text = String.valueOf(input.getText()).trim();
             if (!text.isEmpty()) {
@@ -411,11 +416,19 @@ final class ProductivityPanel extends FrameLayout {
                     // never for plain strings
                 }
                 saveTodos(array);
-                refresh();
+                input.setText("");
+                showTodoRows(rows);   // the field stays, and so does the cursor: the next one can be typed right away
             }
             return true;
         });
         list.addView(box, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        list.addView(rows, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        showTodoRows(rows);
+    }
+
+    private void showTodoRows(LinearLayout rows) {
+        Context c = getContext();
+        rows.removeAllViews();
         JSONArray array = todos();
         boolean anyDone = false;
         for (int i = 0; i < array.length(); i++) {
@@ -441,18 +454,18 @@ final class ProductivityPanel extends FrameLayout {
                     }
                     saveTodos(a);
                 }
-                refresh();
+                showTodoRows(rows);
             });
             check.setOnLongClickListener(v -> {
                 JSONArray a = todos();
                 a.remove(index);
                 saveTodos(a);
-                refresh();
+                showTodoRows(rows);
                 return true;
             });
-            list.addView(check);
+            rows.addView(check);
         }
-        if (array.length() == 0) list.addView(note(Tr.t("할 일이 없습니다. 위에 적고 Enter를 누르세요. 길게 누르면 지웁니다.")));
+        if (array.length() == 0) rows.addView(note(Tr.t("할 일이 없습니다. 위에 적고 Enter를 누르세요. 길게 누르면 지웁니다.")));
         if (anyDone) {
             MaterialButton clear = new MaterialButton(c, null, R.attr.borderlessButtonStyle);
             clear.setText(Tr.t("완료한 일 지우기"));
@@ -463,9 +476,9 @@ final class ProductivityPanel extends FrameLayout {
                     if (o != null && !o.optBoolean("d")) keep.put(o);
                 }
                 saveTodos(keep);
-                refresh();
+                showTodoRows(rows);
             });
-            list.addView(clear);
+            rows.addView(clear);
         }
     }
 

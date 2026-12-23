@@ -8,4 +8,12 @@
     <string name="label_hidden_apps">Hidden apps · protected apps</string>
     <string name="label_weather_view">Weather view</string>
     <string name="label_onboarding">How to use</string>
+    <string name="label_forecast">Forecast</string>
+    <string name="label_weather_wallpaper">KEY2 weather</string>
+    <string name="desc_weather_wallpaper">The weather now, moving behind your home and lock screen</string>
+    <string name="label_charge_clock">KEY2 charging clock</string>
+    <string name="label_weather_widget">KEY2 weather</string>
+    <string name="desc_weather_widget">The weather now and the next hours</string>
+    <string name="label_todo_widget">KEY2 to-dos</string>
+    <string name="desc_todo_widget">The to-do list of the productivity tab</string>
 </resources>

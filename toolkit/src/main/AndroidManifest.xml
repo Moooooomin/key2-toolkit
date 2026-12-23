@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Glance screen: awake for a moment to look at the proximity sensor before the screen turns on. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- A short buzz when the Korean/English key switches the language (optional). -->
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Command palette: find contacts by name (asked only when you choose to). Calls open the dialer otherwise. -->
@@ -127,6 +129,43 @@
             android:name=".text.SnippetsActivity"
             android:exported="false"
             android:label="@string/label_snippets" />
+
+        <activity
+            android:name=".macro.MacrosActivity"
+            android:exported="false"
+            android:label="@string/label_macros" />
+
+        <activity
+            android:name=".clip.ClipHistoryActivity"
+            android:exported="false"
+            android:label="@string/label_clips" />
+
+        <activity
+            android:name=".glance.GlanceActivity"
+            android:exported="false"
+            android:label="@string/label_glance" />
+
+        <activity
+            android:name=".clip.ClipPickerActivity"
+            android:exported="false"
+            android:label="@string/label_clips"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:launchMode="singleTask"
+            android:theme="@style/Theme.Key2Toolkit.Command" />
+
+        <!-- Shows over the lock screen for a few seconds; only the toolkit opens it. -->
+        <activity
+            android:name=".glance.GlanceScreenActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:label="@string/label_glance"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:launchMode="singleTask"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:theme="@style/Theme.Key2Toolkit.Glance" />
 
         <activity
             android:name=".command.CommandActivity"
@@ -255,5 +294,17 @@
             android:exported="true"
             android:readPermission="io.github.moooooomin.key2.permission.KEY2_APPS"
             android:writePermission="io.github.moooooomin.key2.permission.KEY2_APPS" />
+
+        <receiver
+            android:name=".hub.HubWidget"
+            android:exported="false"
+            android:label="@string/label_hub_widget">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/hub_widget" />
+        </receiver>
     </application>
 </manifest>

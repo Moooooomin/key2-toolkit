@@ -38,6 +38,8 @@ public class SnippetsActivity extends AppCompatActivity {
         list = screen.group(Tr.t("상용구"));
         SettingsScreen.Group add = screen.group(null);
         add.actionRow(io.github.moooooomin.key2.common.R.drawable.ic_m3_keyboard, Tr.t("상용구 추가"), Tr.t("예: ;주소 → 서울시 …"), v -> edit(null, ""));
+        screen.note(Tr.t("바뀔 글에 {커서}, {클립보드}, {날짜}, {시간}을 넣을 수 있습니다. 커서가 갈 자리, 복사해 둔 글, 오늘 날짜, 지금 시각이 그 자리에 들어갑니다. ")
+                + Tr.t("예: ;답장 → 안녕하세요, {커서} 감사합니다."));
         setContentView(screen.root);
     }
 
@@ -88,6 +90,18 @@ public class SnippetsActivity extends AppCompatActivity {
         v.setHint(Tr.t("바뀔 글"));
         v.setText(value);
         box.addView(v);
+        com.google.android.material.chip.ChipGroup tokens = new com.google.android.material.chip.ChipGroup(this);
+        for (String token : new String[] {Tr.t("{커서}"), Tr.t("{클립보드}"), Tr.t("{날짜}"), Tr.t("{시간}")}) {
+            com.google.android.material.chip.Chip chip = new com.google.android.material.chip.Chip(this);
+            chip.setText(token);
+            chip.setOnClickListener(x -> {
+                int at = Math.max(0, v.getSelectionStart()), end = Math.max(at, v.getSelectionEnd());
+                v.getText().replace(at, end, token);
+                v.requestFocus();
+            });
+            tokens.addView(chip);
+        }
+        box.addView(tokens);
         new MaterialAlertDialogBuilder(this)
                 .setTitle(trigger == null ? Tr.t("상용구 추가") : Tr.t("상용구 고치기"))
                 .setView(box)

@@ -1,5 +1,7 @@
 package io.github.moooooomin.key2toolkit.touchpad;
 
+import io.github.moooooomin.key2toolkit.touchpad.IClipWatcher;
+
 // A virtual USB mouse made by the Shizuku-side service (VirtualMouseService).
 interface IVirtualMouse {
     // Called by Shizuku when the service should go away.
@@ -35,4 +37,7 @@ interface IVirtualMouse {
     // The same, as if from the given input device with the given scan code (a key given back to
     // the keyboard app, e.g. Sym tapped alone, looks like it came from the built-in keyboard).
     oneway void injectKeyFrom(int action, int keyCode, int metaState, int repeat, int deviceId, int scanCode) = 8;
+
+    // Tells the watcher about each copied text from now on; null stops. Clipboard history only.
+    oneway void watchClipboard(IClipWatcher watcher) = 9;
 }

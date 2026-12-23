@@ -74,17 +74,26 @@ public final class AppDrawerView extends FrameLayout {
 
     private static final PathInterpolator EMPHASIZED_DECELERATE = new PathInterpolator(0.05f, 0.7f, 0.1f, 1f);
     private static final PathInterpolator EMPHASIZED_ACCELERATE = new PathInterpolator(0.3f, 0f, 0.8f, 0.15f);
-    private static final int TYPE_HEADER = 0, TYPE_APP = 1, TYPE_SECTION = 2;
+    private static final int TYPE_HEADER = 0, TYPE_APP = 1, TYPE_SECTION = 2, TYPE_HIT = 3;
 
     private static final class Row {
         final int type;
         final String text;
         final AppRepository.App app;
+        final DrawerSearch.Hit hit;
 
         Row(int type, String text, AppRepository.App app) {
             this.type = type;
             this.text = text;
             this.app = app;
+            this.hit = null;
+        }
+
+        Row(DrawerSearch.Hit hit) {
+            this.type = TYPE_HIT;
+            this.text = null;
+            this.app = null;
+            this.hit = hit;
         }
     }
 
@@ -99,6 +108,7 @@ public final class AppDrawerView extends FrameLayout {
     private final List<Row> rows = new ArrayList<>();
     private final Map<String, Integer> keyPositions = new HashMap<>();
     private int columns;
+    private final DrawerSearch more;
     private Callbacks callbacks;
     private boolean open;
 
@@ -106,6 +116,7 @@ public final class AppDrawerView extends FrameLayout {
         super(context);
         this.source = source;
         this.columns = columns;
+        more = new DrawerSearch(context);
         setClickable(true);
         setBackgroundColor(0x66000000); // scrim over the home screen
 
@@ -280,14 +291,26 @@ public final class AppDrawerView extends FrameLayout {
                 callbacks.onLaunch(row.app, null);
                 return true;
             }
+            if (row.type == TYPE_HIT) {
+                run(row.hit);
+                return true;
+            }
         }
         return false;
+    }
+
+    private void run(DrawerSearch.Hit hit) {
+        close();
+        hit.run.run();
     }
 
     /** Opens the drawer; {@code initialQuery} may be empty. {@code focusSearch} puts the cursor in the search bar. */
     public void open(String initialQuery, boolean focusSearch) {
         if (!open) {
             open = true;
+            more.prepare(() -> {
+                if (open && search.length() > 0) refresh();   // the contacts are here now
+            });
             if (callbacks != null) callbacks.onOpen();
             setVisibility(VISIBLE);
             setAlpha(0f);
@@ -395,13 +418,40 @@ public final class AppDrawerView extends FrameLayout {
             });
             rows.add(new Row(TYPE_HEADER, scored.isEmpty() ? "'" + query + Tr.t("'와(과) 일치하는 앱이 없습니다")
                     : Tr.t("검색 결과 ") + scored.size() + Tr.t("개 · Enter로 첫 번째 앱 실행"), null));
+            DrawerSearch.Hit sum = more.sum(query.trim());
+            if (sum != null) rows.add(0, new Row(sum));
             for (Object[] row : scored) {
                 rows.add(new Row(TYPE_APP, null, (AppRepository.App) row[2]));
             }
+            for (DrawerSearch.Hit hit : more.more(query.trim())) rows.add(new Row(hit));
             indexBar.setVisibility(GONE);
         }
         indexBar.setKeys(keys);
         adapter.notifyDataSetChanged();
+    }
+
+    /** Icon, title and a line under it: a contact, a settings page, a sum or the web search. */
+    private static RecyclerView.ViewHolder hitHolder(Context c) {
+        LinearLayout line = new LinearLayout(c);
+        line.setGravity(Gravity.CENTER_VERTICAL);
+        line.setPadding(M3.dp(c, 12), M3.dp(c, 9), M3.dp(c, 12), M3.dp(c, 9));
+        TypedValue ripple = new TypedValue();
+        c.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true);
+        line.setBackgroundResource(ripple.resourceId);
+        ImageView icon = new ImageView(c);
+        icon.setImageTintList(ColorStateList.valueOf(M3.color(c, R.attr.colorOnSurfaceVariant)));
+        line.addView(icon, new LinearLayout.LayoutParams(M3.dp(c, 24), M3.dp(c, 24)));
+        LinearLayout texts = new LinearLayout(c);
+        texts.setOrientation(LinearLayout.VERTICAL);
+        texts.setPadding(M3.dp(c, 16), 0, 0, 0);
+        TextView title = M3.textView(c, "", R.attr.textAppearanceBodyLarge, R.attr.colorOnSurface);
+        title.setSingleLine(true);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        texts.addView(title);
+        texts.addView(M3.textView(c, "", R.attr.textAppearanceBodySmall, R.attr.colorOnSurfaceVariant));
+        line.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        line.setLayoutParams(new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return new RecyclerView.ViewHolder(line) { };
     }
 
     private final class DrawerAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
@@ -439,6 +489,7 @@ public final class AppDrawerView extends FrameLayout {
                 header.setLayoutParams(new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 return new RecyclerView.ViewHolder(header) { };
             }
+            if (viewType == TYPE_HIT) return hitHolder(c);
             AppCell cell = new AppCell(c, Math.round(M3.dp(c, 52) * source.iconScale()), false);
             cell.setLayoutParams(new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             TypedValue ripple = new TypedValue();
@@ -464,6 +515,15 @@ public final class AppDrawerView extends FrameLayout {
                 ((TextView) holder.itemView).setText(row.text);
             } else if (row.type == TYPE_SECTION) {
                 ((TextView) ((LinearLayout) holder.itemView).getChildAt(0)).setText(row.text);
+            } else if (row.type == TYPE_HIT) {
+                LinearLayout line = (LinearLayout) holder.itemView;
+                ((ImageView) line.getChildAt(0)).setImageResource(row.hit.icon);
+                LinearLayout texts = (LinearLayout) line.getChildAt(1);
+                ((TextView) texts.getChildAt(0)).setText(row.hit.title);
+                TextView detail = (TextView) texts.getChildAt(1);
+                detail.setText(row.hit.detail);
+                detail.setVisibility(row.hit.detail == null ? GONE : VISIBLE);
+                line.setOnClickListener(v -> run(row.hit));
             } else {
                 AppCell cell = (AppCell) holder.itemView;
                 cell.bind(row.app, source.iconFor(row.app), source.showLabels());

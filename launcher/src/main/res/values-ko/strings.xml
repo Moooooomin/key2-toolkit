@@ -7,4 +7,12 @@
     <string name="label_hidden_apps">숨긴 앱 · 보호된 앱</string>
     <string name="label_weather_view">날씨 보기</string>
     <string name="label_onboarding">사용법</string>
+    <string name="label_forecast">날씨 예보</string>
+    <string name="label_weather_wallpaper">KEY2 날씨</string>
+    <string name="desc_weather_wallpaper">지금 날씨가 홈 화면과 잠금 화면 뒤에서 움직입니다</string>
+    <string name="label_charge_clock">KEY2 충전 시계</string>
+    <string name="label_weather_widget">KEY2 날씨</string>
+    <string name="desc_weather_widget">지금 날씨와 다음 몇 시간</string>
+    <string name="label_todo_widget">KEY2 할 일</string>
+    <string name="desc_todo_widget">생산성 탭의 할 일 목록</string>
 </resources>

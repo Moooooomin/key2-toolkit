@@ -109,7 +109,10 @@ final class Scroller {
                 }
                 if (vertical && (long) r.width() * r.height() >= big) return n;   // no need to look inside a web page's thousands of nodes
             }
-            for (int i = 0; i < n.getChildCount(); i++) queue.add(n.getChild(i));
+            for (int i = 0; i < n.getChildCount(); i++) {
+                AccessibilityNodeInfo child = n.getChild(i);
+                if (child != null) queue.add(child);   // null when the view has just gone; the queue refuses nulls
+            }
         }
         return best;
     }

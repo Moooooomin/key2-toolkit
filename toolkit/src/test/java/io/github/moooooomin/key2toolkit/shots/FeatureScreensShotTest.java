@@ -48,6 +48,9 @@ public class FeatureScreensShotTest {
         io.github.moooooomin.key2toolkit.dots.DotsActivity.class,
         io.github.moooooomin.key2toolkit.hub.HubActivity.class,
         io.github.moooooomin.key2toolkit.touchpad.TouchpadActivity.class,
+        io.github.moooooomin.key2toolkit.macro.MacrosActivity.class,
+        io.github.moooooomin.key2toolkit.clip.ClipHistoryActivity.class,
+        io.github.moooooomin.key2toolkit.glance.GlanceActivity.class,
     };
 
     private static <T extends View> void collect(View v, Class<T> type, List<T> out) {
@@ -105,8 +108,9 @@ public class FeatureScreensShotTest {
     public void newScenes() throws Exception {
         Activity activity = Robolectric.buildActivity(io.github.moooooomin.key2toolkit.onboarding.OnboardingActivity.class).setup().get();
         int[] scenes = {DemoView.INDICATOR, DemoView.LANG_KEY, DemoView.CALC, DemoView.CONTACT, DemoView.ACCESSIBILITY,
-                DemoView.SNIPPET, DemoView.RESTRICTED, DemoView.COMMAND, DemoView.SHADE_PAD, DemoView.SHADE};
-        float[] seconds = {7f, 6.4f, 5.2f, 5.8f, 8.5f, 4.8f, 6f, 5.4f, 6.4f, 5.4f};
+                DemoView.SNIPPET, DemoView.RESTRICTED, DemoView.COMMAND, DemoView.SHADE_PAD, DemoView.SHADE,
+                DemoView.MACRO, DemoView.CLIP, DemoView.GLANCE};
+        float[] seconds = {7f, 6.4f, 5.2f, 5.8f, 8.5f, 4.8f, 6f, 5.4f, 6.4f, 5.4f, 6f, 6f, 5.4f};
         float[][] at = {
             {0.12f, 0.3f, 0.5f, 0.6f, 0.85f, 0.95f},
             {0.1f, 0.32f, 0.46f, 0.6f, 0.75f, 0.9f},
@@ -118,6 +122,9 @@ public class FeatureScreensShotTest {
             {0.2f, 0.4f, 0.5f, 0.65f, 0.8f, 0.92f},
             {0.1f, 0.3f, 0.45f, 0.6f, 0.7f, 0.85f},
             {0.12f, 0.18f, 0.5f, 0.66f, 0.84f, 0.9f},
+            {0.05f, 0.2f, 0.4f, 0.6f, 0.8f, 0.97f},
+            {0.05f, 0.15f, 0.35f, 0.5f, 0.66f, 0.85f},
+            {0.1f, 0.23f, 0.4f, 0.6f, 0.84f, 0.95f},
         };
         int w = 300, h = 621;
         for (int i = 0; i < scenes.length; i++) {

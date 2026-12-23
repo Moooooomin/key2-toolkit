@@ -16,7 +16,6 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Process;
 import android.provider.ContactsContract;
-import android.provider.Settings;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
@@ -40,6 +39,7 @@ import com.google.android.material.card.MaterialCardView;
 
 import io.github.moooooomin.key2.common.calc.Calc;
 import io.github.moooooomin.key2.common.search.HangulSearch;
+import io.github.moooooomin.key2.common.search.SettingsPages;
 import io.github.moooooomin.key2.common.ui.M3;
 
 import java.util.ArrayList;
@@ -79,18 +79,6 @@ public class CommandActivity extends AppCompatActivity {
             this.number = number;
         }
     }
-
-    private static final Object[][] SETTINGS = {
-        {"Wi-Fi", Settings.ACTION_WIFI_SETTINGS}, {Tr.t("블루투스"), Settings.ACTION_BLUETOOTH_SETTINGS},
-        {Tr.t("모바일 데이터 · 인터넷"), Settings.Panel.ACTION_INTERNET_CONNECTIVITY}, {Tr.t("디스플레이 · 밝기"), Settings.ACTION_DISPLAY_SETTINGS},
-        {Tr.t("소리 · 진동"), Settings.ACTION_SOUND_SETTINGS}, {Tr.t("배터리"), Intent.ACTION_POWER_USAGE_SUMMARY},
-        {Tr.t("앱"), Settings.ACTION_APPLICATION_SETTINGS}, {Tr.t("알림"), Settings.ACTION_ALL_APPS_NOTIFICATION_SETTINGS},
-        {Tr.t("접근성"), Settings.ACTION_ACCESSIBILITY_SETTINGS}, {Tr.t("위치"), Settings.ACTION_LOCATION_SOURCE_SETTINGS},
-        {Tr.t("저장공간"), Settings.ACTION_INTERNAL_STORAGE_SETTINGS}, {Tr.t("날짜 · 시간"), Settings.ACTION_DATE_SETTINGS},
-        {Tr.t("언어 · 키보드"), Settings.ACTION_INPUT_METHOD_SETTINGS}, {Tr.t("보안 · 화면 잠금"), Settings.ACTION_SECURITY_SETTINGS},
-        {Tr.t("개발자 옵션"), Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS}, {Tr.t("휴대전화 정보"), Settings.ACTION_DEVICE_INFO_SETTINGS},
-        {Tr.t("설정"), Settings.ACTION_SETTINGS},
-    };
 
     private EditText input;
     private LinearLayout list;
@@ -277,15 +265,9 @@ public class CommandActivity extends AppCompatActivity {
     }
 
     private void addSettings(String q) {
-        int added = 0;
-        for (Object[] s : SETTINGS) {
-            if (added >= 3) break;
-            if (HangulSearch.matches((String) s[0], q)) {
-                String action = (String) s[1];
-                items.add(new Item(io.github.moooooomin.key2.common.R.drawable.ic_m3_settings, null, (String) s[0], Tr.t("설정"),
-                        () -> open(new Intent(action)), null));
-                added++;
-            }
+        for (SettingsPages.Page page : SettingsPages.find(q, 3)) {
+            items.add(new Item(io.github.moooooomin.key2.common.R.drawable.ic_m3_settings, null, page.name, Tr.t("설정"),
+                    () -> open(new Intent(page.action)), null));
         }
     }
 
@@ -366,7 +348,7 @@ public class CommandActivity extends AppCompatActivity {
 
     private void copy(String value) {
         getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText(Tr.t("계산 결과"), value));
-        Toast.makeText(this, value + Tr.t(" 복사했습니다"), Toast.LENGTH_SHORT).show();
+        if (android.os.Build.VERSION.SDK_INT < 33) Toast.makeText(this, value + Tr.t(" 복사했습니다"), Toast.LENGTH_SHORT).show();   // 13+ shows it itself
         finish();
     }
 }

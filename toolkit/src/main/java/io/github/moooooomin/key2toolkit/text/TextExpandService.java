@@ -1,7 +1,6 @@
 package io.github.moooooomin.key2toolkit.text;
 
 import android.accessibilityservice.AccessibilityService;
-import android.os.Bundle;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 
@@ -43,16 +42,7 @@ public class TextExpandService extends AccessibilityService {
         if (trigger.isEmpty() || (trigger.charAt(0) != ':' && trigger.charAt(0) != ';')) return;
         String expansion = SnippetStore.expand(this, trigger);
         if (expansion == null) return;
-        String updated = before.substring(0, start) + expansion + text.subSequence(cursor, text.length());
-        Bundle args = new Bundle();
-        args.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, updated);
-        if (node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)) {
-            int caret = start + expansion.length();
-            Bundle sel = new Bundle();
-            sel.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, caret);
-            sel.putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, caret);
-            node.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, sel);
-        }
+        TextInserter.replace(node, text, start, cursor, expansion);
     }
 
     /**

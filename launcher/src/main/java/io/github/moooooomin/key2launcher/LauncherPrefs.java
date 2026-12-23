@@ -50,6 +50,11 @@ public final class LauncherPrefs {
     /** Put the cursor in the search bar whenever the drawer opens. */
     public static final String DRAWER_SEARCH_FOCUS = "drawer_search_focus";
 
+    /** The drawer's search also finds contacts (needs the permission). */
+    public static final String SEARCH_CONTACTS = "search_contacts";
+    /** Charging clock: darker late at night, and the next calendar event (its title shows on the locked phone). */
+    public static final String CHARGE_DIM = "charge_dim", CHARGE_EVENT = "charge_event";
+
     // Theme
     /** 0 wallpaper (Material You), 1.. fixed seed colors (see {@link #SEED_COLORS}). */
     public static final String THEME_COLOR = "theme_color";
@@ -150,6 +155,9 @@ public final class LauncherPrefs {
     public static int searchSize(Context c) { return integer(c, SEARCH_SIZE, 1); }
     public static int searchStyle(Context c) { return integer(c, SEARCH_STYLE, 0); }
     public static boolean drawerSearchFocus(Context c) { return bool(c, DRAWER_SEARCH_FOCUS, false); }
+    public static boolean searchContacts(Context c) { return bool(c, SEARCH_CONTACTS, false); }
+    public static boolean chargeDim(Context c) { return bool(c, CHARGE_DIM, true); }
+    public static boolean chargeEvent(Context c) { return bool(c, CHARGE_EVENT, false); }
     public static int themeColor(Context c) { return integer(c, THEME_COLOR, 0); }
     public static int themeNight(Context c) { return integer(c, THEME_NIGHT, 0); }
     public static boolean themedIcons(Context c) { return bool(c, THEMED_ICONS, false); }

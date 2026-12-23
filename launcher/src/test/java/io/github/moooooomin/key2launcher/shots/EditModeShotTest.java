@@ -108,6 +108,7 @@ public class EditModeShotTest {
         if (type.getName().endsWith("LauncherActivityInfoInternal")) {
             for (java.lang.reflect.Constructor<?> ctor : type.getDeclaredConstructors()) {
                 Class<?>[] types = ctor.getParameterTypes();
+                if (!java.util.Arrays.asList(types).contains(ActivityInfo.class)) continue;   // (the order of constructors varies)
                 Object[] args = new Object[types.length];
                 for (int i = 0; i < types.length; i++) {
                     if (types[i] == ActivityInfo.class) args[i] = info;
@@ -179,6 +180,18 @@ public class EditModeShotTest {
         call(activity, "openProductivity");
         settle();
         Shots.save(Shots.overWallpaper(decor), "home_productivity.png");
+    }
+
+    /** A widget from a backup shows as a box in its place. */
+    @Test
+    public void lostWidgetBox() throws Exception {
+        HomeStore store = new HomeStore(RuntimeEnvironment.getApplication());
+        TreeMap<Integer, String> cells = store.cells(0, 5);
+        cells.put(HomeStore.index(3, 0), HomeStore.lost("com.example.gone/.Widget", 3, 2));
+        store.save(0, cells);
+        LauncherActivity activity = Robolectric.buildActivity(LauncherActivity.class).setup().get();
+        settle();
+        Shots.save(Shots.overWallpaper(activity.getWindow().getDecorView()), "home_lost_widget.png");
     }
 
     @Test
@@ -263,7 +276,9 @@ public class EditModeShotTest {
 
         call(activity, "openDrawer", "날씨", true);   // typed on the home screen
         settle();
-        assertEquals(2, list.getAdapter().getItemCount());   // the heading and the one app
+        int found = list.getAdapter().getItemCount();
+        assertTrue("found: " + found, found >= 3 && found < all);   // the heading, the one app and the web search
+        Shots.save(Shots.overWallpaper(activity.getWindow().getDecorView()), "home_drawer_search.png");
         activity.getOnBackPressedDispatcher().onBackPressed();
         settle();
 

@@ -132,10 +132,77 @@
             </intent-filter>
         </activity-alias>
 
+        <!-- Behind the clock: the hours and days ahead, as a sheet over the home screen. -->
+        <activity
+            android:name=".ForecastActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:label="@string/label_forecast"
+            android:theme="@style/Theme.Key2Launcher.Translucent" />
+
+        <!-- The live weather as Android's wallpaper (home and lock screen). Only the system can bind it. -->
+        <service
+            android:name=".weather.WeatherWallpaperService"
+            android:exported="true"
+            android:label="@string/label_weather_wallpaper"
+            android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.wallpaper"
+                android:resource="@xml/weather_wallpaper" />
+        </service>
+
+        <!-- The charging clock as Android's screen saver, and a look at it from the settings. -->
+        <service
+            android:name=".ChargeClockService"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher"
+            android:label="@string/label_charge_clock"
+            android:permission="android.permission.BIND_DREAM_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.dreams.DreamService" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </service>
+        <activity
+            android:name=".ChargeClockActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:label="@string/label_charge_clock"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|density"
+            android:theme="@style/Theme.Key2Launcher.Viewer" />
+
         <activity
             android:name=".onboarding.OnboardingActivity"
             android:exported="false"
             android:label="@string/label_onboarding"
             android:theme="@style/Theme.Key2Launcher.Settings" />
+        <!-- Widgets for any home screen. -->
+        <receiver
+            android:name=".WeatherWidget"
+            android:exported="false"
+            android:label="@string/label_weather_widget">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/weather_widget" />
+        </receiver>
+
+        <receiver
+            android:name=".TodoWidget"
+            android:exported="false"
+            android:label="@string/label_todo_widget">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/todo_widget" />
+        </receiver>
     </application>
 </manifest>

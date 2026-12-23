@@ -41,7 +41,9 @@ public final class AppKeys {
     public static final String SCROLL_PAGE_DOWN = "scroll_page_down", SCROLL_PAGE_UP = "scroll_page_up",
             SCROLL_DOWN = "scroll_down", SCROLL_UP = "scroll_up", SCROLL_TOP = "scroll_top", SCROLL_BOTTOM = "scroll_bottom",
             BACK = "back", HOME = "home", RECENTS = "recents", NOTIFICATIONS = "notifications",
-            QUICK_SETTINGS = "quick_settings", SCREENSHOT = "screenshot";
+            QUICK_SETTINGS = "quick_settings", SCREENSHOT = "screenshot",
+            /** The clipboard history. */
+            CLIPBOARD = "clipboard";
     private static final String KEY_PREFIX = "key:";
 
     /** Default layer key: Sym (its own meaning comes back when it is tapped alone). */
@@ -82,7 +84,7 @@ public final class AppKeys {
     public static List<String> actions() {
         List<String> out = new ArrayList<>();
         Collections.addAll(out, SCROLL_PAGE_DOWN, SCROLL_PAGE_UP, SCROLL_DOWN, SCROLL_UP, SCROLL_TOP, SCROLL_BOTTOM,
-                BACK, HOME, RECENTS, NOTIFICATIONS, QUICK_SETTINGS, SCREENSHOT);
+                BACK, HOME, RECENTS, NOTIFICATIONS, QUICK_SETTINGS, SCREENSHOT, CLIPBOARD);
         for (int code : PC_KEYS) out.add(pcKey(code));
         return out;
     }
@@ -116,7 +118,10 @@ public final class AppKeys {
             case NOTIFICATIONS: return Tr.t("알림창");
             case QUICK_SETTINGS: return Tr.t("빠른 설정");
             case SCREENSHOT: return Tr.t("스크린샷");
+            case CLIPBOARD: return Tr.t("클립보드 기록");
             default:
+                String macro = io.github.moooooomin.key2toolkit.macro.MacroStore.nameOf(action);
+                if (macro != null) return Tr.t("매크로: ") + macro;
                 int code = pcKeyCode(action);
                 return code != 0 ? pcKeyName(code) : Tr.t("없음");
         }
@@ -180,6 +185,7 @@ public final class AppKeys {
             m.put(KeyEvent.KEYCODE_T, pcKey(KeyEvent.KEYCODE_MOVE_HOME));
             m.put(KeyEvent.KEYCODE_G, pcKey(KeyEvent.KEYCODE_MOVE_END));
             m.put(KeyEvent.KEYCODE_X, pcKey(KeyEvent.KEYCODE_FORWARD_DEL));
+            m.put(KeyEvent.KEYCODE_V, CLIPBOARD);
         }
         return m;
     }
@@ -256,6 +262,20 @@ public final class AppKeys {
             put(holder, layerName(layer), m);
         }
         save(c);
+    }
+
+    /** Every key that does {@code from} does {@code to} instead, in all layers and apps; null takes the keys off. */
+    public static void replaceAction(Context c, String from, String to) {
+        List<String> holders = new ArrayList<>(appsWithSettings(c));
+        holders.add(0, null);
+        for (String pkg : holders) {
+            for (int layer : new int[] {SINGLE, PC}) {
+                Map<Integer, String> keys = map(c, pkg, layer);
+                if (keys == null || !keys.containsValue(from)) continue;
+                if (to == null) keys.values().removeIf(from::equals); else keys.replaceAll((k, a) -> from.equals(a) ? to : a);
+                setMap(c, pkg, layer, keys);
+            }
+        }
     }
 
     /** The keys that apply in an app: its own if it has them, else those of all apps. */

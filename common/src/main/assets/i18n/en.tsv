@@ -99,7 +99,7 @@ PC 키 레이어	PC key layer
 PC 키 레이어 (레이어 키를 누른 채)	PC key layer (hold the layer key)
 PC 키 레이어 (이 앱)	PC key layer (this app)
 PC 키·키 바꾸기는 Shizuku가 켜져 있어야 동작합니다	PC keys and key remapping need Shizuku to be on
-Q Esc · E Tab · W A S D 방향키 · R/F Page Up/Down · T/G Home/End · X Delete	Q Esc · E Tab · W A S D arrows · R/F Page Up/Down · T/G Home/End · X Delete
+Q Esc · E Tab · W A S D 방향키 · R/F Page Up/Down · T/G Home/End · X Delete · V 클립보드	Q Esc · E Tab · W A S D arrows · R/F Page Up/Down · T/G Home/End · X Delete · V clipboard
 Shift (다음 글자 하나)	Shift (next key only)
 Shift + Space로 입력 언어를 바꾸면 상단바에 KR · EN이 바로 보입니다.	Switch the input language with Shift + Space and KR · EN shows in the status bar right away.
 Shift를 누른 채 치는 원래 방법도 그대로 됩니다.	Holding Shift while typing still works as before.
@@ -147,7 +147,6 @@ yyyy년 M월 d일 EEEE	EEEE, MMMM d, yyyy
 개 · 보호 	 · protected 
 개 · 툴킷 화면에서 바꿀 수 있습니다	 · change them in the Toolkit screen
 개 지정됨 · 추천 보기	 set · see suggestions
-개는 다시 놓아 주세요	 need to be placed again
 개발자 옵션	Developer options
 갤러리	Gallery
 건너뛰기	Skip
@@ -633,7 +632,6 @@ yyyy년 M월 d일 EEEE	EEEE, MMMM d, yyyy
 지금 시각	Current time
 지금: 	Now: 
 지금은 추천할 단축키가 없습니다	No shortcuts to suggest right now
-지금의 홈 화면 배치와 설정이 백업의 것으로 바뀝니다. 위젯은 옮겨지지 않아 다시 놓아야 합니다.	Your current home layout and settings will be replaced by the backup's. Widgets aren't carried over and must be placed again.
 지도	Maps
 지도에서 '지도' 검색	Search Maps for 'maps'
 지원하는 앱은 테마 색 한 가지로 그린 아이콘을 씁니다 (Android 13+, 아이콘 팩이 우선)	Apps that support it use icons drawn in one theme color (Android 13+, icon packs take priority)
@@ -694,7 +692,7 @@ yyyy년 M월 d일 EEEE	EEEE, MMMM d, yyyy
 크기	Size
 키	Key
 키 단축키 서비스	Key shortcut service
-키 단축키는 툴킷이 쓰는 키(Speed 키 조합 · 앱별 키 · PC 키 · 고정 Shift/Alt)를 누를 때만 어느 앱이 앞에 있는지와 스크롤할 곳을 확인합니다(저장·전송 없음). 텍스트 확장만 입력창의 글자를 보고 정해 둔 말을 바꿉니다(저장·전송 없음). 	Key shortcuts only check which app is in front and where to scroll when you press keys the Toolkit uses (Speed key combos · keys per app · PC keys · sticky Shift/Alt; nothing saved or sent). Only Text expansion reads the text in input fields to replace set words (nothing saved or sent). 
+키 단축키는 툴킷이 쓰는 키(Speed 키 조합 · 앱별 키 · PC 키 · 고정 Shift/Alt)를 누를 때만 어느 앱이 앞에 있는지와 스크롤할 곳을 확인합니다(저장·전송 없음). 프라이버시 셰이드가 저절로 켜질 앱을 골랐으면 앞에 나온 앱도 확인합니다. 텍스트 확장만 입력창의 글자를 보고 정해 둔 말을 바꿉니다(저장·전송 없음). 	Key shortcuts only check which app is in front and where to scroll when you press keys the Toolkit uses (Speed key combos · keys per app · PC keys · sticky Shift/Alt; nothing saved or sent). If you chose apps where the privacy shade turns on by itself, they also check which app comes to the front. Only Text expansion reads the text in input fields to replace set words (nothing saved or sent). 
 키 바꾸기	Remap keys
 키 추가	Add key
 키 편의 기능	Key helpers
@@ -780,7 +778,6 @@ yyyy년 M월 d일 EEEE	EEEE, MMMM d, yyyy
 홈 화면 뒤에서 지금 날씨가 움직입니다. 해 질 녘 노을, 미세먼지에 따라 뿌연 하늘, 비 올 때 와이퍼까지. 앱 서랍의 '날씨 보기'로 따로 볼 수도 있습니다.	The current weather moves behind the home screen: sunset glow, a hazy sky with fine dust, even a wiper in the rain. You can also view it on its own with 'Weather view' in the app drawer.
 홈 화면 레이아웃이 잠겨 있습니다 (설정 → 홈 화면)	The home layout is locked (Settings → Home screen)
 홈 화면 레이아웃이 잠겨 있습니다 · 설정에서 풀 수 있습니다	The home layout is locked · unlock it in Settings
-홈 화면 배치 · 폴더 · 글자 단축키 · 숨긴 앱 · 할 일 · 모든 설정 (위젯 제외)	Home layout · folders · letter shortcuts · hidden apps · to-dos · all settings (not widgets)
 홈 화면 설정	Home screen settings
 홈 화면과 터미널 앱은 기본으로 빠집니다	Home screens and terminal apps are left out by default
 홈 화면에 올 때 와이퍼가 지나가며 유리에 맺힌 빗방울을 닦습니다. 배경화면 위에 비가 계속 내리면 가끔 다시 닦습니다	When you come to the home screen, a wiper sweeps the raindrops off the glass. If rain keeps falling over the wallpaper, it sweeps again now and then
@@ -1017,3 +1014,124 @@ Speed 키와 함께 누를 키 하나만 눌러 주세요	Press just the one key
 프라이버시 셰이드가 켜져 있는 동안 터치패드는 한 손가락으로 띠를 옮기고 두 손가락으로 스크롤합니다	While the privacy shade is up, the touch pad moves the band with one finger and scrolls with two
 한 손가락: 띠 옮기기	One finger: move the band
 알림 %d개	Notifications: %d
+충전 완료	Charged
+충전 중	Charging
+%s쯤 완료	full around %s
+예보를 불러오는 중…	Loading the forecast…
+날씨 정보: Open-Meteo.com (CC BY 4.0)	Weather data: Open-Meteo.com (CC BY 4.0)
+예보를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요	Couldn't load the forecast. Check your internet connection
+%d시	%d:00
+눌러서 위젯 다시 놓기	Tap to put the widget back
+앱이 없어 놓을 수 없는 위젯	A widget whose app is missing
+이 위젯의 앱을 먼저 설치해 주세요. 길게 눌러 지울 수 있습니다	Install this widget's app first. Hold the box to remove it
+연락처 권한이 없어 연락처를 찾을 수 없습니다	Without the contacts permission, contacts can't be searched
+홈 화면 배치 · 폴더 · 글자 단축키 · 숨긴 앱 · 할 일 · 모든 설정 (위젯은 자리만)	Home layout · folders · letter shortcuts · hidden apps · to-dos · all settings (widgets: only their places)
+검색에서 연락처도 찾기	Find contacts in search too
+앱 아래에 연락처가 나오고, 누르면 전화 화면이 열립니다. 계산 · 설정 · 웹 검색은 늘 나옵니다	Contacts appear below the apps; tap one to open the dialer. Sums, settings and web search are always there
+날씨 배경화면으로 설정	Set the weather as wallpaper
+잠금 화면에도 지금 날씨가 움직입니다. 화면이 보일 때만 그리고, 홈 화면에서는 두 번 그리지 않습니다	The weather moves on the lock screen too. It is drawn only while visible, and never twice on the home screen
+이 폰에는 라이브 배경화면 설정 화면이 없습니다	This phone has no live wallpaper settings
+충전 시계	Charging clock
+충전할 때 저절로 켜기	Show it while charging
+Android의 '화면 보호기'에서 'KEY2 충전 시계'를 고르고, 켜질 때를 '충전 중'으로 정합니다	In Android's "Screen saver", choose "KEY2 charging clock" and set when to start to "While charging"
+미리 보기	Preview
+화면을 누르거나 아무 키나 누르면 닫힙니다	Tap the screen or press any key to close it
+밤에는 어둡게	Darker at night
+밤 10시부터 아침 7시까지 화면을 어둡게 합니다	Dims the screen from 10 pm to 7 am
+잠긴 화면에서도 일정 제목이 보입니다	The event's title shows even while the phone is locked
+큰 시계와 날씨, 배터리가 다 차는 시각, 다음 알람, 알림 개수를 보여 줍니다. 알림 내용은 보여 주지 않고, 화면에 자국이 남지 않게 조금씩 움직입니다.	Shows a large clock, the weather, when the battery will be full, the next alarm and how many notifications wait. It never shows what they say, and it moves a little now and then so it leaves no mark on the screen.
+지금의 홈 화면 배치와 설정이 백업의 것으로 바뀝니다. 위젯은 자리와 크기만 남고, 그 자리를 누르면 다시 놓입니다.	The home layout and settings are replaced by the backup's. Widgets keep only their place and size; tap the place to put them back.
+개는 그 자리를 눌러 다시 놓아 주세요	 to put back by tapping their places
+앱별 자동 켜기	On by itself in chosen apps
+고른 앱을 열면 셰이드가 저절로 켜지고, 다른 앱으로 나가면 꺼집니다. 손으로 닫으면 그 앱을 다시 열 때까지 켜지지 않습니다.	The shade comes up when you open a chosen app and goes away when you leave it. If you close it by hand, it stays closed until you open the app again.
+KEY2 키 단축키 서비스가 꺼져 있습니다	The KEY2 key shortcuts service is off
+앱을 알아보고 셰이드를 켜려면 접근성에서 'KEY2 키 단축키'를 켜 주세요	To notice the app and show the shade, turn on "KEY2 key shortcuts" in Accessibility
+열면 셰이드 켜기 · 눌러서 빼기	Shade comes up here · tap to remove
+앱 추가	Add an app
+예: 은행 · 메신저	For example a bank or a messenger
+바뀔 글에 {커서}, {클립보드}, {날짜}, {시간}을 넣을 수 있습니다. 커서가 갈 자리, 복사해 둔 글, 오늘 날짜, 지금 시각이 그 자리에 들어갑니다. 	The new text can contain {cursor}, {clipboard}, {date} and {time}: where the cursor ends up, what you copied, today's date and the time now. 
+예: ;답장 → 안녕하세요, {커서} 감사합니다.	Example: ;reply → Hello, {cursor} Thank you.
+{커서}	{cursor}
+{클립보드}	{clipboard}
+{날짜}	{date}
+{시간}	{time}
+할 일이 없습니다 · 눌러서 추가	Nothing to do · tap to add
+날씨를 불러오는 중…	Loading the weather…
+런처 설정에서 날씨를 켜 주세요	Turn on the weather in the launcher's settings
+키 매크로	Key macros
+글 넣기 · 앱 열기 · 키를 묶어 키 하나로	Text · apps · keys, all from one key
+클립보드 기록	Clipboard history
+최근에 복사한 글을 Sym + V로 골라 붙여넣기 (Shizuku)	Pick a recently copied text with Sym + V and paste it (Shizuku)
+알림 잠깐 보기	Notification glance
+알림이 오면 꺼진 화면을 몇 초만 켜기 · 알림 LED	Light the dark screen for a few seconds when a notification comes · notification LED
+클립보드 기록 사용	Use clipboard history
+최근에 복사한 글 30개를 기억합니다	Remembers the last 30 texts you copied
+여는 키	Key to open it
+Sym + V · '앱별 키'의 PC 키 레이어에서 바꿀 수 있습니다	Sym + V · change it in the PC key layer of "Keys per app"
+기록 보기	Show the history
+고르면 앞에 있던 앱에 붙여넣습니다	Choosing one pastes it into the app you were in
+모두 지우기	Clear all
+지웠습니다	Cleared
+필요한 것	What it needs
+기록은 폰 메모리에만 두고 저장하거나 보내지 않으며, 폰을 껐다 켜면 사라집니다. 비밀번호 관리 앱이 '민감한 내용'으로 표시한 글은 기억하지 않습니다. 	The history stays in memory only: it is never saved or sent, and it is gone after a restart. Texts that a password manager marks as sensitive are not remembered. 
+그 표시가 없는 앱에서 복사한 비밀번호나 인증번호는 기록에 남으니, 쓴 뒤에 지워 주세요.	Passwords and codes copied from apps without that mark do stay in the history, so remove them after use.
+꺼짐 · Android가 다른 앱의 복사를 볼 수 없게 막아, Shizuku가 있어야 합니다	Off · Android hides what other apps copy, so this needs Shizuku
+J/K로 고르고 Enter로 붙여넣기 · D로 지우기	J/K to choose, Enter to paste · D to remove
+아직 복사한 글이 없습니다	Nothing copied yet
+알림이 오면 화면 잠깐 켜기	Light the screen for a moment on notifications
+화면이 꺼져 있을 때 시계와 알림이 온 앱의 아이콘을 어둡게 보여 줍니다	While the screen is off, dimly shows a clock and the icon of the app that has something new
+켜져 있는 시간	How long it stays on
+%d초	%d s
+밤에도 켜기	At night too
+끄면 밤 11시부터 아침 7시까지는 켜지 않습니다	When off, it stays dark from 11 pm to 7 am
+화면을 누르면 닫힙니다	Tap the screen to close it
+알림 제목과 내용은 보여 주지 않습니다. 주머니 속이나 뒤집어 둔 폰에서는 켜지지 않고, 방해 금지 모드에서 막힌 알림이나 소리가 나지 않는 알림에도 켜지지 않습니다. 	It never shows titles or contents. It stays dark in a pocket or face down, and for notifications that are silent or held back by Do Not Disturb. 
+KEY2는 LCD 화면이라 늘 켜 두는 화면(AOD) 대신 잠깐만 켭니다. 폰 설정의 '주변 화면 표시'와 함께 켜면 화면이 두 번 켜질 수 있습니다.	The KEY2 has an LCD, so it lights up briefly instead of staying always on (AOD). With the phone's own "ambient display" also on, the screen may light up twice.
+알림 LED	Notification LED
+앱마다 LED 색 정하기	LED colour for each app
+LineageOS에 들어 있는 기능입니다: 설정 → 알림 → 알림 표시등	Built into LineageOS: Settings → Notifications → Notification light
+ · 새 알림	 · new
+눌러서 '키보드 허브'를 켜면 알림이 여기에 나옵니다	Tap to turn on "Keyboard Hub" and notifications appear here
+매크로: 	Macro: 
+매크로를 끝까지 하지 못했습니다 (입력칸 · 앱 · Shizuku를 확인해 주세요)	The macro couldn't finish (check the input field, the app or Shizuku)
+여러 동작을 순서대로 묶어 키 하나로 실행합니다. 글 넣기, 앱 열기, PC 키, Ctrl + 글자, 뒤로 가기 같은 동작을 넣을 수 있습니다. 	Runs several steps in order from one key. Steps can be text, opening an app, PC keys, Ctrl + a letter, or actions such as Back. 
+실행 중에 아무 키나 누르면 멈춥니다. 비밀번호 칸에는 글을 넣지 않습니다.	Pressing any key stops it. It never types into password fields.
+매크로	Macros
+실행하는 키	Key that runs it
+순서대로 할 일	Steps in order
+단계를 누르면 순서를 바꾸거나 지울 수 있습니다. PC 키와 Ctrl + 글자는 Shizuku가 켜져 있어야 합니다. 적은 글은 폰에 그대로 저장되니 비밀번호는 넣지 마세요.	Tap a step to move or remove it. PC keys and Ctrl + a letter need Shizuku. The text is saved on the phone as it is, so don't put passwords here.
+이름 바꾸기	Rename
+이 매크로 지우기	Delete this macro
+매크로 추가	Add a macro
+예: 인사말 넣고 보내기	For example: type a greeting and send it
+레이어 키와 함께 누를 키	Key to press with the layer key
+Shizuku 필요	Needs Shizuku
+단계 추가	Add a step
+아직 단계가 없습니다	No steps yet
+이 단계	This step
+위로	Move up
+아래로	Move down
+글 넣기	Type text
+앱 열기	Open an app
+PC 키 · 뒤로 · 홈 같은 동작	PC keys · Back · Home and other actions
+Ctrl + 글자	Ctrl + a letter
+기다리기	Wait
+넣을 글	Text to type
+동작	Action
+Ctrl과 함께 누를 글자를 누르세요 (예: A 모두 선택, C 복사)	Press the letter to go with Ctrl (e.g. A select all, C copy)
+매크로 이름	Macro name
+같은 이름의 매크로가 있습니다	There is already a macro with this name
+글 넣기: 	Type: 
+앱 열기: 	Open: 
+%s초 기다리기	Wait %s s
+키 하나로 정해 둔 일을 순서대로 합니다. 예: 인사말을 넣고, Enter로 보내고, 홈으로 갑니다.	One key does a set of things in order. For example: type a greeting, send it with Enter, go home.
+Sym + V를 누르면 최근에 복사한 글이 나옵니다. J/K로 고르고 Enter를 누르면 붙여넣습니다.	Sym + V shows the texts you copied lately. Choose with J/K and press Enter to paste.
+화면이 꺼져 있을 때 알림이 오면 시계와 앱 아이콘이 몇 초 동안 어둡게 켜졌다가 꺼집니다.	When a notification comes while the screen is off, a clock and the app's icon light up dimly for a few seconds.
+안녕하세요!	Hello!
+3. 홈 화면	3. Home screen
+1. 글 넣기	1. Type text
+서울시 중구 세종대로 110	110 Sejong-daero, Seoul
+복사할 때 뜨는 안내	The message when you copy
+'셸에서 클립보드 데이터를 붙여넣음'은 이 기능이 복사한 글을 기록했다는 Android의 표시입니다. 눌러서 '클립보드 액세스 시 알림 표시'를 끄면 다른 앱이 읽을 때도 뜨지 않습니다	"Shell pasted from your clipboard" is Android telling you that this feature noted the copied text. Tap to turn off "Show clipboard access"; then it no longer shows for other apps either
+개 · 	 · 
+꺼짐 · 	Off · 

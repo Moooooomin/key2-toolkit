@@ -49,13 +49,30 @@ public class BackupTest {
         TreeMap<Integer, String> back = new HomeStore(c).cells(0, 5);
         assertEquals("com.a/.Main", back.get(HomeStore.index(0, 0)));
         assertEquals(HomeStore.shortcut("com.b", "s1"), back.get(HomeStore.index(3, 0)));
-        assertFalse(back.containsKey(HomeStore.index(1, 0)));            // the widget is left out
+        assertFalse(back.containsKey(HomeStore.index(1, 0)));            // a widget nobody knows is left out
         assertEquals("com.c/.Main", new HomeStore(c).dock().get(1));
         assertTrue(new HomeStore(c).knownApps().contains("com.a/.Main"));
         assertEquals(4, LauncherPrefs.gridColumns(c));
         assertFalse(LauncherPrefs.labelsHome(c));
         assertEquals(35.1, LauncherPrefs.cityLat(c), 0.01);
         assertEquals("에이", new AppOverrides(c).label("com.a/.Main"));
+    }
+
+    @Test
+    public void widgetsLeaveABoxOfTheirSize() throws Exception {
+        JSONObject widgets = new JSONObject().put("9", "com.w/.Clock").put("stack3", "com.w/.Notes");
+        String page = "0=com.a/.Main|1=" + HomeStore.widget(9, 2, 3) + "|7=" + HomeStore.widget(10, 1, 1);
+        String out = Backup.withoutWidgets(page, widgets);
+        String box = HomeStore.lost("com.w/.Clock", 2, 3);
+        assertEquals("0=com.a/.Main|1=" + box, out);
+        assertTrue(HomeStore.isLost(box));
+        assertFalse(HomeStore.isApp(box));
+        assertFalse(HomeStore.isWidget(box));
+        assertEquals("com.w/.Clock", HomeStore.lostProvider(box));
+        assertEquals(2, HomeStore.spanX(box));
+        assertEquals(3, HomeStore.spanY(box));
+        assertEquals("0=com.a/.Main", Backup.withoutWidgets(page, null));   // a file from an older version
+        assertEquals("1=" + box, Backup.withoutWidgets("1=" + box, widgets));   // a box still not filled is kept
     }
 
     @Test(expected = org.json.JSONException.class)

@@ -31,6 +31,13 @@ public class DotsProvider extends ContentProvider {
         context.getContentResolver().notifyChange(URI, null);
     }
 
+    /** Package to number of notifications, as of now. */
+    public static Map<String, Integer> counts() {
+        synchronized (packages) {
+            return new HashMap<>(packages);
+        }
+    }
+
     @Override
     public boolean onCreate() {
         return true;

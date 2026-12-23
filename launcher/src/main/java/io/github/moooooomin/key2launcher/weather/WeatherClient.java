@@ -76,6 +76,15 @@ public final class WeatherClient {
                 pm10, pm25, dust, hourly(root.optJSONObject("hourly"), offset), 0L);
     }
 
+    /** The next day hour by hour and the next week day by day, as the service sends it (see {@link Forecast#parse}). */
+    static String fetchForecast(double lat, double lon) throws IOException {
+        return get(String.format(Locale.US,
+                "https://api.open-meteo.com/v1/forecast?latitude=%.2f&longitude=%.2f"
+                        + "&hourly=temperature_2m,weather_code,precipitation_probability,is_day&forecast_hours=30"
+                        + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"
+                        + "&timezone=auto&forecast_days=7", lat, lon));
+    }
+
     /** The hourly block; anything missing or unreadable just leaves those values unknown. */
     static WeatherState.Hourly hourly(JSONObject hourly, int utcOffsetSeconds) {
         JSONArray time = hourly == null ? null : hourly.optJSONArray("time");

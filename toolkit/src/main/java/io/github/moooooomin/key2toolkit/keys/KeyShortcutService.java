@@ -16,6 +16,10 @@ import java.util.Map;
 
 import io.github.moooooomin.key2.common.shortcut.LetterShortcuts;
 import io.github.moooooomin.key2toolkit.ToolkitPrefs;
+import io.github.moooooomin.key2toolkit.macro.MacroRunner;
+import io.github.moooooomin.key2toolkit.macro.MacroStore;
+import io.github.moooooomin.key2toolkit.shade.AutoShade;
+import io.github.moooooomin.key2toolkit.text.TextInserter;
 import io.github.moooooomin.key2toolkit.command.CommandActivity;
 import io.github.moooooomin.key2toolkit.lang.LangSwitch;
 import io.github.moooooomin.key2toolkit.touchpad.KeyInjector;
@@ -124,6 +128,9 @@ public class KeyShortcutService extends AccessibilityService {
                 else if (h.repeatAction != null) perform(h.repeatAction);
             }
             return true;
+        }
+        if (down && event.getRepeatCount() == 0 && !KeyEvent.isModifierKey(code) && macros.running()) {
+            macros.cancel();   // any key stops it (and still does what it does)
         }
         if (langKey(event)) {
             return true;
@@ -478,9 +485,48 @@ public class KeyShortcutService extends AccessibilityService {
             case AppKeys.NOTIFICATIONS: performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS); break;
             case AppKeys.QUICK_SETTINGS: performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS); break;
             case AppKeys.SCREENSHOT: performGlobalAction(GLOBAL_ACTION_TAKE_SCREENSHOT); break;
-            default: break;
+            case AppKeys.CLIPBOARD: io.github.moooooomin.key2toolkit.clip.ClipPickerActivity.open(this); break;
+            default:
+                List<String> steps = MacroStore.all(this).get(MacroStore.nameOf(action));
+                if (steps != null) macros.run(steps);
+                break;
         }
     }
+
+    /** Runs a macro's steps; a step that can't be done ends it with a word about it. */
+    private final MacroRunner macros = new MacroRunner(handler, new MacroRunner.Host() {
+        @Override
+        public boolean type(String text) {
+            try {
+                return TextInserter.insert(findFocus(AccessibilityNodeInfo.FOCUS_INPUT), text);
+            } catch (RuntimeException e) {
+                return false;
+            }
+        }
+
+        @Override
+        public boolean chord(int metaState, int keyCode) {
+            if (!injector.ready()) return false;
+            injector.tap(keyCode, metaState);
+            return true;
+        }
+
+        @Override
+        public boolean open(String pkg) {
+            Intent app = getPackageManager().getLaunchIntentForPackage(pkg);
+            if (app == null) return false;
+            startActivity(app.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            return true;
+        }
+
+        @Override
+        public boolean perform(String action) {
+            int key = AppKeys.pcKeyCode(action);
+            if (key != 0) return chord(0, key);
+            KeyShortcutService.this.perform(action);
+            return true;
+        }
+    }, () -> Toast.makeText(this, Tr.t("매크로를 끝까지 하지 못했습니다 (입력칸 · 앱 · Shizuku를 확인해 주세요)"), Toast.LENGTH_LONG).show());
 
     // ----- what is on screen -----
 
@@ -575,6 +621,7 @@ public class KeyShortcutService extends AccessibilityService {
         if (injector != null) injector.release();
         if (badge != null) badge.hide();
         hidePeek();
+        macros.cancel();
         if (scroller != null) scroller.stop();
         if (debugReceiver != null) unregisterReceiver(debugReceiver);
         return super.onUnbind(intent);
@@ -585,6 +632,7 @@ public class KeyShortcutService extends AccessibilityService {
         int type = event.getEventType();
         if (type == AccessibilityEvent.TYPE_WINDOWS_CHANGED || type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             refreshKeyboard();
+            if (AutoShade.used(this)) AutoShade.frontIs(this, foregroundPackage());
         }
     }
 

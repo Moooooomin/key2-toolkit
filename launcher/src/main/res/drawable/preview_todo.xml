@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the widget looks like in the widget list (shapes instead of words, so it fits every language). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="190dp" android:height="120dp" android:viewportWidth="190" android:viewportHeight="120">
+    <path android:pathData="M24,0h142a24,24 0 0 1 24,24v72a24,24 0 0 1 -24,24h-142a24,24 0 0 1 -24,-24v-72a24,24 0 0 1 24,-24z" android:fillColor="#26303E" />
+    <path android:pathData="M24.5,18h37.0a4.5,4.5 0 0 1 4.5,4.5v0.0a4.5,4.5 0 0 1 -4.5,4.5h-37.0a4.5,4.5 0 0 1 -4.5,-4.5v-0.0a4.5,4.5 0 0 1 4.5,-4.5z" android:fillColor="#FFFFFF" />
+    <path android:pathData="M21,48a7,7 0 1 0 14,0a7,7 0 1 0 -14,0z" android:strokeColor="#FFFFFF" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M50,44h96a4,4 0 0 1 4,4v0a4,4 0 0 1 -4,4h-96a4,4 0 0 1 -4,-4v-0a4,4 0 0 1 4,-4z" android:fillColor="#FFFFFF" />
+    <path android:pathData="M21,72a7,7 0 1 0 14,0a7,7 0 1 0 -14,0z" android:strokeColor="#FFFFFF" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M50,68h70a4,4 0 0 1 4,4v0a4,4 0 0 1 -4,4h-70a4,4 0 0 1 -4,-4v-0a4,4 0 0 1 4,-4z" android:fillColor="#FFFFFF" />
+    <path android:pathData="M20,96a8,8 0 1 0 16,0a8,8 0 1 0 -16,0z" android:fillColor="#FFFFFF" android:fillAlpha="0.6" />
+    <path android:pathData="M24,96l3,3l5,-6" android:strokeColor="#26303E" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M50,92h82a4,4 0 0 1 4,4v0a4,4 0 0 1 -4,4h-82a4,4 0 0 1 -4,-4v-0a4,4 0 0 1 4,-4z" android:fillColor="#FFFFFF" android:fillAlpha="0.45" />
+</vector>

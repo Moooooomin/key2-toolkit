@@ -65,8 +65,16 @@ public final class SnippetStore {
 
     /** The replacement for a trigger, or null. */
     public static String expand(Context c, String trigger) {
-        if (Tr.t(":날짜").equals(trigger)) return new SimpleDateFormat(Tr.t("yyyy년 M월 d일 EEEE"), Locale.getDefault()).format(new Date());
-        if (Tr.t(":시간").equals(trigger)) return new SimpleDateFormat(Tr.isKorean() ? "a h:mm" : "h:mm a", Locale.getDefault()).format(new Date());
+        if (Tr.t(":날짜").equals(trigger)) return date();
+        if (Tr.t(":시간").equals(trigger)) return time();
         return all(c).get(trigger);
+    }
+
+    static String date() {
+        return new SimpleDateFormat(Tr.t("yyyy년 M월 d일 EEEE"), Locale.getDefault()).format(new Date());
+    }
+
+    static String time() {
+        return new SimpleDateFormat(Tr.isKorean() ? "a h:mm" : "h:mm a", Locale.getDefault()).format(new Date());
     }
 }

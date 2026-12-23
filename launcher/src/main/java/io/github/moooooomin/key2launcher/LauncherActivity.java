@@ -9,6 +9,7 @@ import android.appwidget.AppWidgetProviderInfo;
 import android.app.WallpaperManager;
 import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.IntentFilter;
 import android.content.pm.ShortcutInfo;
@@ -65,6 +66,7 @@ import io.github.moooooomin.key2launcher.onboarding.OnboardingActivity;
 import io.github.moooooomin.key2launcher.weather.WeatherController;
 import io.github.moooooomin.key2launcher.weather.WeatherSceneView;
 import io.github.moooooomin.key2launcher.weather.WeatherState;
+import io.github.moooooomin.key2launcher.weather.WeatherWallpaperService;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -93,6 +95,9 @@ import io.github.moooooomin.key2.common.Tr;
  */
 public class LauncherActivity extends AppCompatActivity implements AppRepository.Listener, AppDrawerView.Callbacks,
         AppDrawerView.Source, WeatherController.Listener, NotificationDots.Listener, Workspace.Listener {
+
+    /** Opens the productivity tab on its to-dos. */
+    static final String EXTRA_TODOS = "todos";
 
     private static final String BREEZY_WEATHER = "org.breezyweather";
     private static final String GOOGLE_APP = "com.google.android.googlequicksearchbox";
@@ -323,6 +328,7 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
     protected void onStop() {
         super.onStop();
         started = false;
+        WeatherWallpaperService.setCovered(false);
         widgetHost.stopListening();
         NotificationDots.removeListener(this);
         try {
@@ -377,11 +383,17 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
             readDebugScene(intent);
             return;
         }
+        if (intent.getBooleanExtra(EXTRA_TODOS, false)) {   // from the to-do widget
+            getSharedPreferences("productivity", MODE_PRIVATE).edit().putInt("tab", ProductivityPanel.TAB_TODO).apply();
+            openProductivity();
+            return;
+        }
         // Home pressed while already on the home screen: close what is open, or go to the default page.
         if (feed.isReady() && feed.progress() > 0f) {
             feed.close();
             return;
         }
+        getSystemService(android.view.inputmethod.InputMethodManager.class).hideSoftInputFromWindow(root.getWindowToken(), 0);   // it must not stay over the dock
         if (closeOverlays()) return;
         if (drawer.isOpen()) drawer.close(); else goToDefaultPage();
     }
@@ -575,7 +587,7 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
         });
         box.addView(glanceUpdate, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         refreshGlanceExtra();
-        box.setOnClickListener(v -> openWeatherApp());
+        box.setOnClickListener(v -> openForecast());
         return box;
     }
 
@@ -671,7 +683,10 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
         drawer.setColumns(LauncherPrefs.gridColumns(this));
         boolean weatherOn = LauncherPrefs.weatherEnabled(this);
         sceneView.setVisibility(weatherOn ? View.VISIBLE : View.GONE);
-        sceneView.setMode(LauncherPrefs.weatherMode(this));
+        // Over the weather wallpaper the rain would fall twice: show the whole sky here, the wallpaper rests meanwhile.
+        int mode = WeatherWallpaperService.active() ? WeatherSceneView.MODE_SKY : LauncherPrefs.weatherMode(this);
+        sceneView.setMode(mode);
+        WeatherWallpaperService.setCovered(started && weatherOn && mode == WeatherSceneView.MODE_SKY);
         sceneView.setBriefKeepsEffects(LauncherPrefs.briefKeepEffects(this));
         sceneView.setWiper(LauncherPrefs.weatherWiper(this));
         sceneView.setBreath(LauncherPrefs.weatherBreath(this));
@@ -910,6 +925,7 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
             });
             return glance;
         }
+        if (HomeStore.isLost(item)) return lostWidget(item, page, index);
         int id = HomeStore.widgetId(item);
         AppWidgetProviderInfo info = widgetManager.getAppWidgetInfo(id);
         if (info == null) return null;   // the widget's app was uninstalled
@@ -922,6 +938,40 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
         }
         watchWidgetSize(id, view);
         return view;
+    }
+
+    /** A widget from a backup: a box of its size that puts the widget back when tapped (hold it to move or remove it). */
+    private View lostWidget(String item, int page, int index) {
+        ComponentName provider = ComponentName.unflattenFromString(HomeStore.lostProvider(item));
+        AppWidgetProviderInfo info = null;
+        if (provider != null) {
+            for (AppWidgetProviderInfo p : widgetManager.getInstalledProvidersForPackage(provider.getPackageName(), Process.myUserHandle())) {
+                if (p.provider.equals(provider)) info = p;
+            }
+        }
+        AppWidgetProviderInfo found = info;
+        TextView box = new TextView(this);
+        styleOnWallpaper(box, 14);
+        box.setGravity(Gravity.CENTER);
+        GradientDrawable outline = new GradientDrawable();
+        outline.setCornerRadius(M3.dp(this, 18));
+        outline.setColor(0x33000000);
+        outline.setStroke(M3.dp(this, 1), 0x99FFFFFF, M3.dp(this, 6), M3.dp(this, 4));
+        box.setBackground(outline);
+        box.setText(found != null ? found.loadLabel(getPackageManager()) + "\n" + Tr.t("눌러서 위젯 다시 놓기")
+                : Tr.t("앱이 없어 놓을 수 없는 위젯") + (provider == null ? "" : "\n" + provider.getPackageName()));
+        box.setOnClickListener(v -> {
+            if (found == null) {
+                Toast.makeText(this, Tr.t("이 위젯의 앱을 먼저 설치해 주세요. 길게 눌러 지울 수 있습니다"), Toast.LENGTH_LONG).show();
+                return;
+            }
+            bindNewWidget(found, new int[] {page, index});
+        });
+        box.setOnLongClickListener(v -> {
+            startItemDrag(new DragInfo(item, null, DragInfo.HOME, page, index, box), box, box);
+            return true;
+        });
+        return box;
     }
 
     private void bindDock() {
@@ -1899,19 +1949,28 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
 
             @Override
             public void onPickWidget(AppWidgetProviderInfo info) {
-                pendingPopupApp = null;
-                pendingWidget = info;
-                pendingWidgetId = widgetHost.allocateAppWidgetId();
-                if (widgetManager.bindAppWidgetIdIfAllowed(pendingWidgetId, info.getProfile(), info.provider, null)) {
-                    configureOrPlaceWidget();
-                } else {
-                    bindWidget.launch(new Intent(AppWidgetManager.ACTION_APPWIDGET_BIND)
-                            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, pendingWidgetId)
-                            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, info.provider)
-                            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER_PROFILE, info.getProfile()));
-                }
+                bindNewWidget(info, null);
             }
         });
+    }
+
+    /** Where the widget being added goes ({page, cell} of a box left by a backup); null = any free spot. */
+    private int[] pendingSpot;
+
+    /** Gets a new widget of this kind, asking Android's permission the first time, and then places it. */
+    private void bindNewWidget(AppWidgetProviderInfo info, int[] spot) {
+        pendingPopupApp = null;
+        pendingSpot = spot;
+        pendingWidget = info;
+        pendingWidgetId = widgetHost.allocateAppWidgetId();
+        if (widgetManager.bindAppWidgetIdIfAllowed(pendingWidgetId, info.getProfile(), info.provider, null)) {
+            configureOrPlaceWidget();
+        } else {
+            bindWidget.launch(new Intent(AppWidgetManager.ACTION_APPWIDGET_BIND)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, pendingWidgetId)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, info.provider)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER_PROFILE, info.getProfile()));
+        }
     }
 
     private void configureOrPlaceWidget() {
@@ -1949,6 +2008,20 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
             openPopupWidget(app, id, anchor);
             return;
         }
+        int[] spot = pendingSpot;
+        pendingSpot = null;
+        if (spot != null) {
+            TreeMap<Integer, String> cells = homeStore.cells(spot[0], columns());
+            String box = cells.get(spot[1]);
+            if (box != null && HomeStore.isLost(box)) {
+                cells.put(spot[1], HomeStore.widget(pendingWidgetId, HomeStore.spanX(box), HomeStore.spanY(box)));
+                homeStore.save(spot[0], cells);
+                pendingWidget = null;
+                pendingWidgetId = -1;
+                bindHome();
+                return;
+            }
+        }
         int[] span = spanFor(pendingWidget);
         placeAnywhere(HomeStore.widget(pendingWidgetId, span[0], span[1]), span[0], span[1], true);
         pendingWidget = null;
@@ -1960,6 +2033,7 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
         if (pendingWidgetId >= 0) widgetHost.deleteAppWidgetId(pendingWidgetId);
         pendingPopupApp = null;
         pendingPopupAnchor = null;
+        pendingSpot = null;
         pendingWidget = null;
         pendingWidgetId = -1;
     }
@@ -2220,7 +2294,7 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
         int apps = 0, widgets = 0, folders = 0;
         for (String item : cells.values()) {
             if (HomeStore.isFolder(item)) folders++;
-            else if (HomeStore.isWidget(item) || HomeStore.isClock(item)) widgets++;
+            else if (HomeStore.isWidget(item) || HomeStore.isClock(item) || HomeStore.isStack(item) || HomeStore.isLost(item)) widgets++;
             else apps++;
         }
         StringBuilder what = new StringBuilder();
@@ -2240,6 +2314,12 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
             if (HomeStore.isWidget(item)) {
                 widgetHost.deleteAppWidgetId(HomeStore.widgetId(item));
                 widgetViews.remove(HomeStore.widgetId(item));
+            } else if (HomeStore.isStack(item)) {
+                for (int wid : homeStore.stackWidgets(HomeStore.stackId(item))) {
+                    widgetHost.deleteAppWidgetId(wid);
+                    widgetViews.remove(wid);
+                }
+                homeStore.deleteStack(HomeStore.stackId(item));
             } else if (HomeStore.isFolder(item)) {
                 homeStore.deleteFolder(HomeStore.folderId(item));
             }
@@ -2538,9 +2618,13 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
     }
 
     private static int iconFor(WeatherState state) {
-        switch (state.scene()) {
+        return weatherIcon(state.scene(), state.isDay);
+    }
+
+    static int weatherIcon(WeatherState.Scene scene, boolean day) {
+        switch (scene) {
             case CLEAR: case PARTLY:
-                return state.isDay ? io.github.moooooomin.key2.common.R.drawable.ic_m3_sunny : io.github.moooooomin.key2.common.R.drawable.ic_m3_moon;
+                return day ? io.github.moooooomin.key2.common.R.drawable.ic_m3_sunny : io.github.moooooomin.key2.common.R.drawable.ic_m3_moon;
             case RAIN: case DRIZZLE:
                 return io.github.moooooomin.key2.common.R.drawable.ic_m3_rain;
             case SNOW:
@@ -2552,14 +2636,9 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
         }
     }
 
-    private void openWeatherApp() {
-        Intent breezy = getPackageManager().getLaunchIntentForPackage(BREEZY_WEATHER);
-        if (breezy != null) {
-            startActivity(breezy);
-        } else {
-            weather.refresh();
-            sceneView.playIntro();
-        }
+    /** The hours and days ahead (with a way on to Breezy Weather, if it is installed). */
+    private void openForecast() {
+        startActivity(new Intent(this, ForecastActivity.class));
     }
 
     // ----- Gestures, wallpaper, glance extras, productivity tab -----
@@ -2801,11 +2880,23 @@ public class LauncherActivity extends AppCompatActivity implements AppRepository
             @Override
             public void onPanelClosed() {
                 productivity = null;
+                blockHomeFocus(false);
                 updateWeatherPaused();
             }
         });
         updateWeatherPaused();
+        blockHomeFocus(true);
         root.addView(productivity, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+
+    /** While the productivity panel is open, keys must not end up on the clock or an icon behind it. */
+    private void blockHomeFocus(boolean block) {
+        for (int i = 0; i < root.getChildCount(); i++) {
+            View child = root.getChildAt(i);
+            if (child != productivity && child != drawer && child instanceof ViewGroup) {   // the drawer may open while the panel is still closing
+                ((ViewGroup) child).setDescendantFocusability(block ? ViewGroup.FOCUS_BLOCK_DESCENDANTS : ViewGroup.FOCUS_BEFORE_DESCENDANTS);
+            }
+        }
     }
 
     /** Opens the quick settings (needs EXPAND_STATUS_BAR, a normal permission). */

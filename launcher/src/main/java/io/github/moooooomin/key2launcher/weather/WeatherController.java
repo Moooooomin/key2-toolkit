@@ -84,17 +84,12 @@ public final class WeatherController {
         executor.execute(() -> {
             WeatherState state = null;
             try {
-                double lat = LauncherPrefs.cityLat(context);
-                double lon = LauncherPrefs.cityLon(context);
-                String place = LauncherPrefs.cityName(context);
                 Location location = LauncherPrefs.useLocation(context) ? lastKnownLocation() : null;
-                if (location != null) {
-                    lat = location.getLatitude();
-                    lon = location.getLongitude();
-                    place = placeName(location);
-                }
-                state = withLastWet(WeatherClient.fetch(lat, lon, place));
+                String place = location != null ? placeName(location) : LauncherPrefs.cityName(context);
+                double[] at = position(location);
+                state = withLastWet(WeatherClient.fetch(at[0], at[1], place));
                 save(state);
+                io.github.moooooomin.key2launcher.WeatherWidget.refreshAll(context);
             } catch (Exception ignored) {
                 // Offline or service error: keep showing the cached weather.
             }
@@ -105,6 +100,49 @@ public final class WeatherController {
                     listener.onWeather(result);
                 }
             });
+        });
+    }
+
+    /** {latitude, longitude} the weather is for: the phone's place if there is one, else the chosen city. */
+    private double[] position(Location location) {
+        return location != null ? new double[] {location.getLatitude(), location.getLongitude()}
+                : new double[] {LauncherPrefs.cityLat(context), LauncherPrefs.cityLon(context)};
+    }
+
+    /** The hours and days loaded last, or null. */
+    public Forecast savedForecast() {
+        try {
+            return Forecast.parse(cache.getString("forecast", ""));
+        } catch (org.json.JSONException e) {
+            return null;   // nothing saved yet
+        }
+    }
+
+    /**
+     * The next hours and days, on the main thread: the saved ones at once if there are any, then new
+     * ones if those are old or for another place. Null when there is nothing and it can't be loaded.
+     */
+    public void loadForecast(java.util.function.Consumer<Forecast> result) {
+        executor.execute(() -> {
+            double[] at = position(LauncherPrefs.useLocation(context) ? lastKnownLocation() : null);
+            String place = String.format(Locale.US, "%.2f,%.2f", at[0], at[1]);
+            Forecast saved = place.equals(cache.getString("forecast_place", "")) ? savedForecast() : null;
+            Forecast first = saved;
+            if (first != null) main.post(() -> result.accept(first));
+            long age = System.currentTimeMillis() - cache.getLong("forecast_at", 0L);
+            if (saved != null && age >= 0 && age < MAX_AGE_MS) return;
+            Forecast fresh = null;
+            try {
+                String json = WeatherClient.fetchForecast(at[0], at[1]);
+                fresh = Forecast.parse(json);
+                cache.edit().putString("forecast", json).putString("forecast_place", place)
+                        .putLong("forecast_at", System.currentTimeMillis()).apply();
+                io.github.moooooomin.key2launcher.WeatherWidget.refreshAll(context);
+            } catch (Exception ignored) {
+                // Offline or service error: the saved forecast stays.
+            }
+            Forecast latest = fresh;
+            if (latest != null || first == null) main.post(() -> result.accept(latest));
         });
     }
 

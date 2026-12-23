@@ -54,6 +54,13 @@ public final class NotificationDots {
         return n == null ? 0 : n;
     }
 
+    /** All of them together. */
+    public static synchronized int total() {
+        int sum = 0;
+        for (int n : packages.values()) sum += n;
+        return sum;
+    }
+
     /** Starts watching the toolkit when the first listener comes. Main thread only. */
     public static void addListener(Context context, Listener l) {
         listeners.add(l);

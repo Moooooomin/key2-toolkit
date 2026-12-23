@@ -22,7 +22,8 @@ import java.nio.charset.StandardCharsets;
  *       this kernel, and a drag injected by an accessibility service is cancelled by the touch
  *       pad's own events).</li>
  * </ul>
- * Nothing here reads anything; it only writes the reports the toolkit sends.
+ * These only write the reports the toolkit sends. The service also sends keys, and tells the toolkit
+ * about copied text while the clipboard history is on ({@link ClipReader}).
  */
 public class VirtualMouseService extends IVirtualMouse.Stub {
 
@@ -145,6 +146,19 @@ public class VirtualMouseService extends IVirtualMouse.Stub {
         } catch (ReflectiveOperationException | RuntimeException e) {
             Log.w(TAG, "key injection failed", e);
             injectInputEvent = null;
+        }
+    }
+
+    private ClipReader clips;
+
+    @Override
+    public synchronized void watchClipboard(IClipWatcher watcher) {
+        if (clips == null && watcher == null) return;
+        try {
+            if (clips == null) clips = new ClipReader();
+            clips.watch(watcher);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            Log.w(TAG, "clipboard unavailable", e);
         }
     }
 

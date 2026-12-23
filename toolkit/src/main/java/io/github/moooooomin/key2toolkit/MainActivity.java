@@ -33,6 +33,9 @@ public class MainActivity extends AppCompatActivity {
     private TextView langSummary;
     private TextView appKeysSummary;
     private TextView hubSummary;
+    private TextView macroSummary;
+    private TextView clipSummary;
+    private TextView glanceSummary;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -71,11 +74,18 @@ public class MainActivity extends AppCompatActivity {
         touchpadSummary = features.actionRow(R.drawable.ic_m3_touch, Tr.t("터치패드"), "",
                 v -> startActivity(new Intent(this, io.github.moooooomin.key2toolkit.touchpad.TouchpadActivity.class)));
 
+        macroSummary = features.actionRow(R.drawable.ic_m3_bolt, Tr.t("키 매크로"), "",
+                v -> startActivity(new Intent(this, io.github.moooooomin.key2toolkit.macro.MacrosActivity.class)));
+        clipSummary = features.actionRow(R.drawable.ic_m3_layers, Tr.t("클립보드 기록"), "",
+                v -> startActivity(new Intent(this, io.github.moooooomin.key2toolkit.clip.ClipHistoryActivity.class)));
+        glanceSummary = features.actionRow(R.drawable.ic_m3_notifications, Tr.t("알림 잠깐 보기"), "",
+                v -> startActivity(new Intent(this, io.github.moooooomin.key2toolkit.glance.GlanceActivity.class)));
+
         SettingsScreen.Group permissions = screen.group(Tr.t("권한"));
         accessibilitySummary = permissions.actionRow(R.drawable.ic_m3_accessibility, Tr.t("접근성 서비스"), "", v -> openAccessibilitySettings());
         notificationSummary = permissions.actionRow(R.drawable.ic_m3_notifications, Tr.t("알림"), "", v -> requestNotifications());
         screen.note(Tr.t("접근성 서비스는 기능마다 따로 켭니다. 한/영 표시는 키보드 창이 떠 있는지만 확인하고, ")
-                + Tr.t("키 단축키는 툴킷이 쓰는 키(Speed 키 조합 · 앱별 키 · PC 키 · 고정 Shift/Alt)를 누를 때만 어느 앱이 앞에 있는지와 스크롤할 곳을 확인합니다(저장·전송 없음). 텍스트 확장만 입력창의 글자를 보고 정해 둔 말을 바꿉니다(저장·전송 없음). ")
+                + Tr.t("키 단축키는 툴킷이 쓰는 키(Speed 키 조합 · 앱별 키 · PC 키 · 고정 Shift/Alt)를 누를 때만 어느 앱이 앞에 있는지와 스크롤할 곳을 확인합니다(저장·전송 없음). 프라이버시 셰이드가 저절로 켜질 앱을 골랐으면 앞에 나온 앱도 확인합니다. 텍스트 확장만 입력창의 글자를 보고 정해 둔 말을 바꿉니다(저장·전송 없음). ")
                 + Tr.t("런처 알림 점은 어떤 앱에 알림이 몇 개 있는지만 KEY2 런처에 알려 줍니다. ")
                 + Tr.t("알림 제목과 내용은 키보드 허브를 켰을 때만 읽고, 메모리에만 두며 저장하거나 보내지 않습니다. ")
                 + Tr.t("터치패드는 키보드 위 터치를 받아 화면에 끌기·누르기를 대신 보내고, 키보드 창과 입력 칸의 커서만 확인합니다. ")
@@ -131,6 +141,12 @@ public class MainActivity extends AppCompatActivity {
                 : Tr.t("켜짐 · 알림 접근이 필요합니다"));
         io.github.moooooomin.key2toolkit.hub.HubActivity.ensureBound(this);
         int langMode = io.github.moooooomin.key2toolkit.lang.LangSwitch.mode(this);
+        int macros = io.github.moooooomin.key2toolkit.macro.MacroStore.all(this).size();
+        macroSummary.setText((macros == 0 ? "" : macros + Tr.t("개 · ")) + Tr.t("글 넣기 · 앱 열기 · 키를 묶어 키 하나로"));
+        clipSummary.setText((io.github.moooooomin.key2toolkit.clip.ClipStore.enabled(this) ? Tr.t("켜짐 · ") : Tr.t("꺼짐 · "))
+                + Tr.t("최근에 복사한 글을 Sym + V로 골라 붙여넣기 (Shizuku)"));
+        glanceSummary.setText((io.github.moooooomin.key2toolkit.glance.Glance.enabled(this) ? Tr.t("켜짐 · ") : Tr.t("꺼짐 · "))
+                + Tr.t("알림이 오면 꺼진 화면을 몇 초만 켜기 · 알림 LED"));
         langSummary.setText(langMode == io.github.moooooomin.key2toolkit.lang.LangSwitch.KEY_OFF
                 ? Tr.t("꺼짐 · Shift + Space 등 원하는 키로 한/영 전환")
                 : !io.github.moooooomin.key2toolkit.lang.LangSwitch.permitted(this) ? Tr.t("권한 필요 · 눌러서 받기")

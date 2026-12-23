@@ -38,6 +38,7 @@ public class WeatherSceneView extends View {
     public static final int MODE_EFFECTS = 0, MODE_SKY = 1, MODE_BRIEF = 2;
     private static final float IDLE_STRENGTH = 0.55f;
     private static final long IDLE_FRAME_MS = 50; // ~20 fps after the intro
+    private static final long HOST_FRAME_MS = 33; // a wallpaper: 30 fps at most
     private static final long CALM_FRAME_MS = 66; // a calm sky (no rain, snow or wiper): ~15 fps
     /** Rain on the glass: a wiper sweeps it this long after the intro starts; the drops are back after WIPER_MS. */
     private static final long WIPER_DELAY_MS = 600, WIPER_SWEEP_MS = 2200, WIPER_MS = 7000;
@@ -471,6 +472,40 @@ public class WeatherSceneView extends View {
         return 1f - (1f - IDLE_STRENGTH) * fade;
     }
 
+    // ----- Drawing for something that isn't a window (the live wallpaper) -----
+
+    /** Asked for the next frame, instead of the view's own invalidate. */
+    interface Host {
+        void nextFrame(long delayMs);
+    }
+
+    private Host host;
+    /** Shader programs drawn so far for the host: one more each frame, so that no frame compiles both. */
+    private int hostStage;
+    private boolean compileWithoutFocus;
+
+    void setHost(Host host) {
+        this.host = host;
+    }
+
+    void setHostVisible(boolean visible) {
+        shown = visible;
+        lastFrameMs = 0;
+    }
+
+    void drawHosted(Canvas canvas) {
+        onDraw(canvas);
+    }
+
+    /** For windows that may never get the focus (the charging clock): compile the shader anyway. */
+    public void setCompileWithoutFocus(boolean on) {
+        compileWithoutFocus = on;
+    }
+
+    private boolean mayCompile() {
+        return compileWithoutFocus ? shown : hasWindowFocus();
+    }
+
     // ----- Build -----
 
     private void rebuild() {
@@ -632,7 +667,7 @@ public class WeatherSceneView extends View {
             return;
         }
         if (shaderRenderer != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (warmStage == 0 && compilingStage == 0) {
+            if (host == null && warmStage == 0 && compilingStage == 0) {
                 // The GPU compiles the weather programs on their first draw, which takes seconds on the
                 // KEY2 after an update (no cached copy yet), and meanwhile the main thread can be kept
                 // waiting (that raised "앱이 응답하지 않음"). So: only while this window has focus, one
@@ -641,7 +676,8 @@ public class WeatherSceneView extends View {
                 requestStage();
                 return;
             }
-            shaderRenderer.setStage(Math.max(warmStage, compilingStage));
+            if (host != null) hostStage = Math.min(2, hostStage + 1);
+            shaderRenderer.setStage(host != null ? hostStage : Math.max(warmStage, compilingStage));
             if (scene == WeatherState.Scene.THUNDER) {
                 updateLightning(dt, w, h);
             }
@@ -656,7 +692,7 @@ public class WeatherSceneView extends View {
                     storm ? flash * k : 0f, storm ? boltAlpha * k : 0f, flashX, flashY, sky, effects, wiperTime(now));
             drawScrims(canvas, w, h);
             if (warming) return;   // a program is compiling in this frame: no new frames until it is on screen
-            if (warmStage < 2) requestStage();
+            if (host == null && warmStage < 2) requestStage();
             scheduleNext();
             return;
         }
@@ -732,7 +768,7 @@ public class WeatherSceneView extends View {
     private boolean stagePosted, warming;
     private final Runnable stageNow = () -> {
         stagePosted = false;
-        if (warmStage >= 2 || compilingStage != 0 || !hasWindowFocus()) return;
+        if (warmStage >= 2 || compilingStage != 0 || !mayCompile()) return;
         int next = warmStage + 1;
         compilingStage = next;
         // The next frame draws this program for the first time. Ask for no further frames until that
@@ -751,7 +787,7 @@ public class WeatherSceneView extends View {
 
     /** Compiles the next program shortly, but only while this window has focus. */
     private void requestStage() {
-        if (stagePosted || warmStage >= 2 || compilingStage != 0 || !hasWindowFocus()) return;
+        if (stagePosted || warmStage >= 2 || compilingStage != 0 || !mayCompile()) return;
         stagePosted = true;
         postDelayed(stageNow, 350);
     }
@@ -784,7 +820,9 @@ public class WeatherSceneView extends View {
             // Count from when this frame started, not from now: waiting the whole period after a
             // slow draw used to halve the frame rate (a 30 fps cap gave ~18).
             long wait = lastFrameMs + period - now - 4;
-            if (wait <= 0) postInvalidateOnAnimation(); else postInvalidateDelayed(wait);
+            if (host != null) host.nextFrame(Math.max(wait, HOST_FRAME_MS - (now - lastFrameMs)));
+            else if (wait <= 0) postInvalidateOnAnimation();
+            else postInvalidateDelayed(wait);
         }
     }
 

@@ -58,9 +58,13 @@ public final class HomeStore {
     public static boolean isClock(String item) { return item.startsWith("clock:"); }
     public static boolean isFolder(String item) { return item.startsWith("folder:"); }
     public static boolean isStack(String item) { return item.startsWith("stack:"); }
+    /** A widget from a backup that still has to be placed again: {@code lost:spanX:spanY:package/class}. */
+    public static boolean isLost(String item) { return item.startsWith("lost:"); }
+    public static String lost(String provider, int spanX, int spanY) { return "lost:" + spanX + ":" + spanY + ":" + provider; }
+    public static String lostProvider(String item) { return item.split(":", 4)[3]; }
     public static boolean isShortcut(String item) { return item.startsWith("shortcut:"); }
     public static boolean isApp(String item) {
-        return !isWidget(item) && !isClock(item) && !isFolder(item) && !isStack(item) && !isShortcut(item);
+        return !isWidget(item) && !isClock(item) && !isFolder(item) && !isStack(item) && !isShortcut(item) && !isLost(item);
     }
 
     /** A pinned app shortcut (deep shortcut); the id is URL-encoded so it never clashes with the separators. */
@@ -98,13 +102,13 @@ public final class HomeStore {
     public static int spanX(String item) {
         if (isShortcut(item)) return 1;
         String[] p = item.split(":");
-        return isWidget(item) || isStack(item) ? Integer.parseInt(p[2]) : isClock(item) ? Integer.parseInt(p[1]) : 1;
+        return isWidget(item) || isStack(item) ? Integer.parseInt(p[2]) : isClock(item) || isLost(item) ? Integer.parseInt(p[1]) : 1;
     }
 
     public static int spanY(String item) {
         if (isShortcut(item)) return 1;
         String[] p = item.split(":");
-        return isWidget(item) || isStack(item) ? Integer.parseInt(p[3]) : isClock(item) ? Integer.parseInt(p[2]) : 1;
+        return isWidget(item) || isStack(item) ? Integer.parseInt(p[3]) : isClock(item) || isLost(item) ? Integer.parseInt(p[2]) : 1;
     }
 
     /** Same item with a new size (widgets, stacks and the clock). */
